@@ -1,4 +1,4 @@
-cff-version: 1.4.0
+cff-version: 1.2.0
 title: "engrheoconcrete: Computational Rheology and Mechanics of Concrete — Flowability Tests, Pipeline Pumping, and 3D Printing"
 message: "If you use this open textbook or software package, please cite it using the metadata below."
 type: software
@@ -19,7 +19,7 @@ authors:
     email: wangyanwei@gmail.com
     affiliation: "School of Engineering, Nazarbayev University, Astana, Kazakhstan"
     orcid: "https://orcid.org/0000-0002-8488-9833"
-version: 1.4.0
+version: 1.4.1
 date-released: "2027-01-01"
 license:
   - MIT

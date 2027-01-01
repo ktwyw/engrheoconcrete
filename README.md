@@ -50,7 +50,7 @@ Every chapter begins with a plain-English **"Physical Picture First — Everyday
 
 ## Status
 
-Complete (release `1.4.0`): all 24 chapter notebooks, 24 worked-solution notebooks (72 exercises), and 5 zero-server interactive browser virtual labs are verified across Python `3.10–3.13` (`Linux`, `Windows`, `macOS`, plus isolated `NumPy 1.26` / `sdist` / minimal-wheel gates) against independent analytical solutions, multi-grid convergence studies ($O(h^2)$, $O(h^4)$, $O(\Delta t^4)$), $SO(2)$ rotation and $10^{\pm 6}$ unit-scale invariance checks, and primary laboratory and field benchmarks.
+Complete (release `1.4.1`): all 24 chapter notebooks, 24 worked-solution notebooks (72 exercises), and 5 zero-server interactive browser virtual labs are verified across Python `3.10–3.13` (`Linux`, `Windows`, `macOS`, plus isolated `NumPy 1.26` / `sdist` / minimal-wheel gates) against independent analytical solutions, multi-grid convergence studies ($O(h^2)$, $O(h^4)$, $O(\Delta t^4)$), $SO(2)$ rotation and $10^{\pm 6}$ unit-scale invariance checks, and primary laboratory and field benchmarks.
 
 ## What the checks show
 
@@ -338,7 +338,7 @@ If you use this open textbook or `engrheoconcrete` in teaching or research, plea
 @software{Wang2027engrheoconcrete,
   author  = {Wang, Yanwei},
   title   = {engrheoconcrete: Computational Rheology and Mechanics of Concrete — Flowability Tests, Pipeline Pumping, and 3D Printing},
-  version = {1.4.0},
+  version = {1.4.1},
   year    = {2027},
   url     = {https://github.com/ktwyw/engrheoconcrete}
 }

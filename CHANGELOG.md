@@ -2,6 +2,12 @@
 
 All notable changes to `engrheoconcrete` are documented in this file.
 
+## [1.4.1] - 2027-01-01
+
+### Fixed
+- **Python 3.10 Test-Suite Compatibility (`tests/test_notebooks.py`):** Replaced the top-level Python 3.11+ `import tomllib` in `tests/test_notebooks.py` with a zero-dependency `_read_pyproject_version` helper (`tomllib` with regex fallback on Python 3.10) so both `Tests (ubuntu-latest, Python 3.10)` and `NumPy 1.26 / SciPy 1.12 compatibility (Python 3.10)` execute the full pytest suite cleanly.
+- **Citation File Format Schema Header (`CITATION.cff`):** Restored `cff-version: 1.2.0` (the CFF specification version) separately from software `version: 1.4.1` and locked both lines in `test_version_and_metadata_sync`.
+
 ## [1.4.0] - 2027-01-01
 
 ### Added

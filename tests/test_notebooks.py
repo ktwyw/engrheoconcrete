@@ -5,7 +5,6 @@ from __future__ import annotations
 import json
 from pathlib import Path
 import re
-import tomllib
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 NOTEBOOKS_DIR = REPO_ROOT / "notebooks"
@@ -28,15 +27,28 @@ PROMO_WORDS = (
 )
 
 
+def _read_pyproject_version(pyproject_path: Path) -> str:
+    """Parse project.version across Python 3.10-3.13 without external dependencies."""
+    txt = pyproject_path.read_text(encoding="utf-8")
+    try:
+        import tomllib
+
+        return str(tomllib.loads(txt)["project"]["version"])
+    except ModuleNotFoundError:
+        m = re.search(r'(?m)^version\s*=\s*"([^"]+)"\s*$', txt)
+        assert m is not None, "Missing project.version in pyproject.toml"
+        return m.group(1)
+
+
 def test_version_and_metadata_sync() -> None:
     """Ensure pyproject.toml, CITATION.cff, and engrheoconcrete.__version__ match."""
     import engrheoconcrete as erc
 
-    pyproj = tomllib.loads((REPO_ROOT / "pyproject.toml").read_text(encoding="utf-8"))
-    ver = pyproj["project"]["version"]
+    ver = _read_pyproject_version(REPO_ROOT / "pyproject.toml")
     assert erc.__version__ == ver
     cff = (REPO_ROOT / "CITATION.cff").read_text(encoding="utf-8")
-    assert f"version: {ver}" in cff
+    assert "cff-version: 1.2.0" in cff
+    assert f"\nversion: {ver}\n" in cff
     assert "School of Engineering, Nazarbayev University, Astana, Kazakhstan" in cff
     assert "Digital Sciences" not in cff
     assert "0000-0002-8488-9833" in cff
