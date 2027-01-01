@@ -2,6 +2,11 @@
 
 All notable changes to `engrheoconcrete` are documented in this file.
 
+## [1.4.2] - 2027-01-01
+
+### Fixed
+- **Shared-Runner Wall-Clock Timing Headroom (`tests/test_part4_printing.py`, `tests/test_part5_extensions.py`):** Relaxed sub-second FELA LP wall-clock assertions (`0.20 s` / `0.45 s` -> `2.50 s` / `3.00 s`) to eliminate shared cloud-VM scheduling jitter on `macos-latest` (`0.32 s`) while still guarding against unscaled LP simplex stalls (`> 10 s`).
+
 ## [1.4.1] - 2027-01-01
 
 ### Fixed

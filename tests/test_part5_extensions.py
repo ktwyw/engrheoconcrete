@@ -332,7 +332,7 @@ def test_ch23_upper_bound_cohesion_scale_invariance_and_speed(cu: float) -> None
     res = erc.bracket_2d_fela_punch(cohesion_cu=cu, interlayer_shear_ratio=0.50, nx_punch=3, nx_free=4, ny=4)
     elapsed = time.perf_counter() - t0
 
-    assert elapsed < 0.45
+    assert elapsed < 3.00
     assert abs(float(res["nc_upper_bound"]) - float(ref["nc_upper_bound"])) < 1e-13
     assert abs(float(res["rel_duality_gap"]) - float(ref["rel_duality_gap"])) < 1e-13
     assert np.isclose(float(res["q_ub_pa"]), cu * float(ref["nc_upper_bound"]), rtol=1e-14)
