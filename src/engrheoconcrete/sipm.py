@@ -23,6 +23,7 @@ import numpy as np
 from scipy.linalg import solve_banded
 from scipy.optimize import brentq
 
+from ._validation import as_int_param, as_real_float
 from .constitutive import UnifiedYieldStressFluid, chateau_ovarlez_yield_stress, krieger_dougherty_viscosity
 from .pipe_twofluid import TwoFluidPipeConfig, two_fluid_flow_rate
 
@@ -53,10 +54,18 @@ def solve_phillips_sipm_steady_bvp(
     The constant I_0 is determined uniquely by cross-sectional particle conservation
     2 * int_0^1 phi(xi) * xi dxi = phi_bar.
     """
-    if not (0.0 < phi_bar < phi_max <= 1.0):
+    as_real_float(phi_bar, "phi_bar", positive=True)
+    as_real_float(phi_max, "phi_max", positive=True, max_value=1.0)
+    if phi_bar >= phi_max:
         raise ValueError("Require 0 < phi_bar < phi_max <= 1.")
-    if k_c <= 0.0 or k_eta <= k_c or a_over_r <= 0.0 or intrinsic_visc <= 0.0 or pipe_radius_m <= 0.0 or nr < 16:
-        raise ValueError("Require 0 < k_c < k_eta, a_over_r > 0, intrinsic_visc > 0, pipe_radius_m > 0, and nr >= 16.")
+    as_real_float(k_c, "k_c", positive=True)
+    as_real_float(k_eta, "k_eta", positive=True)
+    if k_eta <= k_c:
+        raise ValueError("Require 0 < k_c < k_eta.")
+    as_real_float(a_over_r, "a_over_r", positive=True)
+    as_real_float(intrinsic_visc, "intrinsic_visc", positive=True)
+    as_real_float(pipe_radius_m, "pipe_radius_m", positive=True)
+    as_int_param(nr, "nr", min_value=16)
 
     alpha = (k_eta / k_c) - 1.0
     r_edges = np.linspace(0.0, pipe_radius_m, nr + 1)

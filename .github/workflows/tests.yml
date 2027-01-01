@@ -3,47 +3,160 @@ name: tests
 on:
   push:
     branches: [main]
+    tags: ["v*"]
   pull_request:
-    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: tests-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
-  minimal-core-wheel:
-    name: Minimal NumPy+SciPy core wheel (no Matplotlib)
+  lint:
+    name: Ruff lint
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v6
       - uses: actions/setup-python@v6
         with:
           python-version: "3.12"
-      - name: Install minimal core package without matplotlib or book extras
-        run: |
-          python -m pip install --upgrade pip
-          python -m pip install .
-      - name: Verify headless minimal import across Parts I-V from /tmp outside checkout
-        working-directory: /tmp
-        run: |
-          python -c "import sys, engrheoconcrete as erc; fl = erc.UnifiedYieldStressFluid.modified_bingham(100.0, 30.0, 0.3); assert abs(fl.shear_stress(2.0) - 161.2) < 1e-12; assert erc.cylindrical_slump_pashias_exact(0.15) > 0.0; cfg = erc.TwoFluidPipeConfig(fl, erc.UnifiedYieldStressFluid.bingham(15.0, 2.5), 0.0625, 0.002); assert erc.two_fluid_flow_rate(cfg, 12000.0) > 0.0; assert erc.greenhill_uniform_wall_critical_height(2e5, 0.04, 2150.0) > 0.0; br = erc.bracket_2d_fela_punch(1.0, 1.0, nx_punch=2, nx_free=3, ny=3); assert br['nc_lower_bound'] <= erc.PRANDTL_EXACT_NC <= br['nc_upper_bound']; assert 'matplotlib' not in sys.modules"
+      - run: python -m pip install --upgrade pip ruff
+      - run: ruff check .
 
-  test-and-execute:
-    name: Lint, atomic physics tests, validation table & 48-notebook execution
+  minimal-core-wheel:
+    name: Minimal NumPy+SciPy core wheel (isolated venv, no Matplotlib)
     runs-on: ubuntu-latest
-    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v6
       - uses: actions/setup-python@v6
         with:
           python-version: "3.12"
-      - name: Install package with test and lint extras
+      - name: Build wheel and verify minimal runtime without Matplotlib
         run: |
-          python -m pip install --upgrade pip
-          python -m pip install -e ".[test]"
-      - name: Run Ruff lint across all Python modules, scripts, tests, and notebooks
-        run: python -m ruff check .
-      - name: Run atomic physics, reference, and 48-notebook audit suite under -W error
+          python -m pip install --upgrade pip build
+          python -m build --wheel --outdir /tmp/dist
+          python -m venv /tmp/min_env
+          /tmp/min_env/bin/python -m pip install --upgrade pip
+          /tmp/min_env/bin/pip install /tmp/dist/engrheoconcrete-*.whl
+          cd /tmp
+          /tmp/min_env/bin/python - << 'PY'
+          import importlib.metadata, importlib.util, sys
+
+          assert importlib.util.find_spec("matplotlib") is None, "matplotlib must not be installed with core wheel"
+          import engrheoconcrete as erc
+
+          dist_ver = importlib.metadata.version("engrheoconcrete")
+          assert erc.__version__ == dist_ver, f"{erc.__version__!r} != {dist_ver!r}"
+          assert "matplotlib" not in sys.modules
+
+          try:
+              _ = erc.set_plot_style
+          except ModuleNotFoundError:
+              pass
+          else:
+              raise AssertionError("lazy plotting export must raise ModuleNotFoundError without matplotlib")
+
+          fl = erc.UnifiedYieldStressFluid.modified_bingham(100.0, 30.0, 0.3)
+          assert abs(fl.shear_stress(2.0) - 161.2) < 1e-12
+          assert erc.cylindrical_slump_pashias_exact(0.15) > 0.0
+          cfg = erc.TwoFluidPipeConfig(fl, erc.UnifiedYieldStressFluid.bingham(15.0, 2.5), 0.0625, 0.002)
+          assert erc.two_fluid_flow_rate(cfg, 12000.0) > 0.0
+          assert erc.greenhill_uniform_wall_critical_height(2e5, 0.04, 2150.0) > 0.0
+          br = erc.bracket_2d_fela_punch(1.0, 1.0, nx_punch=2, nx_free=3, ny=3)
+          assert br["nc_lower_bound"] <= erc.PRANDTL_EXACT_NC <= br["nc_upper_bound"]
+          print(f"Minimal core wheel OK (v{erc.__version__})")
+          PY
+
+  sdist:
+    name: Source distribution (sdist) build & full pytest
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - name: Build, unpack, and test source distribution
         env:
           MPLBACKEND: Agg
           OPENBLAS_NUM_THREADS: "1"
-        run: python -m pytest -W error -v
+        run: |
+          python -m pip install --upgrade pip build
+          python -m build --sdist --outdir /tmp/sdist_dist
+          mkdir -p /tmp/sdist_check
+          tar -xzf /tmp/sdist_dist/*.tar.gz -C /tmp/sdist_check --strip-components=1
+          cd /tmp/sdist_check
+          python -m pip install -e ".[test]"
+          python -m pytest -p no:cacheprovider -W error -q
+          python scripts/validate.py --check
+
+  isolated-numpy1:
+    name: NumPy 1.26 / SciPy 1.12 compatibility (Python 3.10)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.10"
+      - name: Install NumPy 1.26.4 / SciPy 1.12.0 baseline and run full pytest
+        env:
+          MPLBACKEND: Agg
+          OPENBLAS_NUM_THREADS: "1"
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install "numpy==1.26.4" "scipy==1.12.0" "matplotlib==3.8.4" "pyparsing<3.3" "pillow>=10.0" "pytest>=8.0"
+          python -m pip install --no-deps --no-build-isolation -e .
+          python -m pytest -p no:cacheprovider -W error --ignore=tests/test_widgets_and_animations.py -q
+
+  test:
+    name: Tests (${{ matrix.os }}, Python ${{ matrix.python-version }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            python-version: "3.10"
+          - os: ubuntu-latest
+            python-version: "3.11"
+          - os: ubuntu-latest
+            python-version: "3.12"
+          - os: ubuntu-latest
+            python-version: "3.13"
+          - os: windows-latest
+            python-version: "3.12"
+          - os: macos-latest
+            python-version: "3.12"
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: ${{ matrix.python-version }}
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+      - name: Install package and test dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -e ".[test]"
+      - name: Run full test suite
+        env:
+          MPLBACKEND: Agg
+          OPENBLAS_NUM_THREADS: "1"
+        run: python -m pytest -p no:cacheprovider -W error -q
+
+  notebooks:
+    name: Re-execute all 48 notebooks & verify validation table (Python 3.12)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - name: Install package and test dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -e ".[test]"
       - name: Verify stratified validation report sync
         run: python scripts/validate.py --check
       - name: Re-execute all 48 chapter and solution notebooks from scratch

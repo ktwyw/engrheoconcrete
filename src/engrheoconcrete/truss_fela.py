@@ -19,6 +19,8 @@ import numpy as np
 from scipy.optimize import brentq, linprog
 import scipy.sparse as sp
 
+from ._validation import as_float_array, as_int_param, as_real_float
+
 
 PRANDTL_EXACT_NC: float = float(2.0 + np.pi)
 
@@ -48,8 +50,9 @@ def solve_cft_graphic_statics(
     cable_tension: float | None = None,
 ) -> CFTFormForceResult:
     """Form-find a Constant Force Truss (CFT) and its reciprocal Maxwell force diagram."""
-    x_u = np.asarray(x_loads, dtype=float)
-    f_u = np.asarray(loads, dtype=float)
+    as_real_float(span, "span", positive=True)
+    x_u = as_float_array(x_loads, "x_loads")
+    f_u = as_float_array(loads, "loads", positive=True)
     if x_u.ndim != 1 or f_u.ndim != 1 or len(x_u) != len(f_u):
         raise ValueError("x_loads and loads must be 1D arrays of equal length.")
     if np.any(np.diff(x_u) <= 0) or x_u[0] <= 0 or x_u[-1] >= span:
@@ -211,9 +214,8 @@ class MinimassAnalysisResult:
 
 def concrete_properties_from_cube(f_cube_mpa: float) -> tuple[float, float]:
     """Return unfactored mean cylinder compressive strength f_cm and modulus E_cm [MPa]."""
-    if f_cube_mpa <= 0.0:
-        raise ValueError("f_cube_mpa must be strictly positive.")
-    f_cm = 0.80 * f_cube_mpa
+    fc_f = as_real_float(f_cube_mpa, "f_cube_mpa", positive=True)
+    f_cm = 0.80 * fc_f
     e_cm = 22_000.0 * (f_cm / 10.0) ** 0.30
     return f_cm, e_cm
 
@@ -365,8 +367,12 @@ def solve_2d_lower_bound_fela_punch(
       4. Strictly inscribed n_yield_planes-gon Tresca yield circle + weak horizontal 3DCP
          interlayer shear cap |tau_xy| <= interlayer_shear_ratio * c_u at every triangle vertex.
     """
-    if cohesion_cu <= 0.0 or interlayer_shear_ratio <= 0.0 or n_yield_planes < 8:
-        raise ValueError("Require cohesion_cu > 0, interlayer_shear_ratio > 0, and n_yield_planes >= 8.")
+    as_real_float(cohesion_cu, "cohesion_cu", positive=True)
+    as_real_float(interlayer_shear_ratio, "interlayer_shear_ratio", positive=True)
+    as_int_param(nx_punch, "nx_punch", min_value=1)
+    as_int_param(nx_free, "nx_free", min_value=1)
+    as_int_param(ny, "ny", min_value=1)
+    as_int_param(n_yield_planes, "n_yield_planes", min_value=8)
 
     b_half = 1.0
     x_p = np.linspace(0.0, b_half, nx_punch + 1)
@@ -526,7 +532,7 @@ def solve_2d_lower_bound_fela_punch(
     r_ub = n_disc_nodes * n_yield_planes
     b_ub_parts = [np.full(r_ub, r_inscribed, dtype=float)]
 
-    if interlayer_shear_ratio < 0.9999:
+    if interlayer_shear_ratio < 1.0:
         r_inter = r_ub + np.arange(2 * n_disc_nodes, dtype=int)
         c_inter_cols = np.repeat(3 * np.arange(n_disc_nodes, dtype=int) + 2, 2)
         v_inter = np.tile(np.array([1.0, -1.0]), n_disc_nodes)

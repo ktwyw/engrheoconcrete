@@ -21,7 +21,7 @@
 
 </div>
 
-Fresh cementitious materials traverse five coupled mechanical regimes between mixing and structural service: **multiscale suspension rheology and inverse viscometry**, **free-surface and confined flowability tests**, **two-fluid pipeline concrete pumping**, **3D concrete printing extrusion, buildability, and hardened mechanics**, and **discrete coarse-aggregate jamming, boom-pump network transients, and dual Upper/Lower-Bound limit analysis**. This open textbook builds the governing mechanics of all five regimes from first principles and computes each transparently with **`engrheoconcrete`** — a minimal-core Python package requiring **only NumPy and SciPy** (with Matplotlib lazy-loaded via PEP 562). All **24 chapter notebooks** (starting with a zero-prerequisite **Chapter 00 Foundations Primer**) and **24 worked-solution notebooks** (72 graded computational exercises) are stored pre-executed and paired with [Interactive Virtual Labs](https://ktwyw.github.io/engrheoconcrete/interactive-labs/), [Notation](docs/notation.md), [Independent Validation Checks](docs/validation.md), and a 93-entry [Primary Bibliography](docs/references.md).
+Fresh cementitious materials traverse five coupled mechanical regimes between mixing and structural service: **multiscale suspension rheology and inverse viscometry**, **free-surface and confined flowability tests**, **two-fluid pipeline concrete pumping**, **3D concrete printing extrusion, buildability, and hardened mechanics**, and **discrete coarse-aggregate jamming, boom-pump network transients, and dual Upper/Lower-Bound limit analysis**. This open textbook builds the governing mechanics of all five regimes from first principles and computes each transparently with **`engrheoconcrete`** — a minimal-core Python package requiring **only NumPy and SciPy** (with Matplotlib lazy-loaded via PEP 562). All **24 chapter notebooks** (starting with a zero-prerequisite **Chapter 00 Foundations Primer**) and **24 worked-solution notebooks** (72 graded computational exercises) are stored pre-executed and paired with [5 Interactive Virtual Labs](https://ktwyw.github.io/engrheoconcrete/interactive-labs/), an [Atlas of Models & Solvers](docs/atlas.md), a [15-Week Course Syllabus](docs/syllabus.md), [Notation](docs/notation.md), [Independent Validation Checks](docs/validation.md), and a 93-entry [Primary Bibliography](docs/references.md).
 
 ## Start in 60 seconds
 
@@ -32,7 +32,13 @@ pip install -e ".[notebooks]"
 jupyter lab notebooks/ch00_foundations_primer.ipynb
 ```
 
-Or read all 48 pre-executed chapter and solution notebooks and experiment with the **four zero-server browser physics sliders** ([Interactive Virtual Labs](https://ktwyw.github.io/engrheoconcrete/interactive-labs/)) directly on the [live MyST Book site](https://ktwyw.github.io/engrheoconcrete/), or open any notebook standalone in Google Colab (each notebook's first code cell auto-installs `engrheoconcrete` when opened outside a local checkout).
+Or read all 48 pre-executed chapter and solution notebooks and experiment with the **five zero-server browser physics sliders** ([Interactive Virtual Labs](https://ktwyw.github.io/engrheoconcrete/interactive-labs/)) directly on the [live MyST Book site](https://ktwyw.github.io/engrheoconcrete/), or open any notebook standalone in Google Colab (each notebook's first code cell auto-installs `engrheoconcrete` when opened outside a local checkout).
+
+## Why this book?
+
+- **No black boxes.** Endpoint-desingularized Krieger–Elrod and Tozzi–Hartt quadrature, monotone Yeow–Ko–Tang Tikhonov deconvolution, conservative 1D/2D viscoplastic lubrication and FVM die solvers, Zhaidarbek & Wang (2023) coaxial two-fluid pipeline superposition, Phillips radial particle migration, body-fitted `Q2-Q1` Taylor–Hood free-surface extrudate swell with SPD Lie-group conformation marching, Updated-Lagrangian `B-bar Q1` Perzyna EVP multi-layer deposition, $C^1$ cubic Hermite wall-buckling FEM, Rankine–Hill / cohesive-interlayer deep-beam FEM, symplectic 2D soft-sphere DEM, 1D Method-of-Characteristics dual-piston pipeline transients, and coupled Sloan Lower-Bound + Sloan–Kleeman Upper-Bound convex FELA are each written out transparently in pure NumPy and SciPy — and every chapter repeats by hand the core calculation of a solver it calls.
+- **Strict 4-tier claim calibration.** Independent numerical verifications against exact analytical solutions and multi-grid convergence rates (**Tier 1**) are separated cleanly from synthetic forward-inverse identifiability checks (**Tier 2**), quoted primary experimental/field benchmark tables and bounded `*_fit` correlations (**Tier 3**), and divergence-free kinematic schematics (**Tier 4**).
+- **Accessible from undergraduate onboarding to research frontier.** A zero-prerequisite **Chapter 00 Foundations Primer**, plain-English **"Physical Picture First"** openers in every chapter, five client-side HTML5 Canvas **Interactive Virtual Labs**, and modularized **"Advanced Deep Dive"** subsections allow undergraduates, concrete field engineers, and computational mechanics researchers to study the same book at their chosen depth.
 
 ## How to read this book — Three guided reading tracks
 
@@ -44,9 +50,14 @@ Every chapter begins with a plain-English **"Physical Picture First — Everyday
 
 ## Status
 
-Complete (release `1.3.0`): all 24 chapter notebooks, 24 worked-solution notebooks (72 exercises), and 4 zero-server interactive browser virtual labs are verified against independent analytical solutions, multi-grid convergence studies ($O(h^2)$, $O(h^4)$, $O(\Delta t^4)$), $SO(2)$ rotation and $10^{\pm 6}$ unit-scale invariance checks, and primary laboratory and field benchmarks.
+Complete (release `1.4.0`): all 24 chapter notebooks, 24 worked-solution notebooks (72 exercises), and 5 zero-server interactive browser virtual labs are verified across Python `3.10–3.13` (`Linux`, `Windows`, `macOS`, plus isolated `NumPy 1.26` / `sdist` / minimal-wheel gates) against independent analytical solutions, multi-grid convergence studies ($O(h^2)$, $O(h^4)$, $O(\Delta t^4)$), $SO(2)$ rotation and $10^{\pm 6}$ unit-scale invariance checks, and primary laboratory and field benchmarks.
 
 ## What the checks show
+
+<p align="center">
+  <a href="docs/images/checks_overview.png"><img src="docs/images/checks_overview.png" width="840" alt="Three-panel verification showcase: (a) O(h^2), O(dt^4), and O(h^4) numerical convergence across FVM, RK4, and Hermite FEM; (b) 350-576 m full-scale field concrete pumping parity across 23 Kwon tests and Burj Khalifa; (c) certified Sloan LB and Sloan-Kleeman UB FELA two-sided pinch onto Prandtl 2 + pi"></a><br>
+  <sub>Representative verifications across Parts I–V (<code>scripts/make_readme_figures.py</code>): (a) exact <i>O</i>(<i>h</i><sup>2</sup>) 2D rectangular-die FVM (Ch. 15), <i>O</i>(&Delta;<i>t</i><sup>4</sup>) Roussel thixotropy RK4 (Ch. 02), and <i>O</i>(<i>h</i><sup>4</sup>) <i>C</i><sup>1</sup> Hermite self-weight wall-buckling FEM (Ch. 18); (b) Zhaidarbek &amp; Wang (2023) two-fluid pipeline pumping predictions against 23 Kwon et al. (2013) 350/548 m tests and the 576 m vertical Burj Khalifa test (Ch. 12); (c) monotone two-sided Sloan Lower-Bound (Ch. 20) and Sloan–Kleeman Upper-Bound (Ch. 23) FELA convergence onto Prandtl 2 + &pi; = 5.1416 (0.26% midpoint error).</sub>
+</p>
 
 Every model and numerical solver in `engrheoconcrete` is verified against independent analytical limits, high-order convergence rates, or cited experimental/field datasets (generated reproducibly in [docs/validation.md](docs/validation.md) by `scripts/validate.py`):
 
@@ -179,6 +190,11 @@ print(f"Required modified pressure gradient at 12 L/s: G = {g_req / 1e3:.3f} kPa
 
 ## What's inside
 
+<p align="center">
+  <a href="docs/images/curriculum_map.png"><img src="docs/images/curriculum_map.png" width="860" alt="24-tile architectural roadmap of Computational Rheology and Mechanics of Concrete grouped across Foundations and Parts I to V"></a><br>
+  <sub>The 24 chapters grouped across Foundations and Parts I–V, showing each chapter's governing dimensionless group or theorem and primary <code>engrheoconcrete</code> solver entry point (full table in <a href="docs/atlas.md"><code>docs/atlas.md</code></a>; 15-week teaching plan in <a href="docs/syllabus.md"><code>docs/syllabus.md</code></a>).</sub>
+</p>
+
 **Foundations Primer (Chapter 00)**
 
 | Chapter | Topics | Independent Checks |
@@ -266,6 +282,22 @@ All 23 physics modules depend solely on **NumPy and SciPy** (verified in CI by a
 | `engrheoconcrete.pipeline_network` | 22 | serial boom-pump networks (`StraightPipeSegment`, `TaperedReducerSegment`, `ElbowBendSegment`), Wood air-entrained wave speed, 1D MOC dual-piston transient solver |
 | `engrheoconcrete.upper_bound_fela` | 23 | Sloan & Kleeman (1995) 2D discontinuous-velocity Upper-Bound FELA, anisotropic directional edge cohesion, coupled `[LB, UB]` duality bracket `bracket_2d_fela_punch` |
 | `engrheoconcrete.plotting` | all | lazy-loaded publication Matplotlib styling, Okabe–Ito palette, `panel_label`, and sign-aware `slope_triangle` |
+| `engrheoconcrete._validation` | all | shared finite-real, integer (bool-rejecting), array-domain, and NumPy 1.26–2.x `trapezoid` helpers |
+
+## Repository layout
+
+```text
+src/engrheoconcrete/   23 minimal-core NumPy+SciPy physics modules + _validation.py + lazy plotting.py
+notebooks/             24 executed chapter notebooks (Ch 00 Primer + Parts I-V, Colab-ready)
+solutions/             24 executed worked-solution notebooks (72 graded exercises with derivations)
+docs/                  MyST book pages (index, interactive_labs, atlas, syllabus, notation, validation, references)
+docs/widgets/          5 zero-server client-side HTML5 Canvas + ES6 JS interactive physics virtual labs
+docs/images/           2 hero physics GIFs, 2 overview PNGs, and 24 high-DPI chapter verification figures
+scripts/               deterministic notebook builders, stratified validator, GIF & overview figure generators
+tests/                 180+ atomic physics, widget Node.js parity, notebook hygiene, and regression checks
+.github/workflows/     3-OS x Python 3.10-3.13 CI, NumPy 1.26/sdist/isolated-wheel gates & GitHub Pages deploy
+myst.yml               Jupyter Book 2 (mystmd) configuration
+```
 
 ## Companion books
 
@@ -306,7 +338,7 @@ If you use this open textbook or `engrheoconcrete` in teaching or research, plea
 @software{Wang2027engrheoconcrete,
   author  = {Wang, Yanwei},
   title   = {engrheoconcrete: Computational Rheology and Mechanics of Concrete — Flowability Tests, Pipeline Pumping, and 3D Printing},
-  version = {1.3.0},
+  version = {1.4.0},
   year    = {2027},
   url     = {https://github.com/ktwyw/engrheoconcrete}
 }

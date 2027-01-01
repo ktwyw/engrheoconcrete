@@ -19,6 +19,7 @@ import numpy as np
 from scipy.sparse import lil_matrix
 from scipy.sparse.linalg import spsolve
 
+from ._validation import as_int_param, as_real_float, trapezoid_compat
 from .constitutive import UnifiedYieldStressFluid
 from .pipe_twofluid import TwoFluidPipeConfig, solve_pressure_gradient_for_flow_rate
 
@@ -40,8 +41,12 @@ def nozzle_extrusion_pressure_drop(
     entry pressure following Cogswell (1972, Polym. Eng. Sci. 12, 64-73) and Basterfield,
     Lawrence & Adams (2005, Chem. Eng. Sci. 60, 2599-2607).
     """
-    if r_inlet_m <= 0.0 or r_outlet_m <= 0.0 or nozzle_length_m <= 0.0 or n_stations < 4:
-        raise ValueError("Nozzle radii and length must be positive and n_stations >= 4.")
+    as_real_float(r_inlet_m, "r_inlet_m", positive=True)
+    as_real_float(r_outlet_m, "r_outlet_m", positive=True)
+    as_real_float(nozzle_length_m, "nozzle_length_m", positive=True)
+    as_real_float(flow_rate_m3_s, "flow_rate_m3_s")
+    as_real_float(ll_fraction, "ll_fraction", non_negative=True, exclusive_max=1.0)
+    as_int_param(n_stations, "n_stations", min_value=4)
     if flow_rate_m3_s <= 0.0:
         return {"p_shear_pa": 0.0, "p_extensional_pa": 0.0, "p_total_pa": 0.0}
 
@@ -57,7 +62,7 @@ def nozzle_extrusion_pressure_drop(
         )
         g_pts[idx] = solve_pressure_gradient_for_flow_rate(cfg_loc, flow_rate_m3_s)
 
-    p_shear = float(np.trapezoid(g_pts, z_pts))
+    p_shear = float(trapezoid_compat(g_pts, z_pts))
     p_ext = 0.0
     if include_extensional_loss and r_outlet_m < r_inlet_m:
         # Uniaxial Hencky strain 2 * ln(R_in / R_out) with von Mises / Trouton yield factor sqrt(3) * tau_0
@@ -82,8 +87,11 @@ def rectangular_duct_newtonian_exact_q(
     n_terms: int = 80,
 ) -> float:
     """Exact Navier Fourier-series volumetric flow rate Q [m^3/s] in a rectangular duct (width W x height H)."""
-    if mu_pa_s <= 0.0 or width_m <= 0.0 or height_m <= 0.0:
-        raise ValueError("Require positive viscosity, width, and height.")
+    as_real_float(mu_pa_s, "mu_pa_s", positive=True)
+    as_real_float(width_m, "width_m", positive=True)
+    as_real_float(height_m, "height_m", positive=True)
+    as_real_float(grad_p_pa_m, "grad_p_pa_m")
+    as_int_param(n_terms, "n_terms", min_value=1)
     if grad_p_pa_m <= 0.0:
         return 0.0
     # Ensure a >= b so tanh(k*pi*a/(2*b)) never overflows
@@ -333,7 +341,7 @@ def solve_helical_annular_printhead(
     total_ang_comp = float(np.sum(shell_comp_final))
     w_ang = omega_inner_rad_s * (1.0 - np.concatenate([[0.0], np.cumsum(shell_comp_final)]) / total_ang_comp)
     utheta = r_nodes * w_ang
-    q_axial = float(2.0 * np.pi * np.trapezoid(uz * r_nodes, r_nodes))
+    q_axial = float(2.0 * np.pi * trapezoid_compat(uz * r_nodes, r_nodes))
     torque_per_length = float(2.0 * np.pi * abs(omega_inner_rad_s) / total_ang_comp)
 
     # Mean apparent Taylor / rotational Reynolds number check (Basso & Franco, 2024 laminar boundary)

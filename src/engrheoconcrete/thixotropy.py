@@ -18,6 +18,8 @@ from typing import Callable
 import numpy as np
 from scipy.interpolate import CubicSpline
 
+from ._validation import as_float_array, as_int_param, as_real_float, trapezoid_compat
+
 
 @dataclass(frozen=True)
 class RousselThixotropyParams:
@@ -38,8 +40,12 @@ class RousselThixotropyParams:
     k_hyd_1_s: float = 0.0
 
     def __post_init__(self) -> None:
-        if self.tau_0_dyn <= 0.0 or self.a_thix_pa_s < 0.0 or self.alpha_break < 0.0 or self.mu_p < 0.0:
-            raise ValueError("Invalid negative or zero thixotropy parameter.")
+        as_real_float(self.tau_0_dyn, "tau_0_dyn", positive=True)
+        as_real_float(self.a_thix_pa_s, "a_thix_pa_s", non_negative=True)
+        as_real_float(self.alpha_break, "alpha_break", non_negative=True)
+        as_real_float(self.mu_p, "mu_p", non_negative=True)
+        as_real_float(self.lambda_0, "lambda_0", non_negative=True)
+        as_real_float(self.k_hyd_1_s, "k_hyd_1_s", non_negative=True)
 
     @property
     def floc_rate_1_s(self) -> float:
@@ -134,10 +140,11 @@ def common_abscissa_hysteresis_area(
     n_eval: int = 400,
 ) -> float:
     """Compute hysteresis loop area int (tau_up - tau_down) d(gdot) on a common cubic-spline abscissa."""
-    gu = np.asarray(gdot_up, dtype=float)
-    tu = np.asarray(tau_up, dtype=float)
-    gd = np.asarray(gdot_down, dtype=float)
-    td = np.asarray(tau_down, dtype=float)
+    n_ev = as_int_param(n_eval, "n_eval", min_value=4)
+    gu = as_float_array(gdot_up, "gdot_up")
+    tu = as_float_array(tau_up, "tau_up")
+    gd = as_float_array(gdot_down, "gdot_down")
+    td = as_float_array(tau_down, "tau_down")
     if len(gu) != len(tu) or len(gd) != len(td) or len(gu) < 2 or len(gd) < 2:
         raise ValueError("Upward and downward branches require matching lengths >= 2.")
 
@@ -157,9 +164,9 @@ def common_abscissa_hysteresis_area(
 
     cs_up = CubicSpline(gu_s, tu_s)
     cs_down = CubicSpline(gd_s, td_s)
-    g_common = np.linspace(g_min, g_max, n_eval)
+    g_common = np.linspace(g_min, g_max, n_ev)
     diff = cs_up(g_common) - cs_down(g_common)
-    return float(np.trapezoid(diff, g_common))
+    return float(trapezoid_compat(diff, g_common))
 
 
 def simulate_stepped_vs_ramp_protocol(
@@ -233,9 +240,11 @@ def perzyna_evp_step_response(
     t_grid_s: np.ndarray,
 ) -> np.ndarray:
     """Exact analytical Bingham-Maxwell / Perzyna EVP shear stress tau(t) under constant gdot (Spangenberg 2021)."""
-    if tau_0 < 0.0 or mu_p <= 0.0 or shear_modulus_g <= 0.0:
-        raise ValueError("Require tau_0 >= 0, mu_p > 0, and shear_modulus_g > 0.")
-    t = np.asarray(t_grid_s, dtype=float)
+    as_real_float(tau_0, "tau_0", non_negative=True)
+    as_real_float(mu_p, "mu_p", positive=True)
+    as_real_float(shear_modulus_g, "shear_modulus_g", positive=True)
+    as_real_float(gdot_const, "gdot_const")
+    t = as_float_array(t_grid_s, "t_grid_s", non_negative=True)
     if abs(gdot_const) == 0.0:
         return np.zeros_like(t)
     agd = abs(gdot_const)

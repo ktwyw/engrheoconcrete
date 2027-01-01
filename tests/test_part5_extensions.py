@@ -5,6 +5,7 @@ from __future__ import annotations
 import time
 import numpy as np
 import pytest
+from scipy.integrate import trapezoid
 
 import engrheoconcrete as erc
 
@@ -192,7 +193,7 @@ def test_ch22_wave_speed_air_entrainment_and_dual_piston_waveform_mean() -> None
 
     t_cycle = np.linspace(0.0, 2.4, 2401)
     q_wf = np.asarray(erc.dual_piston_flow_waveform(t_cycle, q_mean_m3_s=0.015, stroke_period_s=2.4, switchover_dwell_fraction=0.20))
-    assert np.isclose(float(np.trapezoid(q_wf, t_cycle) / 2.4), 0.015, rtol=1e-4)
+    assert np.isclose(float(trapezoid(q_wf, t_cycle) / 2.4), 0.015, rtol=1e-4)
     assert np.isclose(float(np.min(q_wf)), 0.0, atol=1e-14)
     assert float(np.max(q_wf)) > 0.015
 

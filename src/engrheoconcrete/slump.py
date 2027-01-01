@@ -16,6 +16,8 @@ from dataclasses import dataclass
 import numpy as np
 from scipy.optimize import brentq
 
+from ._validation import as_float_array, as_real_float
+
 _GL_X, _GL_W = np.polynomial.legendre.leggauss(64)
 _GL01_X = 0.5 * (_GL_X + 1.0)
 _GL01_W = 0.5 * _GL_W
@@ -31,8 +33,9 @@ class SlumpConeGeometry:
     name: str = "SlumpCone"
 
     def __post_init__(self) -> None:
-        if self.r_top_m <= 0.0 or self.r_bot_m <= 0.0 or self.height_m <= 0.0:
-            raise ValueError("Cone radii and height must be positive.")
+        as_real_float(self.r_top_m, "r_top_m", positive=True)
+        as_real_float(self.r_bot_m, "r_bot_m", positive=True)
+        as_real_float(self.height_m, "height_m", positive=True)
 
     @property
     def volume_m3(self) -> float:
@@ -60,9 +63,7 @@ def cylindrical_slump_pashias_exact(tau0_star: np.ndarray | float) -> np.ndarray
     Here ``tau0_star = tau_0 / (rho * g * H_0)`` under Tresca yield criterion
     ``tau_max = 0.5 * sigma_zz``.
     """
-    ts = np.asarray(tau0_star, dtype=float)
-    if np.any(ts < 0.0):
-        raise ValueError("Dimensionless yield stress tau0_star must be non-negative.")
+    ts = as_float_array(tau0_star, "tau0_star", non_negative=True)
     safe_ts = np.clip(ts, 1e-300, 0.5)
     val = np.where(
         ts <= 0.0,
@@ -87,8 +88,10 @@ def conical_slump_1d_exact(
     ``1/sqrt(3)`` for von Mises). Where ``tau(z) > tau_0``, incompressible radial spreading
     compresses element thickness by ``dz'/dz = tau_0 / tau(z)``.
     """
-    if tau_0_pa < 0.0 or rho_kg_m3 <= 0.0 or g_m_s2 <= 0.0 or yield_factor <= 0.0:
-        raise ValueError("Require tau_0_pa >= 0 and positive density, gravity, and yield_factor.")
+    as_real_float(tau_0_pa, "tau_0_pa", non_negative=True)
+    as_real_float(rho_kg_m3, "rho_kg_m3", positive=True)
+    as_real_float(g_m_s2, "g_m_s2", positive=True)
+    as_real_float(yield_factor, "yield_factor", positive=True)
 
     h0 = geom.height_m
     if tau_0_pa == 0.0:

@@ -61,6 +61,7 @@ jobs:
           test -f _build/html/widgets/slump_flow_t500_explorer.html
           test -f _build/html/widgets/twofluid_pumping_explorer.html
           test -f _build/html/widgets/wall_buckling_explorer.html
+          test -f _build/html/widgets/rebar_and_fela_explorer.html
       - uses: actions/upload-pages-artifact@v4
         with:
           path: _build/html

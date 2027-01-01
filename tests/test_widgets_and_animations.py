@@ -22,6 +22,7 @@ EXPECTED_WIDGETS = (
     "slump_flow_t500_explorer.html",
     "twofluid_pumping_explorer.html",
     "wall_buckling_explorer.html",
+    "rebar_and_fela_explorer.html",
 )
 
 
@@ -91,6 +92,15 @@ def test_js_widget_physics_engines_match_python_solvers() -> None:
       out.suiker_earth_hp = sEarth.hPlastic;
       out.suiker_moon_hb = sMoon.hBuckle;
     }}
+    {{
+      {extract_script("rebar_and_fela_explorer.html")}
+      const gr = fullerThompsonGrading(0.004, 0.016, 0.34, 6, 0.5);
+      const blk = roussel2009Blocking(gr, 0.036, 0.025, 4);
+      out.rebar_p_block = blk.pBlock;
+      out.rebar_p_all = blk.pAllGaps;
+      out.fela_cedge_horiz = directionalEdgeSlipRatio(0.0, 1.0, 0.35);
+      out.fela_cedge_oblique = directionalEdgeSlipRatio(0.25, 0.9682458365518543, 0.35);
+    }}
     console.log(JSON.stringify(out));
     """
 
@@ -140,3 +150,15 @@ def test_js_widget_physics_engines_match_python_solvers() -> None:
     assert np.isclose(js["suiker_earth_hb"], float(py_earth["h_buckling_m"]), rtol=2e-3)
     assert np.isclose(js["suiker_earth_hp"], float(py_earth["h_plastic_m"]), rtol=1e-12)
     assert np.isclose(js["suiker_moon_hb"], float(py_moon["h_buckling_m"]), rtol=2e-3)
+
+    # 5. Part V Roussel (2009) rebar blocking & directional slip cohesion parity
+    py_gr = erc.fuller_thompson_grading(0.004, 0.016, 0.34, n_classes=6, exponent=0.5)
+    py_blk = erc.roussel_2009_blocking_probability(py_gr, clear_gap_m=0.036, poured_volume_m3=0.025, n_gaps=4)
+    assert np.isclose(js["rebar_p_block"], float(py_blk["p_block"]), rtol=1e-12)
+    assert np.isclose(js["rebar_p_all"], float(py_blk["p_all_gaps_blocked"]), rtol=1e-12)
+    assert np.isclose(js["fela_cedge_horiz"], erc.directional_edge_slip_cohesion_ratio(0.0, 1.0, 0.35), rtol=1e-14)
+    assert np.isclose(
+        js["fela_cedge_oblique"],
+        erc.directional_edge_slip_cohesion_ratio(0.25, 0.9682458365518543, 0.35),
+        rtol=1e-14,
+    )

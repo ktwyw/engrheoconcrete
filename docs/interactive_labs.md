@@ -1,6 +1,6 @@
 # Interactive Virtual Labs (Zero-Server Browser Explorers)
 
-Build physical intuition across all four parts of the book directly in your browser before running a single line of Python. Each virtual lab executes the **exact governing mathematical equations and finite-volume / finite-element discretizations** of `engrheoconcrete` client-side in pure HTML5 Canvas + ES6 JavaScript (zero external servers or plugins, verified against the Python solvers in `tests/test_widgets_and_animations.py`).
+Build physical intuition across all five parts of the book directly in your browser before running a single line of Python. Each virtual lab executes the **exact governing mathematical equations and finite-volume / finite-element discretizations** of `engrheoconcrete` client-side in pure HTML5 Canvas + ES6 JavaScript (zero external servers or plugins, verified against the Python solvers in `tests/test_widgets_and_animations.py`).
 
 ---
 
@@ -73,3 +73,21 @@ Part IV Virtual Lab — [Open Full-Screen Explorer](https://ktwyw.github.io/engr
 1. **Buckling-to-collapse crossover width $w^*$:** On `Earth 9.81`, lower $\tau_0$ to $900\,\text{Pa}$ and sweep wall width $w$ from $25\,\text{mm}$ to $90\,\text{mm}$ to watch the governing failure mode switch from slender cantilever sway $u(z)$ to basal plastic barreling.
 2. **Earth vs Moon gravity asymmetry ($g^{-1/3}$ vs $g^{-1}$):** Click `Moon 1.62` and compare against the dotted Earth reference curve: lunar gravity boosts plastic collapse height $6\times$ while boosting elastic buckling height only $6^{1/3} \approx 1.82\times$, shifting off-Earth prints decisively into buckling governance.
 3. **Chemical/thixotropic curing stabilization:** Increase $dE/dt$ and $A_{\text{thix}}$ from $0$ upward to quantify how rapid post-extrusion modulus and yield-stress build-up expand the green safe-printing envelope.
+
+---
+
+## Lab 5 · Discrete Rebar Blocking & Dual UB/LB 3DCP Plasticity (`Part V · Chapters 21 & 23`)
+
+Evaluate Roussel, Nguyen, Yazoghli & Coussot (2009) volume-dependent multi-class rebar filtration probability $P_{\text{block}}(b/D_{\max}, V)$ alongside the certified Sloan Lower-Bound + Sloan–Kleeman Upper-Bound anisotropic 3DCP bearing corridor $[N_c^{\text{LB}}(\chi), N_c^{\text{UB}}(\chi)]$ and directional slip-cohesion rose $c_{\text{edge}}(\theta; \chi)/c_u$.
+
+:::{iframe} https://ktwyw.github.io/engrheoconcrete/widgets/rebar_and_fela_explorer.html
+:width: 100%
+:title: Interactive Rebar Filtration and Anisotropic 3DCP Dual Plasticity Explorer
+
+Part V Virtual Lab — [Open Full-Screen Explorer](https://ktwyw.github.io/engrheoconcrete/widgets/rebar_and_fela_explorer.html) · Companion chapters: [Chapter 21](../notebooks/ch21_aggregate_jamming_and_rebar_dem.ipynb) and [Chapter 23](../notebooks/ch23_upper_bound_fela_and_duality.ipynb).
+:::
+
+**Three physical experiments to try:**
+1. **Laboratory L-box vs full-scale wall pour:** At $b = 34\,\text{mm}$ and $D_{\max} = 16\,\text{mm}$ ($b/D_{\max} = 2.13$), drag poured volume $V$ from $6\,\text{L}$ (`L-box`) to $500\,\text{L}$ (`wall pour`) to see why a mixture that passes a small laboratory test can jam with near-certainty at structural scale.
+2. **Coarse-aggregate crowding sensitivity:** Increase $\phi_{\text{coarse}}$ from $0.24$ to $0.42$ at fixed $b / D_{\max} = 2.5$ to observe how multi-particle arch-bridging hazard escalates as $\phi_{\text{coarse}} \to \phi_{\max}$.
+3. **Anisotropic 3DCP cold joints & directional slip rose:** Drag interlayer bond ratio $c_{\text{int}}/c_u$ from $1.00$ (monolithic circle, Prandtl $2 + \pi \approx 5.14$) down to $0.10$ (`Cold-Joint 3DCP`) to watch the green directional slip rose pinch along horizontal planes ($\theta = 0^\circ, 90^\circ$) while $45^\circ$ diagonal filament shear stays at $1.00$ and $[N_c^{\text{LB}}, N_c^{\text{UB}}]$ approaches the $4.0$ laminate floor.

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import numpy as np
 import pytest
+from scipy.integrate import trapezoid
 
 import engrheoconcrete as erc
 
@@ -150,7 +151,7 @@ def test_ch07_roussel_coussot_arrest_profile_exact_volume_integral() -> None:
     r_inf = erc.roussel_coussot_arrest_radius(tau0, vol, rho)
     r_fine = np.linspace(0.0, r_inf, 4000)
     h_fine = erc.roussel_coussot_arrest_profile(r_fine, tau0, vol, rho)
-    vol_num = float(2.0 * np.pi * np.trapezoid(r_fine * h_fine, r_fine))
+    vol_num = float(2.0 * np.pi * trapezoid(r_fine * h_fine, r_fine))
     assert np.isclose(vol_num, vol, rtol=2e-5)
 
 
@@ -197,7 +198,7 @@ def test_ch08_lcpc_box_analytical_profile_and_scale_invariance() -> None:
     an_sw = erc.lcpc_box_analytical_profile(tau0, vol, w_box, rho, include_sidewalls=True, n_pts=400)
     an_2d = erc.lcpc_box_analytical_profile(tau0, vol, w_box, rho, include_sidewalls=False, n_pts=400)
     assert float(an_sw["l_spread_m"]) < float(an_2d["l_spread_m"])
-    vol_an = w_box * float(np.trapezoid(np.asarray(an_sw["h_m"]), np.asarray(an_sw["x_m"])))
+    vol_an = w_box * float(trapezoid(np.asarray(an_sw["h_m"]), np.asarray(an_sw["x_m"])))
     assert np.isclose(vol_an, vol, rtol=1e-4)
 
     for scale in (1e-6, 1e6):
@@ -290,7 +291,7 @@ def test_ch09_vfunnel_inviscid_torricelli_limit() -> None:
     sim_inv = erc.simulate_vfunnel_efflux(fl_inv, geom=vf, discharge_loss_k=1.0, n_z_steps=160)
     z_fine = np.linspace(0.02 * vf.total_height_m, vf.total_height_m, 4000)
     a_out = float(vf.area_at_z(0.0))
-    t_torr = float(np.trapezoid(np.asarray(vf.area_at_z(z_fine)) / (a_out * np.sqrt(2.0 * 9.81 * z_fine)), z_fine))
+    t_torr = float(trapezoid(np.asarray(vf.area_at_z(z_fine)) / (a_out * np.sqrt(2.0 * 9.81 * z_fine)), z_fine))
     assert np.isclose(float(sim_inv["efflux_time_s"]), t_torr, rtol=5e-3)
 
 

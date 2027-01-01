@@ -22,6 +22,7 @@ from scipy.optimize import brentq
 import scipy.sparse as sp
 import scipy.sparse.linalg as spla
 
+from ._validation import as_real_float
 from .evp_deposition import (
     _C_DEV,
     _DN0_DETA_Q1,
@@ -95,8 +96,10 @@ def greenhill_uniform_wall_critical_height(
     g_m_s2: float = 9.81,
 ) -> float:
     """Exact Greenhill (1881) / Suiker (2018) self-weight elastic buckling height H_cr [m] for uniform E."""
-    if e_modulus_pa <= 0.0 or wall_width_m <= 0.0 or rho_kg_m3 <= 0.0 or g_m_s2 <= 0.0:
-        raise ValueError("Modulus, wall width, density, and gravity must be strictly positive.")
+    as_real_float(e_modulus_pa, "e_modulus_pa", positive=True)
+    as_real_float(wall_width_m, "wall_width_m", positive=True)
+    as_real_float(rho_kg_m3, "rho_kg_m3", positive=True)
+    as_real_float(g_m_s2, "g_m_s2", positive=True)
     inertia_over_area = (wall_width_m**2) / 12.0
     return float(((GREENHILL_SELF_WEIGHT_FACTOR * e_modulus_pa * inertia_over_area) / (rho_kg_m3 * g_m_s2)) ** (1.0 / 3.0))
 

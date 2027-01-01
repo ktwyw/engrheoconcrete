@@ -230,6 +230,15 @@ plt.show()
 
 ## 5. Conceptual Exploration & Self-Check Questions
 
+### Interactive Browser Explorer — Rebar Filtration Risk & Anisotropic 3DCP Dual Plasticity
+
+:::{iframe} https://ktwyw.github.io/engrheoconcrete/widgets/rebar_and_fela_explorer.html
+:width: 100%
+:title: Interactive Rebar Filtration and Anisotropic 3DCP Dual Plasticity Explorer
+
+Drag clear rebar spacing $b$, maximum aggregate size $D_{\max}$, coarse volume fraction $\phi_{\text{coarse}}$, and poured concrete volume $V$ to explore Roussel et al. (2009) blocking transitions in real time ([open full-screen lab](https://ktwyw.github.io/engrheoconcrete/widgets/rebar_and_fela_explorer.html)).
+:::
+
 > **Self-Check Question 1:** Why does lowering paste viscosity $\mu_p$ with superplasticizer fail to prevent rebar blocking when $b / D_{\max}$ is too small (and can even worsen blockage in practice)?
 >
 > *Answer:* Steric arch stability is governed by inter-particle geometric ratio $b / D_k$, coarse volume fraction $\phi_{\text{coarse}}$, and Coulomb solid friction $\mu_{\text{fric}}$ rather than fluid viscosity (Roussel et al., 2009). Excessively low mortar viscosity/yield stress additionally permits dynamic segregation and coarse-aggregate clustering upstream of the cage, increasing local $\phi_{\text{coarse}}$.
@@ -794,6 +803,15 @@ plt.show()
 ---
 
 ## 5. Conceptual Exploration & Self-Check Questions
+
+### Interactive Browser Explorer — Certified Dual Plasticity Corridor & Directional Slip Rose
+
+:::{iframe} https://ktwyw.github.io/engrheoconcrete/widgets/rebar_and_fela_explorer.html
+:width: 100%
+:title: Interactive Rebar Filtration and Anisotropic 3DCP Dual Plasticity Explorer
+
+Sweep 3DCP interlayer bond ratio $c_{\text{int}} / c_u$ between $0.05$ and $1.00$ to inspect the certified $[N_c^{\text{LB}}, N_c^{\text{UB}}]$ collapse bracket and directional edge-slip polar rose $c_{\text{edge}}(\theta)/c_u$ ([open full-screen lab](https://ktwyw.github.io/engrheoconcrete/widgets/rebar_and_fela_explorer.html)).
+:::
 
 > **Self-Check Question 1:** Why is the dual midpoint $N_c^{\text{mid}} = \frac{1}{2}(N_c^{\text{LB}} + N_c^{\text{UB}})$ guaranteed to approximate the exact unknown collapse load $N_c^*$ with relative error at most $\frac{1}{2}\Delta_{\text{dual}}$?
 >

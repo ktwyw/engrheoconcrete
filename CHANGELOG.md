@@ -2,6 +2,18 @@
 
 All notable changes to `engrheoconcrete` are documented in this file.
 
+## [1.4.0] - 2027-01-01
+
+### Added
+- **Part V Interactive Browser Virtual Lab (`docs/widgets/rebar_and_fela_explorer.html`, `docs/interactive_labs.md`, `Ch 21`, `Ch 23`):** Added a 5th zero-server HTML5 Canvas + ES6 JavaScript virtual lab covering Roussel et al. (2009) volume-dependent multi-class rebar blocking probability $P_{\text{block}}(b/D_{\max}, V)$ alongside the certified Sloan Lower-Bound + Sloan–Kleeman Upper-Bound anisotropic 3DCP collapse bracket $[N_c^{\text{LB}}, N_c^{\text{UB}}]$ and directional slip-cohesion polar rose $c_{\text{edge}}(\theta; \chi)/c_u$, verified via Node.js physics parity in `tests/test_widgets_and_animations.py`.
+- **Flagship Reference Appendices & Visual Overviews (`docs/atlas.md`, `docs/syllabus.md`, `docs/custom.css`, `scripts/make_readme_figures.py`):**
+  - Added [Atlas of Models & Solvers](docs/atlas.md) (`docs/images/curriculum_map.png`) mapping all 24 chapters across Foundations and Parts I–V to their governing dimensionless groups, `engrheoconcrete` solver functions, and verified invariants.
+  - Added [15-Week Course Syllabus](docs/syllabus.md) with semester pacing and 5-week modular short courses.
+  - Added multi-method verification showcase `docs/images/checks_overview.png` ($O(h^2)/O(\Delta t^4)/O(h^4)$ convergence slopes, 350–576 m field pumping parity, and two-sided FELA pinch onto $2 + \pi$), `## Why this book?` and `## Repository layout` sections in `README.md`, and `docs/custom.css` KaTeX overflow/tag styling on the MyST site.
+- **Defensive Input-Validation Hardening, Regression Suite & Multi-OS / Multi-Python CI Gates (`src/engrheoconcrete/_validation.py`, `tests/test_regressions.py`, `.gitattributes`, `MANIFEST.in`, `.github/workflows/tests.yml`):**
+  - Added strict `NaN`, `±Inf`, and `bool` input guards across all public dataclasses and solvers, unit-normal normalization in `directional_edge_slip_cohesion_ratio`, elevation bounds on `TaperedReducerSegment`/`ElbowBendSegment`, multi-opening `p_single_gap` / `p_all_gaps_blocked` outputs in `roussel_2009_blocking_probability`, sidewall tangential elastic energy accounting in `simulate_2d_dem_particles`, and `scipy.integrate.trapezoid` compatibility across NumPy `1.26`–`2.x`.
+  - Expanded `.github/workflows/tests.yml` with isolated `venv` wheel (`importlib.util.find_spec("matplotlib") is None`), unpacked `sdist`, `NumPy 1.26.4 / SciPy 1.12.0` (`Python 3.10`), and 3-OS (`ubuntu`, `windows`, `macos`) $\times$ Python `3.10–3.13` test matrices.
+
 ## [1.3.0] - 2027-01-01
 
 ### Added

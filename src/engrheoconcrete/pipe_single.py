@@ -19,6 +19,7 @@ import numpy as np
 from scipy.interpolate import CubicSpline
 from scipy.optimize import brentq
 
+from ._validation import as_real_float
 from .constitutive import UnifiedYieldStressFluid
 
 _GL_X, _GL_W = np.polynomial.legendre.leggauss(32)
@@ -39,8 +40,12 @@ def modified_pressure_gradient(
     With modified pressure P_mod = p + rho * g * h, gravitational head rho * g * delta_elevation_m
     is absorbed identically into G = ((p_in - p_out) - rho * g * delta_elevation_m) / length_m.
     """
-    if length_m <= 0.0 or rho_kg_m3 < 0.0 or g_m_s2 < 0.0:
-        raise ValueError("Pipe length must be positive and density/gravity non-negative.")
+    as_real_float(p_in_pa, "p_in_pa")
+    as_real_float(p_out_pa, "p_out_pa")
+    as_real_float(length_m, "length_m", positive=True)
+    as_real_float(delta_elevation_m, "delta_elevation_m")
+    as_real_float(rho_kg_m3, "rho_kg_m3", non_negative=True)
+    as_real_float(g_m_s2, "g_m_s2", non_negative=True)
     return float(((p_in_pa - p_out_pa) - rho_kg_m3 * g_m_s2 * delta_elevation_m) / length_m)
 
 
@@ -55,8 +60,8 @@ def q_hp_tozzi_hartt(
     powers u^n (e.g., shear-thinning HB n < 1 and Casson n = 0.5) are smooth at s = 0,
     achieving machine-precision (< 1e-13) Gauss-Legendre convergence across all n > 0.
     """
-    if radius_m <= 0.0:
-        raise ValueError("Pipe radius must be positive.")
+    as_real_float(radius_m, "radius_m", positive=True)
+    as_real_float(grad_p_pa_m, "grad_p_pa_m")
     if grad_p_pa_m <= 0.0:
         return 0.0
     tau_w = 0.5 * grad_p_pa_m * radius_m
@@ -79,8 +84,8 @@ def q_hp_single_fluid(
     grad_p_pa_m: float,
 ) -> float:
     """Exact closed-form Hagen-Poiseuille flow rate Q_HP(eta, R, G) [m^3/s] (Eqs. 13-19)."""
-    if radius_m <= 0.0:
-        raise ValueError("Pipe radius must be positive.")
+    as_real_float(radius_m, "radius_m", positive=True)
+    as_real_float(grad_p_pa_m, "grad_p_pa_m")
     if grad_p_pa_m <= 0.0:
         return 0.0
     tau_w = 0.5 * grad_p_pa_m * radius_m

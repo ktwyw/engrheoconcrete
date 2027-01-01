@@ -21,6 +21,7 @@ from dataclasses import dataclass
 import numpy as np
 from scipy.optimize import brentq
 
+from ._validation import as_real_float
 from .constitutive import UnifiedYieldStressFluid
 from .pipe_single import q_hp_single_fluid
 
@@ -39,8 +40,8 @@ class TwoFluidPipeConfig:
     ll_thickness_m: float = 0.0015
 
     def __post_init__(self) -> None:
-        if self.pipe_radius_m <= 0.0 or self.ll_thickness_m < 0.0 or self.ll_thickness_m >= self.pipe_radius_m:
-            raise ValueError("Require 0 <= ll_thickness_m < pipe_radius_m.")
+        rp = as_real_float(self.pipe_radius_m, "pipe_radius_m", positive=True)
+        as_real_float(self.ll_thickness_m, "ll_thickness_m", non_negative=True, exclusive_max=rp)
 
 
 @dataclass(frozen=True)
@@ -66,6 +67,7 @@ def two_fluid_flow_rate(cfg: TwoFluidPipeConfig, grad_p_pa_m: float) -> float:
 
     Q = Q_HP(eta_LL, R, G) - Q_HP(eta_LL, R - ell, G) + Q_HP(eta_bulk, R - ell, G).
     """
+    as_real_float(grad_p_pa_m, "grad_p_pa_m")
     if grad_p_pa_m <= 0.0:
         return 0.0
     r_pipe = cfg.pipe_radius_m
@@ -78,6 +80,7 @@ def two_fluid_flow_rate(cfg: TwoFluidPipeConfig, grad_p_pa_m: float) -> float:
 
 def kaplan_approx_flow_rate(cfg: TwoFluidPipeConfig, grad_p_pa_m: float) -> float:
     """Extended Kaplan first-order thin-layer tangent approximation Q_Kaplan [m^3/s] (Eqs. 21-23)."""
+    as_real_float(grad_p_pa_m, "grad_p_pa_m")
     if grad_p_pa_m <= 0.0:
         return 0.0
     r_pipe = cfg.pipe_radius_m
@@ -95,6 +98,7 @@ def solve_pressure_gradient_for_flow_rate(
     target_q_m3_s: float,
 ) -> float:
     """Solve modified pressure gradient G = Delta_P_mod / L [Pa/m] for a target discharge Q [m^3/s]."""
+    as_real_float(target_q_m3_s, "target_q_m3_s")
     if target_q_m3_s <= 0.0:
         return 0.0
     r_pipe = cfg.pipe_radius_m
@@ -253,6 +257,7 @@ def kwon_2013_bingham_flow_rate(
     grad_p_pa_m: float,
 ) -> float:
     """Literal Eq. (9) of Kwon et al. (2013 Part II, ACI Mater. J. 110, p. 659) in [m^3/s]."""
+    as_real_float(grad_p_pa_m, "grad_p_pa_m")
     if grad_p_pa_m <= 0.0:
         return 0.0
     r_p = pipe_radius_m
@@ -276,6 +281,7 @@ def khatib_khayat_2021_eq29_flow_rate(
     grad_p_pa_m: float,
 ) -> float:
     """Literal 17-term Eq. (29) of Khatib & Khayat (2021, ACI Mater. J. 118, p. 7) in [m^3/s] (Case II domain)."""
+    as_real_float(grad_p_pa_m, "grad_p_pa_m")
     if grad_p_pa_m <= 0.0:
         return 0.0
     r = pipe_radius_m

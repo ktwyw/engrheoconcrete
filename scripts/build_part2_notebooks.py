@@ -996,10 +996,12 @@ assert np.allclose(t_rk2, tv_pkg, rtol=5e-4)
 
 We verify the ideal lossless inviscid limit ($K_{\text{exit}} = 1 \implies T_V \approx 0.84\,\text{s}$) against the exact analytical Torricelli drainage integral, map V-funnel efflux time $T_V$ across consistency $K$ and shear-thickening exponent $n$ (explaining why Heirman et al. 2009's high-powder mixes `SCC22` and `SCC23` reach $T_V = 26\text{–}27\,\text{s}$ while higher-water `SCC27` drops to $6.4\,\text{s}$), and simulate L-box free-surface arrest profiles and passing ratios $H_2 / H_1$ across rebar counts $N_b \in \{0, 2, 3, 4\}$ using the 1D localized porous-obstruction yield-threshold drag proxy.
 """),
-        code_cell(r"""fl_inviscid = erc.UnifiedYieldStressFluid(tau_0=0.0, mu_p=0.0, k_cons=0.0, n_idx=1.0)
+        code_cell(r"""from scipy.integrate import trapezoid
+
+fl_inviscid = erc.UnifiedYieldStressFluid(tau_0=0.0, mu_p=0.0, k_cons=0.0, n_idx=1.0)
 sim_torr = erc.simulate_vfunnel_efflux(fl_inviscid, geom=vf, discharge_loss_k=1.0, n_z_steps=160)
 z_fine = np.linspace(0.02 * vf.total_height_m, vf.total_height_m, 5000)
-t_torr_exact = float(np.trapezoid(vf.area_at_z(z_fine) / (vf.area_at_z(0.0) * np.sqrt(2.0 * 9.81 * z_fine)), z_fine))
+t_torr_exact = float(trapezoid(vf.area_at_z(z_fine) / (vf.area_at_z(0.0) * np.sqrt(2.0 * 9.81 * z_fine)), z_fine))
 rel_err_torr = abs(sim_torr["efflux_time_s"] - t_torr_exact) / t_torr_exact
 print(f"Tier 1 Torricelli V-funnel limit (K_exit=1): solver = {sim_torr['efflux_time_s']:.4f} s vs exact = {t_torr_exact:.4f} s (rel err = {rel_err_torr:.3e})")
 assert rel_err_torr < 4e-3

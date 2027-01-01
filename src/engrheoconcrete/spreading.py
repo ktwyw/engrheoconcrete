@@ -17,6 +17,8 @@ from __future__ import annotations
 
 import numpy as np
 
+from ._validation import as_float_array, as_real_float
+
 
 def roussel_coussot_spread_yield_stress(
     spread_diameter_m: float,
@@ -26,8 +28,11 @@ def roussel_coussot_spread_yield_stress(
     surface_tension_coeff: float = 0.0,
 ) -> float:
     """Roussel & Coussot (2005) / Roussel, Stefani & Leroy (2005) shallow spread yield stress [Pa]."""
-    if spread_diameter_m <= 0.0 or volume_m3 <= 0.0 or rho_kg_m3 <= 0.0 or g_m_s2 <= 0.0:
-        raise ValueError("Spread diameter, sample volume, density, and gravity must be positive.")
+    as_real_float(spread_diameter_m, "spread_diameter_m", positive=True)
+    as_real_float(volume_m3, "volume_m3", positive=True)
+    as_real_float(rho_kg_m3, "rho_kg_m3", positive=True)
+    as_real_float(g_m_s2, "g_m_s2", positive=True)
+    as_real_float(surface_tension_coeff, "surface_tension_coeff", non_negative=True)
     r_f = 0.5 * spread_diameter_m
     tau_grav = (225.0 * rho_kg_m3 * g_m_s2 * (volume_m3**2)) / (128.0 * (np.pi**2) * (r_f**5))
     tau_cap = surface_tension_coeff * (r_f**2) / volume_m3
@@ -41,8 +46,10 @@ def roussel_coussot_arrest_radius(
     g_m_s2: float = 9.81,
 ) -> float:
     """Exact asymptotic final spread radius R_inf [m] in the pure-gravity shallow regime."""
-    if tau_0_pa <= 0.0 or volume_m3 <= 0.0 or rho_kg_m3 <= 0.0:
-        raise ValueError("Require positive tau_0_pa, volume_m3, and rho_kg_m3.")
+    as_real_float(tau_0_pa, "tau_0_pa", positive=True)
+    as_real_float(volume_m3, "volume_m3", positive=True)
+    as_real_float(rho_kg_m3, "rho_kg_m3", positive=True)
+    as_real_float(g_m_s2, "g_m_s2", positive=True)
     return float(((225.0 * rho_kg_m3 * g_m_s2 * (volume_m3**2)) / (128.0 * (np.pi**2) * tau_0_pa)) ** 0.2)
 
 
@@ -55,7 +62,7 @@ def roussel_coussot_arrest_profile(
 ) -> np.ndarray:
     """Exact static arrest thickness profile h_inf(r) = sqrt(2 * tau_0 * max(R_inf - r, 0) / (rho * g))."""
     r_inf = roussel_coussot_arrest_radius(tau_0_pa, volume_m3, rho_kg_m3, g_m_s2)
-    r_arr = np.asarray(r_m, dtype=float)
+    r_arr = as_float_array(r_m, "r_m", non_negative=True)
     return np.sqrt(2.0 * tau_0_pa * np.maximum(r_inf - r_arr, 0.0) / (rho_kg_m3 * g_m_s2))
 
 
@@ -73,7 +80,11 @@ def huppert_1982_newtonian_radius(
     propagates with exact front radius:
         R_N(t) = ((1024 / (243 * pi^3)) * (rho * g * V^3 * t / mu))^(1/8).
     """
-    t_arr = np.asarray(t_s, dtype=float)
+    t_arr = as_float_array(t_s, "t_s", non_negative=True)
+    as_real_float(volume_m3, "volume_m3", positive=True)
+    as_real_float(rho_kg_m3, "rho_kg_m3", positive=True)
+    as_real_float(mu_pa_s, "mu_pa_s", positive=True)
+    as_real_float(g_m_s2, "g_m_s2", positive=True)
     pref = (1024.0 / (243.0 * (np.pi**3))) ** 0.125
     val = pref * np.power(rho_kg_m3 * g_m_s2 * (volume_m3**3) * np.maximum(t_arr, 0.0) / mu_pa_s, 0.125)
     return float(val) if np.ndim(t_s) == 0 else val

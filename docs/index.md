@@ -14,7 +14,7 @@
 
 *3D concrete printing in motion (Part IV): (a) sequential 3-layer filament extrusion via Updated-Lagrangian `B-bar Q1` Perzyna elasto-viscoplasticity (`erc.simulate_multilayer_3dcp`, Chapter 17), showing yielded squeeze plastification ($\tau_{II} > \tau_0$) re-yielding Layer 2 while Layer 1 remains elastic; (b) competing self-weight elastic buckling ($C^1$ Hermite FEM) versus basal plastic collapse across Earth ($9.81\,\text{m/s}^2$) and Moon ($1.62\,\text{m/s}^2$) gravities (`erc.solve_suiker_wall_stability`, Chapter 18).*
 
-> **Try the Zero-Server Interactive Sliders:** Open [Interactive Virtual Labs](interactive_labs.md) in the left navigation bar to drag $\tau_0$, $\mu_p$, lubrication-layer thickness $\ell$, and celestial gravity $g$ in real time across Couette viscometry, $T_{500}$ slump-flow spreading, DN125 two-fluid pipeline pumping, and 3DCP wall buckling—with zero installation required.
+> **Try the Five Zero-Server Interactive Sliders:** Open [Interactive Virtual Labs](interactive_labs.md) in the left navigation bar to drag $\tau_0$, $\mu_p$, lubrication-layer thickness $\ell$, celestial gravity $g$, clear rebar spacing $b / D_{\max}$, and 3DCP interlayer bond ratio $c_{\text{int}}/c_u$ in real time across all five parts of the book—with zero installation required.
 
 ---
 
@@ -30,6 +30,10 @@ Fresh cementitious materials traverse five coupled mechanical regimes between mi
 | **Part III — Pipeline Concrete Pumping & Printhead Delivery** | **Ch 11–15** | Power-mapped 32-point Tozzi–Hartt single-fluid pipe quadrature & Weissenberg–Rabinowitsch reconstruction, Zhaidarbek & Wang (2023) exact two-fluid coaxial superposition (23 Kwon 350/548 m tests & 576 m vertical Burj Khalifa test), Phillips radial shear-induced particle migration, multi-diameter Fisher/profile-likelihood identifiability, and 2D rectangular dies + helical rotating-shaft printheads |
 | **Part IV — 3D Concrete Printing & Hardened Mechanics** | **Ch 16–20** | Free-surface `Q2-Q1` Taylor–Hood viscoelastic extrudate swell with SPD Lie-group conformation marching, Updated-Lagrangian `B-bar Q1` multi-layer Perzyna EVP deposition & coaxial core–shell pumping memory, altered-gravity regolith curing & $O(h^4)$ Hermite self-weight wall buckling vs plastic collapse, frame-invariant Rankine–Hill continuum vs cohesive-interlayer reinforced 3DCP beams, and Minimass Constant Force Truss graphic statics + Sloan 2D discontinuous-stress Lower-Bound FELA |
 | **Part V — Discrete Jamming, Pipeline Networks & Dual FELA** | **Ch 21–23** | Roussel et al. (2009) probabilistic multi-class rebar filtration & pure-NumPy 2D Velocity-Verlet soft-sphere DEM arch jamming, multi-segment boom-pump networks (reducers + $90^\circ$ elbows) & 1D Method-of-Characteristics dual-piston S-valve compressibility transients, and Sloan–Kleeman 2D discontinuous-velocity Upper-Bound FELA pairing with Chapter 20 for certified $N_c^{\text{LB}} \le N_c^* \le N_c^{\text{UB}}$ duality bracketing |
+
+![Multi-method verification showcase across Parts I to V: numerical convergence orders, full-scale 350 to 576 m field concrete pumping parity, and certified two-sided UB/LB FELA bracketing of Prandtl 2 + pi](images/checks_overview.png)
+
+*Representative verifications across Parts I–V: (a) exact $O(h^2)$ 2D rectangular-die FVM (Ch. 15), $O(\Delta t^4)$ Roussel thixotropy RK4 (Ch. 02), and $O(h^4)$ $C^1$ Hermite self-weight wall-buckling FEM (Ch. 18); (b) Zhaidarbek & Wang (2023) two-fluid pipeline pumping predictions against 23 Kwon et al. (2013) $350/548\,\text{m}$ horizontal tests and the $576\,\text{m}$ vertical Burj Khalifa test (Ch. 12); (c) certified Sloan Lower-Bound (Ch. 20) and Sloan–Kleeman Upper-Bound (Ch. 23) FELA two-sided convergence onto Prandtl $2 + \pi = 5.1416$.*
 
 ---
 
@@ -76,5 +80,5 @@ Every chapter opens with a plain-language **"Physical Picture First — Everyday
 
 ## How to Use This Book
 
-- **Browse online:** Every chapter (`Ch 00`–`Ch 23`) and every worked-solution notebook (`Sol 00`–`Sol 23`, 72 solved exercises with difficulty tags, mathematical derivations, and passing `assert` checks) is pre-executed in the left navigation bar, alongside [Interactive Virtual Labs](interactive_labs.md), [Notation & Dimensionless Groups](notation.md), [Independent Validation Checks](validation.md), and the 93-entry [Primary Bibliography](references.md).
+- **Browse online:** Every chapter (`Ch 00`–`Ch 23`) and every worked-solution notebook (`Sol 00`–`Sol 23`, 72 solved exercises with difficulty tags, mathematical derivations, and passing `assert` checks) is pre-executed in the left navigation bar, alongside [Interactive Virtual Labs](interactive_labs.md), [Atlas of Models & Solvers](atlas.md), [15-Week Course Syllabus](syllabus.md), [Notation & Dimensionless Groups](notation.md), [Independent Validation Checks](validation.md), and the 93-entry [Primary Bibliography](references.md).
 - **Launch in 1 click in Google Colab or run locally:** Every chapter and worked-solution page includes a direct **Open in Google Colab** link at the top of the notebook and a self-bootstrapping import cell that automatically installs `engrheoconcrete` when opened standalone outside a local clone.

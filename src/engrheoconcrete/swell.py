@@ -22,6 +22,8 @@ from scipy.optimize import brentq
 import scipy.sparse as sp
 import scipy.sparse.linalg as spla
 
+from ._validation import as_float_array, as_real_float, trapezoid_compat
+
 
 COMMINAL_2018_TABLE3_CARREAU: dict[float, tuple[float, float]] = {
     1.0: (1.192, 1.181),
@@ -75,8 +77,10 @@ def roussel_3dcp_extrusion_regime(
 
     Compares gravitational shear stress scale tau_grav = rho * g * h / sqrt(3) against tau_0.
     """
-    if tau_0_pa <= 0.0 or rho_kg_m3 <= 0.0 or layer_h_m <= 0.0:
-        raise ValueError("Require positive yield stress, density, and layer thickness.")
+    as_real_float(tau_0_pa, "tau_0_pa", positive=True)
+    as_real_float(rho_kg_m3, "rho_kg_m3", positive=True)
+    as_real_float(layer_h_m, "layer_h_m", positive=True)
+    as_real_float(g_m_s2, "g_m_s2", positive=True)
     n_grav = (rho_kg_m3 * g_m_s2 * layer_h_m) / (np.sqrt(3.0) * tau_0_pa)
     if n_grav < 0.35:
         regime = "infinite-brick (unsheared stiff filament)"
@@ -98,9 +102,9 @@ def giesekus_shear_functions(
     for c_xy, and strict positive definiteness c_xx * c_yy - c_xy^2 > 0 across all finite
     dimensionless shear rates without artificial rate clipping.
     """
-    if not (0.0 <= alpha < 1.0) or not (0.0 <= beta <= 1.0):
-        raise ValueError("Require 0 <= alpha < 1 and 0 <= beta <= 1.")
-    lg = np.asarray(lam_gdot, dtype=float)
+    as_real_float(alpha, "alpha", non_negative=True, exclusive_max=1.0)
+    as_real_float(beta, "beta", non_negative=True, max_value=1.0)
+    lg = as_float_array(lam_gdot, "lam_gdot")
     abs_lg = np.abs(lg)
 
     if alpha <= 1e-14:
@@ -171,7 +175,9 @@ def giesekus_planar_extensional_viscosity(
 
 def tanner_planar_swell(wi: np.ndarray | float, beta: float = 1.0 / 9.0, s0: float = 0.19) -> np.ndarray | float:
     """Tanner analytical planar extrudate swell equation (Eqs. 41-42 of Comminal et al., 2018)."""
-    w = np.asarray(wi, dtype=float)
+    as_real_float(beta, "beta", non_negative=True, max_value=1.0)
+    as_real_float(s0, "s0")
+    w = as_float_array(wi, "wi", non_negative=True)
     s_w = (1.0 - beta) * w
     val = s0 + (1.0 + (s_w**2) / 3.0) ** 0.25
     return float(val) if np.ndim(wi) == 0 else val
@@ -205,7 +211,7 @@ def solve_fully_developed_inlet(
 
     def _flux_residual(gp: float) -> float:
         gd = _gdot_profile_vec(gp, y_quad)
-        return float(np.trapezoid(y_quad * gd, y_quad)) - 1.0
+        return float(trapezoid_compat(y_quad * gd, y_quad)) - 1.0
 
     gp_lo, gp_hi = 1e-3, 3.5
     while _flux_residual(gp_hi) < 0.0:
@@ -553,8 +559,8 @@ def solve_carreau_swell(
     grid: StructuredQ2Q1Grid | None = None,
 ) -> PlanarSwellResult:
     """Simulate 2D planar extrudate swell of a Carreau pseudoplastic fluid (Comminal et al., 2018 Table 3)."""
-    if n_index <= 0.0 or k_carreau < 0.0:
-        raise ValueError("Require n_index > 0 and k_carreau >= 0.")
+    as_real_float(n_index, "n_index", positive=True)
+    as_real_float(k_carreau, "k_carreau", non_negative=True)
     if grid is None:
         grid = build_swell_grid()
 
@@ -595,7 +601,7 @@ def solve_carreau_swell(
     y_grid = grid.xi_vel[:, None] * delta_x[None, :]
     x_grid = np.tile(grid.x_vel[None, :], (nv_y, 1))
 
-    flux_out = float(np.trapezoid(ux_2d[:, -1], y_grid[:, -1]))
+    flux_out = float(trapezoid_compat(ux_2d[:, -1], y_grid[:, -1]))
     d_extr = float(delta_x[-1])
     d_max = float(np.max(delta_x[grid.lip_col :]))
     es_pct = max(0.0, (d_max - d_extr) / d_extr * 100.0)
@@ -931,8 +937,9 @@ def solve_viscoelastic_swell(
     init_delta_x: np.ndarray | None = None,
 ) -> PlanarSwellResult:
     """Simulate 2D planar extrudate swell of Oldroyd-B (alpha=0) or Giesekus (alpha>0) fluids."""
-    if wi < 0.0:
-        raise ValueError("Weissenberg number wi must be non-negative.")
+    as_real_float(wi, "wi", non_negative=True)
+    as_real_float(alpha, "alpha", non_negative=True, exclusive_max=1.0)
+    as_real_float(beta, "beta", non_negative=True, max_value=1.0)
     if wi <= 1e-10:
         res = solve_carreau_swell(n_index=1.0, grid=grid)
         label0 = "Oldroyd-B (Wi=0)" if alpha == 0.0 else f"Giesekus (alpha={alpha:g}, Wi=0)"
@@ -1060,7 +1067,7 @@ def solve_viscoelastic_swell(
     y_grid = grid.xi_vel[:, None] * delta_x[None, :]
     x_grid = np.tile(grid.x_vel[None, :], (nv_y, 1))
 
-    flux_out = float(np.trapezoid(ux_2d[:, -1], y_grid[:, -1]))
+    flux_out = float(trapezoid_compat(ux_2d[:, -1], y_grid[:, -1]))
     d_extr = float(delta_x[-1])
     d_max = float(np.max(delta_x[grid.lip_col :]))
     es_pct = max(0.0, (d_max - d_extr) / d_extr * 100.0)

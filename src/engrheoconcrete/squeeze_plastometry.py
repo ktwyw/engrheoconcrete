@@ -16,6 +16,7 @@ from dataclasses import dataclass
 import numpy as np
 from scipy.optimize import brentq, least_squares
 
+from ._validation import as_real_float
 from .constitutive import UnifiedYieldStressFluid
 
 _GL_X, _GL_W = np.polynomial.legendre.leggauss(32)
@@ -33,8 +34,11 @@ class ParallelPlateGeometry:
     name: str = "BTRHEOM"
 
     def __post_init__(self) -> None:
-        if not (0.0 <= self.r_inner_m < self.r_outer_m) or self.gap_h_m <= 0.0:
-            raise ValueError("Require 0 <= r_inner_m < r_outer_m and gap_h_m > 0.")
+        r_out = as_real_float(self.r_outer_m, "r_outer_m", positive=True)
+        r_in = as_real_float(self.r_inner_m, "r_inner_m", non_negative=True)
+        if r_in >= r_out:
+            raise ValueError("Require 0 <= r_inner_m < r_outer_m.")
+        as_real_float(self.gap_h_m, "gap_h_m", positive=True)
 
 
 def btrheom_torque_closed_form(
@@ -135,8 +139,9 @@ def squeeze_force_perfect_slip(
     approach_speed_m_s: float,
 ) -> float:
     """Exact von Mises pure-elongational squeeze force F_slip [N] between frictionless disks (Roussel et al., 2006)."""
-    if radius_m <= 0.0 or gap_h_m <= 0.0 or approach_speed_m_s < 0.0:
-        raise ValueError("Require positive radius_m and gap_h_m, and approach_speed_m_s >= 0.")
+    as_real_float(radius_m, "radius_m", positive=True)
+    as_real_float(gap_h_m, "gap_h_m", positive=True)
+    as_real_float(approach_speed_m_s, "approach_speed_m_s", non_negative=True)
     if approach_speed_m_s == 0.0:
         return float(np.pi * (radius_m**2) * np.sqrt(3.0) * fluid.tau_0)
     gdot_eq = np.sqrt(3.0) * approach_speed_m_s / gap_h_m
@@ -151,8 +156,10 @@ def stefan_newtonian_squeeze_force(
     approach_speed_m_s: float,
 ) -> float:
     """Exact Stefan (1874) no-slip Newtonian lubrication squeeze force F = 3*pi*mu*R^4*V / (2*h^3)."""
-    if mu_pa_s < 0.0 or radius_m <= 0.0 or gap_h_m <= 0.0 or approach_speed_m_s < 0.0:
-        raise ValueError("Require mu_pa_s >= 0, positive radius_m and gap_h_m, and approach_speed_m_s >= 0.")
+    as_real_float(mu_pa_s, "mu_pa_s", non_negative=True)
+    as_real_float(radius_m, "radius_m", positive=True)
+    as_real_float(gap_h_m, "gap_h_m", positive=True)
+    as_real_float(approach_speed_m_s, "approach_speed_m_s", non_negative=True)
     return float(1.5 * np.pi * mu_pa_s * (radius_m**4) * approach_speed_m_s / (gap_h_m**3))
 
 
@@ -164,8 +171,11 @@ def scott_powerlaw_squeeze_force(
     approach_speed_m_s: float,
 ) -> float:
     """Exact Scott (1931) no-slip power-law lubrication squeeze force (tau_0 = 0)."""
-    if k_cons < 0.0 or n_idx <= 0.0 or radius_m <= 0.0 or gap_h_m <= 0.0 or approach_speed_m_s < 0.0:
-        raise ValueError("Require k_cons >= 0, n_idx > 0, positive radius_m and gap_h_m, and approach_speed_m_s >= 0.")
+    as_real_float(k_cons, "k_cons", non_negative=True)
+    as_real_float(n_idx, "n_idx", positive=True)
+    as_real_float(radius_m, "radius_m", positive=True)
+    as_real_float(gap_h_m, "gap_h_m", positive=True)
+    as_real_float(approach_speed_m_s, "approach_speed_m_s", non_negative=True)
     pref = (2.0 * np.pi * k_cons / (n_idx + 3.0)) * (((2.0 * n_idx + 1.0) / n_idx) ** n_idx)
     return float(pref * (approach_speed_m_s**n_idx) * (radius_m ** (n_idx + 3.0)) / (gap_h_m ** (2.0 * n_idx + 1.0)))
 
@@ -186,8 +196,9 @@ def squeeze_force_noslip_lubrication(
     Inverting ``q_r(G(r)) = 0.5 * V * r`` and integrating ``F_N = pi * int_0^R r^2 * G(r) dr``
     recovers Stefan (1874), Scott (1931), and Covey-Stanmore plastic limits to machine precision.
     """
-    if radius_m <= 0.0 or gap_h_m <= 0.0 or approach_speed_m_s < 0.0:
-        raise ValueError("Require positive radius_m and gap_h_m, and approach_speed_m_s >= 0.")
+    as_real_float(radius_m, "radius_m", positive=True)
+    as_real_float(gap_h_m, "gap_h_m", positive=True)
+    as_real_float(approach_speed_m_s, "approach_speed_m_s", non_negative=True)
     half_h = 0.5 * gap_h_m
     if approach_speed_m_s == 0.0:
         # Static Covey-Stanmore / Prandtl plastic lubrication squeeze limit: G = tau_0 / half_h => F = (2*pi/3) * tau_0 * R^3 / h

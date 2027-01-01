@@ -4,7 +4,7 @@ project:
   id: engrheoconcrete-2027
   title: "Computational Rheology and Mechanics of Concrete"
   subtitle: "Flowability Tests, Pipeline Pumping, and 3D Printing — A Learning-by-Computing Approach"
-  description: "24 executed chapter notebooks (including Chapter 00 Foundations Primer and Part V Capstone Extensions), 24 worked-solution notebooks (72 exercises), and 4 zero-server interactive browser virtual labs covering cementitious suspension rheology, Couette inverse viscometry, slump and flowability PDEs, discrete rebar jamming DEM, two-fluid pipeline concrete pumping networks and transients, 3D concrete printing buildability, and dual UB/LB convex limit analysis."
+  description: "24 executed chapter notebooks (including Chapter 00 Foundations Primer and Part V Capstone Extensions), 24 worked-solution notebooks (72 exercises), and 5 zero-server interactive browser virtual labs covering cementitious suspension rheology, Couette inverse viscometry, slump and flowability PDEs, discrete rebar jamming DEM, two-fluid pipeline concrete pumping networks and transients, 3D concrete printing buildability, and dual UB/LB convex limit analysis."
   keywords:
     - concrete rheology
     - yield-stress fluids
@@ -150,6 +150,10 @@ project:
           title: "Sol 23 · Upper-bound FELA & duality"
     - title: "Appendices"
       children:
+        - file: docs/atlas.md
+          title: "Atlas of Models & Solvers"
+        - file: docs/syllabus.md
+          title: "15-Week Course Syllabus"
         - file: docs/notation.md
           title: "Notation & Dimensionless Groups"
         - file: docs/validation.md
@@ -161,3 +165,4 @@ site:
   title: "Computational Rheology and Mechanics of Concrete"
   options:
     logo_text: "Concrete Rheology by Computing"
+    style: docs/custom.css

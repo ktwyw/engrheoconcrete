@@ -18,14 +18,16 @@ from typing import Sequence
 import numpy as np
 from scipy.optimize import least_squares
 
+from ._validation import as_real_float
 from .constitutive import UnifiedYieldStressFluid
 from .pipe_twofluid import TwoFluidPipeConfig, solve_pressure_gradient_for_flow_rate, two_fluid_flow_rate
 
 
 def thin_layer_slip_conductance(ell_m: float, k_ll: float, n_ll: float = 1.0) -> float:
     """Asymptotic Kaplan wall-slip conductance Lambda_slip = ell / K_LL^(1/n_LL)."""
-    if ell_m < 0.0 or k_ll <= 0.0 or n_ll <= 0.0:
-        raise ValueError("Require ell_m >= 0, k_ll > 0, and n_ll > 0.")
+    as_real_float(ell_m, "ell_m", non_negative=True)
+    as_real_float(k_ll, "k_ll", positive=True)
+    as_real_float(n_ll, "n_ll", positive=True)
     return float(ell_m / (k_ll ** (1.0 / n_ll)))
 
 

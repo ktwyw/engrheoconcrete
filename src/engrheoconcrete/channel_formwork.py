@@ -15,6 +15,7 @@ from __future__ import annotations
 import numpy as np
 from scipy.optimize import brentq
 
+from ._validation import as_float_array, as_int_param, as_real_float
 from .spreading import viscoplastic_lubrication_flux
 
 
@@ -32,8 +33,12 @@ def lcpc_box_analytical_profile(
     Integrates ``-rho * g * W * h * dh/dx = tau_0 * (W + 2*h)`` (or ``tau_0 * W`` when
     ``include_sidewalls=False``) subject to total volume ``W * int_0^{L_inf} h(x) dx = volume_m3``.
     """
-    if tau_0_pa <= 0.0 or volume_m3 <= 0.0 or width_m <= 0.0 or rho_kg_m3 <= 0.0:
-        raise ValueError("Require positive tau_0_pa, volume_m3, width_m, and rho_kg_m3.")
+    as_real_float(tau_0_pa, "tau_0_pa", positive=True)
+    as_real_float(volume_m3, "volume_m3", positive=True)
+    as_real_float(width_m, "width_m", positive=True)
+    as_real_float(rho_kg_m3, "rho_kg_m3", positive=True)
+    as_real_float(g_m_s2, "g_m_s2", positive=True)
+    as_int_param(n_pts, "n_pts", min_value=2)
 
     area_target = volume_m3 / width_m
     if not include_sidewalls:
@@ -195,20 +200,16 @@ def ovarlez_roussel_formwork_pressure(
     where ``(P/A) * tau_0(z*) == rho * g``, ``dP_lat/dz = 0`` and lateral pressure plateaus at
     ``P_max = P_lat(z*)``.
     """
-    if (
-        wall_thickness_m <= 0.0
-        or casting_rate_m_h <= 0.0
-        or a_thix_pa_s < 0.0
-        or tau_0_init_pa < 0.0
-        or rho_kg_m3 <= 0.0
-        or g_m_s2 <= 0.0
-        or (wall_length_m is not None and wall_length_m <= 0.0)
-    ):
-        raise ValueError("Invalid formwork geometry, casting rate, or thixotropy parameter.")
+    as_real_float(wall_thickness_m, "wall_thickness_m", positive=True)
+    as_real_float(casting_rate_m_h, "casting_rate_m_h", positive=True)
+    as_real_float(a_thix_pa_s, "a_thix_pa_s", non_negative=True)
+    as_real_float(tau_0_init_pa, "tau_0_init_pa", non_negative=True)
+    as_real_float(rho_kg_m3, "rho_kg_m3", positive=True)
+    as_real_float(g_m_s2, "g_m_s2", positive=True)
+    if wall_length_m is not None:
+        as_real_float(wall_length_m, "wall_length_m", positive=True)
 
-    z = np.asarray(z_depth_m, dtype=float)
-    if np.any(z < 0.0):
-        raise ValueError("Depth array z_depth_m must be non-negative.")
+    z = as_float_array(z_depth_m, "z_depth_m", non_negative=True)
 
     v_m_s = casting_rate_m_h / 3600.0
     perim_over_area = (2.0 / wall_thickness_m) + (0.0 if wall_length_m is None else 2.0 / wall_length_m)

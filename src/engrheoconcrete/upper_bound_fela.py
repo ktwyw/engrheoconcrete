@@ -21,6 +21,7 @@ import numpy as np
 from scipy.optimize import linprog
 import scipy.sparse as sp
 
+from ._validation import as_int_param, as_real_float
 from .truss_fela import PRANDTL_EXACT_NC, solve_2d_lower_bound_fela_punch
 
 
@@ -29,7 +30,7 @@ def directional_edge_slip_cohesion_ratio(
     ny_e: float,
     interlayer_shear_ratio: float,
 ) -> float:
-    """Exact dimensionless slip cohesion c_edge / c_u along an edge with unit normal (nx_e, ny_e).
+    """Exact dimensionless slip cohesion c_edge / c_u along an edge with normal (nx_e, ny_e).
 
     Maximizes shear traction |tau_nt| / c_u = | -d1 * (2*nx*ny) + d2 * (ny^2 - nx^2) |
     over the exact anisotropic 3DCP yield set {d1^2 + d2^2 <= 1, |d2| <= chi}:
@@ -37,11 +38,18 @@ def directional_edge_slip_cohesion_ratio(
       - If |ny^2 - nx^2| > chi: constrained corner maximum equals
         sqrt(1 - chi^2) * |2 * nx * ny| + chi * |ny^2 - nx^2|.
     """
-    chi = float(interlayer_shear_ratio)
+    nxf = as_real_float(nx_e, "nx_e")
+    nyf = as_real_float(ny_e, "ny_e")
+    chi = as_real_float(interlayer_shear_ratio, "interlayer_shear_ratio", positive=True)
+    norm = float(np.hypot(nxf, nyf))
+    if norm <= 0.0:
+        raise ValueError("Edge normal (nx_e, ny_e) must be non-zero.")
+    nxf /= norm
+    nyf /= norm
     if chi >= 1.0:
         return 1.0
-    a_term = abs(2.0 * nx_e * ny_e)
-    b_term = abs(ny_e * ny_e - nx_e * nx_e)
+    a_term = abs(2.0 * nxf * nyf)
+    b_term = abs(nyf * nyf - nxf * nxf)
     if b_term <= chi:
         return 1.0
     return float(np.sqrt(max(1.0 - chi * chi, 0.0)) * a_term + chi * b_term)
@@ -73,10 +81,14 @@ def solve_2d_upper_bound_fela_punch(
          is unconstrained, and smooth rigid punch (0 <= x < b_half, y = 0) moves at u_y = -1
          (unit external work rate int_0^{b_half} (-u_y) dx = b_half = 1).
     """
-    if cohesion_cu <= 0.0 or interlayer_shear_ratio <= 0.0 or n_yield_planes < 8:
-        raise ValueError("Require cohesion_cu > 0, interlayer_shear_ratio > 0, and n_yield_planes >= 8.")
+    cu_f = as_real_float(cohesion_cu, "cohesion_cu", positive=True)
+    chi_in = as_real_float(interlayer_shear_ratio, "interlayer_shear_ratio", positive=True)
+    as_int_param(nx_punch, "nx_punch", min_value=1)
+    as_int_param(nx_free, "nx_free", min_value=1)
+    as_int_param(ny, "ny", min_value=1)
+    as_int_param(n_yield_planes, "n_yield_planes", min_value=8)
 
-    chi = min(float(interlayer_shear_ratio), 1.0)
+    chi = min(chi_in, 1.0)
     b_half = 1.0
     x_p = np.linspace(0.0, b_half, nx_punch + 1)
     s_f = np.linspace(0.0, 1.0, nx_free + 1)[1:]
@@ -141,7 +153,7 @@ def solve_2d_upper_bound_fela_punch(
 
     # Outer circumscribed polygon planes: P circle tangents + 2 horizontal interlayer planes (0, +/-1) if chi < 1
     thetas = 2.0 * np.pi * np.arange(n_yield_planes) / n_yield_planes
-    if chi < 0.9999:
+    if chi < 1.0:
         a_cos = np.concatenate([np.cos(thetas), np.array([0.0, 0.0])])
         a_sin = np.concatenate([np.sin(thetas), np.array([1.0, -1.0])])
         b_plane = np.concatenate([np.ones(n_yield_planes, dtype=float), np.array([chi, chi])])
@@ -282,14 +294,14 @@ def solve_2d_upper_bound_fela_punch(
 
     # Unit downward punch velocity on width b_half = 1 gives external work rate = b_half = 1
     nc_ub = float(res.fun / b_half)
-    q_collapse = nc_ub * cohesion_cu
+    q_collapse = nc_ub * cu_f
 
     x_sol = np.asarray(res.x, dtype=float)
     vel_disc = x_sol[:n_vel].reshape((n_tri, 3, 2))
     lam_sol = x_sol[n_vel : n_vel + n_lam].reshape((n_tri, n_planes))
     slip_sol = x_sol[slip_base0:].reshape((n_int, 4))
 
-    dissip_continuum = float(np.sum(areas * (lam_sol @ b_plane))) * cohesion_cu
+    dissip_continuum = float(np.sum(areas * (lam_sol @ b_plane))) * cu_f
     dissip_slip = float(q_collapse * b_half - dissip_continuum)
 
     # Corner-averaged collapse velocity mechanism for visualization

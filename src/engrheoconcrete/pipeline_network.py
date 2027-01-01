@@ -19,6 +19,7 @@ from dataclasses import dataclass
 import numpy as np
 from scipy.optimize import brentq
 
+from ._validation import as_float_array, as_int_param, as_real_float
 from .constitutive import UnifiedYieldStressFluid
 from .nozzles_dies import nozzle_extrusion_pressure_drop
 from .pipe_twofluid import (
@@ -40,8 +41,11 @@ class StraightPipeSegment:
     wall_roughness_factor: float = 1.0
 
     def __post_init__(self) -> None:
-        if self.length_m <= 0.0 or self.radius_m <= 0.0 or self.ll_thickness_m < 0.0 or self.wall_roughness_factor <= 0.0:
-            raise ValueError("Invalid StraightPipeSegment dimensions.")
+        as_real_float(self.length_m, "length_m", positive=True)
+        as_real_float(self.radius_m, "radius_m", positive=True)
+        as_real_float(self.delta_z_m, "delta_z_m")
+        as_real_float(self.ll_thickness_m, "ll_thickness_m", non_negative=True)
+        as_real_float(self.wall_roughness_factor, "wall_roughness_factor", positive=True)
         if abs(self.delta_z_m) > self.length_m + 1e-12:
             raise ValueError("|delta_z_m| cannot exceed segment length_m.")
 
@@ -59,10 +63,15 @@ class TaperedReducerSegment:
     include_extensional_loss: bool = True
 
     def __post_init__(self) -> None:
-        if self.length_m <= 0.0 or self.r_in_m <= 0.0 or self.r_out_m <= 0.0 or self.ll_thickness_m < 0.0:
-            raise ValueError("Invalid TaperedReducerSegment dimensions.")
+        as_real_float(self.length_m, "length_m", positive=True)
+        as_real_float(self.r_in_m, "r_in_m", positive=True)
+        as_real_float(self.r_out_m, "r_out_m", positive=True)
+        as_real_float(self.delta_z_m, "delta_z_m")
+        as_real_float(self.ll_thickness_m, "ll_thickness_m", non_negative=True)
         if self.r_out_m > self.r_in_m:
             raise ValueError("TaperedReducerSegment requires r_in_m >= r_out_m.")
+        if abs(self.delta_z_m) > self.length_m + 1e-12:
+            raise ValueError("|delta_z_m| cannot exceed reducer length_m.")
 
 
 @dataclass(frozen=True)
@@ -79,15 +88,17 @@ class ElbowBendSegment:
     curvature_yield_coeff: float = 0.85
 
     def __post_init__(self) -> None:
-        if (
-            self.pipe_radius_m <= 0.0
-            or self.bend_radius_m <= self.pipe_radius_m
-            or self.angle_deg <= 0.0
-            or self.ll_thickness_m < 0.0
-            or not (0.1 <= self.ll_thinning_factor <= 1.0)
-            or self.curvature_yield_coeff < 0.0
-        ):
-            raise ValueError("Invalid ElbowBendSegment parameters.")
+        as_real_float(self.pipe_radius_m, "pipe_radius_m", positive=True)
+        as_real_float(self.bend_radius_m, "bend_radius_m", positive=True)
+        as_real_float(self.angle_deg, "angle_deg", positive=True)
+        as_real_float(self.delta_z_m, "delta_z_m")
+        as_real_float(self.ll_thickness_m, "ll_thickness_m", non_negative=True)
+        as_real_float(self.ll_thinning_factor, "ll_thinning_factor", min_value=0.1, max_value=1.0)
+        as_real_float(self.curvature_yield_coeff, "curvature_yield_coeff", non_negative=True)
+        if self.bend_radius_m <= self.pipe_radius_m:
+            raise ValueError("ElbowBendSegment requires bend_radius_m > pipe_radius_m.")
+        if abs(self.delta_z_m) > self.arc_length_m + 1e-12:
+            raise ValueError("|delta_z_m| cannot exceed elbow arc_length_m.")
 
     @property
     def arc_length_m(self) -> float:
@@ -112,8 +123,9 @@ def elbow_bend_pressure_drop(
     centrifugal pressure ``rho * U^2 * (R / R_b)`` and core plastic bending ``tau_0,bulk * (R / R_b) * theta``
     add localized bend resistance (Kaplan et al., 2005; Kwon et al., 2016).
     """
-    if rho_kg_m3 <= 0.0 or g_m_s2 < 0.0:
-        raise ValueError("Require rho_kg_m3 > 0 and g_m_s2 >= 0.")
+    as_real_float(flow_rate_m3_s, "flow_rate_m3_s", non_negative=True)
+    as_real_float(rho_kg_m3, "rho_kg_m3", positive=True)
+    as_real_float(g_m_s2, "g_m_s2", non_negative=True)
     p_grav = rho_kg_m3 * g_m_s2 * seg.delta_z_m
     if flow_rate_m3_s <= 0.0:
         return {
@@ -165,8 +177,10 @@ def evaluate_boom_pipeline_circuit(
     """Assemble cumulative pressure and per-component losses along a multi-segment boom-pump line."""
     if len(segments) == 0:
         raise ValueError("Pipeline circuit must contain at least one segment.")
-    if flow_rate_m3_s < 0.0 or rho_kg_m3 <= 0.0 or g_m_s2 < 0.0:
-        raise ValueError("Require flow_rate_m3_s >= 0, rho_kg_m3 > 0, and g_m_s2 >= 0.")
+    as_real_float(flow_rate_m3_s, "flow_rate_m3_s", non_negative=True)
+    as_real_float(rho_kg_m3, "rho_kg_m3", positive=True)
+    as_real_float(g_m_s2, "g_m_s2", non_negative=True)
+    as_real_float(p_outlet_pa, "p_outlet_pa")
 
     seg_drops_total: list[float] = []
     seg_lengths: list[float] = []
@@ -255,10 +269,11 @@ def concrete_effective_wave_speed(
 
     1 / K_eff = (1 - alpha_air) / K_matrix + alpha_air / (gamma * p_abs),  c_wave = sqrt(K_eff / rho).
     """
-    if not (0.0 <= air_void_fraction < 0.30):
-        raise ValueError("air_void_fraction must lie in [0, 0.30).")
-    if p_abs_pa <= 0.0 or rho_kg_m3 <= 0.0 or k_matrix_pa <= 0.0 or polytropic_gamma <= 0.0:
-        raise ValueError("Require positive p_abs_pa, rho_kg_m3, k_matrix_pa, and polytropic_gamma.")
+    as_real_float(air_void_fraction, "air_void_fraction", non_negative=True, exclusive_max=0.30)
+    as_real_float(p_abs_pa, "p_abs_pa", positive=True)
+    as_real_float(rho_kg_m3, "rho_kg_m3", positive=True)
+    as_real_float(k_matrix_pa, "k_matrix_pa", positive=True)
+    as_real_float(polytropic_gamma, "polytropic_gamma", positive=True)
 
     comp_inv = (1.0 - air_void_fraction) / k_matrix_pa + (
         0.0 if air_void_fraction == 0.0 else air_void_fraction / (polytropic_gamma * p_abs_pa)
@@ -280,9 +295,10 @@ def dual_piston_flow_waveform(
     delivery stroke interrupted by an S-tube valve shift of fractional duration ``switchover_dwell_fraction``
     where flow drops smoothly to zero via a raised-cosine ramp while preserving exact cycle-mean ``q_mean_m3_s``.
     """
-    if q_mean_m3_s < 0.0 or stroke_period_s <= 0.0 or not (0.0 <= switchover_dwell_fraction < 0.8):
-        raise ValueError("Invalid dual_piston_flow_waveform parameters.")
-    t_arr = np.asarray(t_s, dtype=float)
+    as_real_float(q_mean_m3_s, "q_mean_m3_s", non_negative=True)
+    as_real_float(stroke_period_s, "stroke_period_s", positive=True)
+    as_real_float(switchover_dwell_fraction, "switchover_dwell_fraction", non_negative=True, exclusive_max=0.8)
+    t_arr = as_float_array(t_s, "t_s")
     if q_mean_m3_s == 0.0 or switchover_dwell_fraction == 0.0:
         val = np.full_like(t_arr, q_mean_m3_s, dtype=float)
         return float(val) if np.ndim(t_s) == 0 else val
@@ -325,8 +341,14 @@ def simulate_1d_moc_piston_pumping(
          under constant inlet discharge ``Q_in(t) = Q_0``.
       3. Exact 10^{+/-6} stress/pressure unit-scale invariance.
     """
-    if length_m <= 0.0 or t_end_s <= 0.0 or c_wave_m_s <= 0.0 or rho_kg_m3 <= 0.0 or nx < 4:
-        raise ValueError("Require positive length_m, t_end_s, c_wave_m_s, rho_kg_m3, and nx >= 4.")
+    as_real_float(length_m, "length_m", positive=True)
+    as_real_float(t_end_s, "t_end_s", positive=True)
+    as_real_float(c_wave_m_s, "c_wave_m_s", positive=True)
+    as_real_float(rho_kg_m3, "rho_kg_m3", positive=True)
+    as_real_float(delta_elevation_m, "delta_elevation_m")
+    as_real_float(g_m_s2, "g_m_s2", non_negative=True)
+    as_real_float(p_outlet_pa, "p_outlet_pa")
+    as_int_param(nx, "nx", min_value=4)
     if abs(delta_elevation_m) > length_m + 1e-12:
         raise ValueError("|delta_elevation_m| cannot exceed length_m.")
 
@@ -396,29 +418,12 @@ def simulate_1d_moc_piston_pumping(
         p_new = np.empty_like(p)
         q_new = np.empty_like(q)
 
-        # Precompute explicit friction at time level n for pressure wave compatibility
-        gf_old = np.empty_like(q)
-        for i in range(nx + 1):
-            if abs(q[i]) <= 1e-16:
-                gf_old[i] = 0.0
-            else:
-                gf_old[i] = np.copysign(g_fric_pos(abs(q[i])), q[i])
-
-        # 1. Interior nodes i = 1 .. nx - 1
+        # 1. Interior nodes i = 1 .. nx - 1: implicit monotone node friction on C^+ and C^-
         for i in range(1, nx):
-            # Explicit pressure average from C^+ and C^- compatibility (exact cancellation of symmetric gravity)
-            cp_exp = p[i - 1] + b_imp * q[i - 1] - 0.5 * dx * gf_old[i - 1] - dx * grav_grad
-            cm_exp = p[i + 1] - b_imp * q[i + 1] + 0.5 * dx * gf_old[i + 1] + dx * grav_grad
-            p_new[i] = 0.5 * (cp_exp + cm_exp)
-
-            # Semi-implicit flow update: 2*B*Q_i^{n+1} + dx * G_2F(Q_i^{n+1}) = (p_{i-1} - p_{i+1}) + B*(Q_{i-1} + Q_{i+1}) - 0.5*dx*(gf_{i-1} + gf_{i+1}) - 2*dx*grav_grad
-            # Wait: full implicit friction at node i (1.0 * dx * G_2F(Q_i^{n+1}) on each characteristic -> 2*dx total) avoids split-friction steady offset!
             rhs_q = (p[i - 1] - p[i + 1]) + b_imp * (q[i - 1] + q[i + 1]) - 2.0 * dx * grav_grad
-            q_new[i] = invert_implicit_q(rhs_q, 2.0 * b_imp, 2.0 * dx)
-
-        # Rebuild C^+ and C^- with consistent implicit node friction for boundary & interior pressure sync
-        for i in range(1, nx):
-            gf_i = 0.0 if abs(q_new[i]) <= 1e-16 else np.copysign(g_fric_pos(abs(q_new[i])), q_new[i])
+            qi = invert_implicit_q(rhs_q, 2.0 * b_imp, 2.0 * dx)
+            q_new[i] = qi
+            gf_i = 0.0 if abs(qi) <= 1e-16 else np.copysign(g_fric_pos(abs(qi)), qi)
             cp_i = p[i - 1] + b_imp * q[i - 1] - dx * (gf_i + grav_grad)
             cm_i = p[i + 1] - b_imp * q[i + 1] + dx * (gf_i + grav_grad)
             p_new[i] = 0.5 * (cp_i + cm_i)

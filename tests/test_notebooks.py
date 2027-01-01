@@ -87,7 +87,7 @@ def test_all_48_notebooks_structure_tone_and_stored_outputs() -> None:
 
 
 def test_stored_notebooks_match_generator_cell_sources() -> None:
-    """Ensure all 42 committed .ipynb files match scripts/build_part1..4_notebooks.py verbatim."""
+    """Ensure all 48 committed .ipynb files match scripts/build_part1..5_notebooks.py verbatim."""
     import sys
 
     scripts_dir = str(REPO_ROOT / "scripts")

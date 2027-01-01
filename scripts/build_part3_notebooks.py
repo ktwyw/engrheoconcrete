@@ -133,11 +133,13 @@ fig, axes = plt.subplots(1, 3, figsize=(14.8, 4.3))
 
 # Panel (a): Normalized velocity profiles u_z(r) / U_mean at matched Q = 10 L/s
 ax = axes[0]
+from scipy.integrate import trapezoid
+
 u_mean = q_target / (np.pi * (r_dn125**2))
 for lbl, fl, col in prof_cases:
     g_req = erc.solve_single_fluid_pressure_gradient(fl, r_dn125, q_target)
     pr = erc.single_fluid_radial_profile(fl, r_dn125, g_req, n_pts=250)
-    q_chk = float(2.0 * np.pi * np.trapezoid(pr["uz_m_s"] * pr["r_m"], pr["r_m"]))
+    q_chk = float(2.0 * np.pi * trapezoid(pr["uz_m_s"] * pr["r_m"], pr["r_m"]))
     assert np.isclose(q_chk, q_target, rtol=3e-4)
     ax.plot(pr["r_m"] / r_dn125, pr["uz_m_s"] / u_mean, color=col, label=lbl)
 ax.set_xlabel("Normalized radial position $r / R$ [-]")
@@ -1196,6 +1198,8 @@ r_in, r_out, g_sub, nr_h = 0.012, 0.025, 45_000.0, 90  # G_sub = 45 kPa/m < G_cr
 
 
 def helical_picard_scratch(omega_i: float) -> tuple[np.ndarray, float]:
+    from scipy.integrate import trapezoid
+
     r_n = np.linspace(r_in, r_out, nr_h + 1)
     dr = float(r_n[1] - r_n[0])
     r_m = 0.5 * (r_n[:-1] + r_n[1:])
@@ -1214,7 +1218,7 @@ def helical_picard_scratch(omega_i: float) -> tuple[np.ndarray, float]:
         rel = 0.75 if it > 2 else 1.0
         uz, w_a = rel * uz_next + (1.0 - rel) * uz, rel * w_next + (1.0 - rel) * w_a
         gdot = np.hypot(np.diff(uz) / dr, np.diff(w_a) / (inv_r2 * (r_m**2)))
-    return uz, float(2.0 * np.pi * np.trapezoid(uz * r_n, r_n))
+    return uz, float(2.0 * np.pi * trapezoid(uz * r_n, r_n))
 
 
 _, q_static = helical_picard_scratch(0.0)

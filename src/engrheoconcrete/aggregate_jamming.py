@@ -17,6 +17,8 @@ from __future__ import annotations
 from dataclasses import dataclass
 import numpy as np
 
+from ._validation import as_float_array, as_int_param, as_real_float
+
 
 @dataclass(frozen=True)
 class AggregateSizeClass:
@@ -26,10 +28,8 @@ class AggregateSizeClass:
     volume_fraction: float
 
     def __post_init__(self) -> None:
-        if self.diameter_m <= 0.0:
-            raise ValueError("Aggregate diameter_m must be strictly positive.")
-        if not (0.0 <= self.volume_fraction < 1.0):
-            raise ValueError("volume_fraction must satisfy 0 <= phi_k < 1.")
+        as_real_float(self.diameter_m, "diameter_m", positive=True)
+        as_real_float(self.volume_fraction, "volume_fraction", non_negative=True, exclusive_max=1.0)
 
 
 def fuller_thompson_grading(
@@ -40,19 +40,20 @@ def fuller_thompson_grading(
     exponent: float = 0.5,
 ) -> tuple[AggregateSizeClass, ...]:
     """Discretize a Fuller-Thompson cumulative sieve curve P(d) = (d / d_max)^q on [d_min, d_max]."""
-    if d_min_m <= 0.0 or d_max_m <= d_min_m:
+    d_lo = as_real_float(d_min_m, "d_min_m", positive=True)
+    d_hi = as_real_float(d_max_m, "d_max_m", positive=True)
+    if d_hi <= d_lo:
         raise ValueError("Require 0 < d_min_m < d_max_m.")
-    if not (0.0 <= phi_coarse_total < 1.0):
-        raise ValueError("Require 0 <= phi_coarse_total < 1.")
-    if n_classes < 1 or exponent <= 0.0:
-        raise ValueError("Require n_classes >= 1 and exponent > 0.")
+    phi_tot = as_real_float(phi_coarse_total, "phi_coarse_total", non_negative=True, exclusive_max=1.0)
+    n_cls = as_int_param(n_classes, "n_classes", min_value=1)
+    q_exp = as_real_float(exponent, "exponent", positive=True)
 
-    edges = np.geomspace(d_min_m, d_max_m, n_classes + 1)
-    cdf = (edges**exponent - d_min_m**exponent) / (d_max_m**exponent - d_min_m**exponent)
+    edges = np.geomspace(d_lo, d_hi, n_cls + 1)
+    cdf = (edges**q_exp - d_lo**q_exp) / (d_hi**q_exp - d_lo**q_exp)
     weights = np.diff(cdf)
     d_means = np.sqrt(edges[:-1] * edges[1:])
     return tuple(
-        AggregateSizeClass(float(dm), float(phi_coarse_total * w))
+        AggregateSizeClass(float(dm), float(phi_tot * w))
         for dm, w in zip(d_means, weights)
     )
 
@@ -74,8 +75,12 @@ def single_arch_bridging_probability(
         approximately b / D simultaneous steric contacts in the congested coarse skeleton, yielding
         exponential decay p_arch = (phi_eff / phi_max)^(alpha * (b / D - 1)) as b / D -> inf.
     """
-    if diameter_m <= 0.0 or clear_gap_m <= 0.0 or phi_max <= 0.0 or arch_coordination_alpha <= 0.0:
-        raise ValueError("Require positive diameter_m, clear_gap_m, phi_max, and arch_coordination_alpha.")
+    as_real_float(diameter_m, "diameter_m", positive=True)
+    as_real_float(clear_gap_m, "clear_gap_m", positive=True)
+    as_real_float(phi_max, "phi_max", positive=True, max_value=1.0)
+    as_real_float(arch_coordination_alpha, "arch_coordination_alpha", positive=True)
+    as_real_float(phi_class, "phi_class", non_negative=True)
+    as_real_float(phi_total_coarse, "phi_total_coarse", non_negative=True)
     if not (0.0 <= phi_class <= phi_total_coarse < phi_max):
         raise ValueError("Require 0 <= phi_class <= phi_total_coarse < phi_max.")
     if phi_class == 0.0:
@@ -107,8 +112,11 @@ def roussel_2009_blocking_probability(
         P_block(V) = 1 - prod_k (1 - p_arch,k)^(N_total_grains,k)
                    = 1 - exp(-sum_k N_total_grains,k * [-ln(1 - p_arch,k)]).
     """
-    if clear_gap_m <= 0.0 or poured_volume_m3 < 0.0 or n_gaps < 1 or phi_max <= 0.0:
-        raise ValueError("Require clear_gap_m > 0, poured_volume_m3 >= 0, n_gaps >= 1, and phi_max > 0.")
+    as_real_float(clear_gap_m, "clear_gap_m", positive=True)
+    as_real_float(poured_volume_m3, "poured_volume_m3", non_negative=True)
+    ng = as_int_param(n_gaps, "n_gaps", min_value=1)
+    as_real_float(phi_max, "phi_max", positive=True, max_value=1.0)
+    as_real_float(arch_coordination_alpha, "arch_coordination_alpha", positive=True)
 
     cls_tuple = tuple(classes)
     phi_tot = float(sum(c.volume_fraction for c in cls_tuple))
@@ -118,6 +126,9 @@ def roussel_2009_blocking_probability(
     if poured_volume_m3 == 0.0 or phi_tot == 0.0 or len(cls_tuple) == 0:
         return {
             "p_block": 0.0,
+            "p_single_gap": 0.0,
+            "p_all_gaps_blocked": 0.0,
+            "n_gaps": ng,
             "hazard_per_m3": 0.0,
             "v50_m3": float("inf"),
             "d_max_m": max((c.diameter_m for c in cls_tuple), default=0.0),
@@ -154,15 +165,22 @@ def roussel_2009_blocking_probability(
 
     if deterministic_block or np.isinf(hazard_per_m3):
         p_block = 1.0 if poured_volume_m3 > 0.0 else 0.0
+        p_single = p_block
+        p_all = p_block
         v50 = 0.0
     else:
         total_hazard = hazard_per_m3 * poured_volume_m3
         p_block = float(-np.expm1(-total_hazard))
+        p_single = float(-np.expm1(-total_hazard / ng))
+        p_all = float(p_single**ng)
         v50 = float(np.log(2.0) / hazard_per_m3) if hazard_per_m3 > 0.0 else float("inf")
 
     d_max = max(c.diameter_m for c in cls_tuple)
     return {
         "p_block": p_block,
+        "p_single_gap": p_single,
+        "p_all_gaps_blocked": p_all,
+        "n_gaps": ng,
         "hazard_per_m3": hazard_per_m3,
         "v50_m3": v50,
         "d_max_m": d_max,
@@ -183,15 +201,12 @@ class DEMContactParams:
     slice_thickness_m: float = 0.015
 
     def __post_init__(self) -> None:
-        if (
-            self.k_normal_n_m <= 0.0
-            or self.gamma_normal_kg_s < 0.0
-            or self.k_tangent_n_m < 0.0
-            or self.friction_mu < 0.0
-            or self.rho_solid_kg_m3 <= 0.0
-            or self.slice_thickness_m <= 0.0
-        ):
-            raise ValueError("Invalid non-physical DEMContactParams.")
+        as_real_float(self.k_normal_n_m, "k_normal_n_m", positive=True)
+        as_real_float(self.gamma_normal_kg_s, "gamma_normal_kg_s", non_negative=True)
+        as_real_float(self.k_tangent_n_m, "k_tangent_n_m", non_negative=True)
+        as_real_float(self.friction_mu, "friction_mu", non_negative=True)
+        as_real_float(self.rho_solid_kg_m3, "rho_solid_kg_m3", positive=True)
+        as_real_float(self.slice_thickness_m, "slice_thickness_m", positive=True)
 
 
 def analytical_spring_dashpot_restitution(
@@ -209,9 +224,10 @@ def analytical_spring_dashpot_restitution(
         to O(zeta^3) and exact in the light-to-moderate damping regime.
       - zeta >= 1: overdamped inelastic capture e_n = 0.0.
     """
-    if k_normal_n_m <= 0.0 or gamma_normal_kg_s < 0.0 or effective_mass_kg <= 0.0:
-        raise ValueError("Require k_normal > 0, gamma_normal >= 0, and effective_mass > 0.")
-    zeta = gamma_normal_kg_s / (2.0 * np.sqrt(k_normal_n_m * effective_mass_kg))
+    kn_f = as_real_float(k_normal_n_m, "k_normal_n_m", positive=True)
+    gn_f = as_real_float(gamma_normal_kg_s, "gamma_normal_kg_s", non_negative=True)
+    me_f = as_real_float(effective_mass_kg, "effective_mass_kg", positive=True)
+    zeta = gn_f / (2.0 * np.sqrt(kn_f * me_f))
     if zeta >= 1.0:
         return 0.0
     if zeta == 0.0:
@@ -241,14 +257,19 @@ def simulate_2d_dem_particles(
       - Confined channel flow past fixed circular steel rebars with Stokes-scaled background mortar
         drag F_drag,i = 6 * pi * eta_mortar * R_i * (u_mortar - v_i) * (slice_thickness / (2*R_i)).
     """
-    pos = np.array(positions_m, dtype=float, copy=True)
-    vel = np.array(velocities_m_s, dtype=float, copy=True)
-    rad = np.asarray(radii_m, dtype=float)
+    pos = np.array(as_float_array(positions_m, "positions_m"), copy=True)
+    vel = np.array(as_float_array(velocities_m_s, "velocities_m_s"), copy=True)
+    rad = as_float_array(radii_m, "radii_m", positive=True)
     n_p = len(rad)
-    if pos.shape != (n_p, 2) or vel.shape != (n_p, 2) or np.any(rad <= 0.0):
+    if pos.shape != (n_p, 2) or vel.shape != (n_p, 2):
         raise ValueError("positions_m and velocities_m_s must be (N, 2) with positive radii_m (N,).")
-    if dt_s <= 0.0 or n_steps < 1 or mortar_viscosity_pa_s < 0.0:
-        raise ValueError("Require dt_s > 0, n_steps >= 1, and mortar_viscosity_pa_s >= 0.")
+    as_real_float(dt_s, "dt_s", positive=True)
+    as_int_param(n_steps, "n_steps", min_value=1)
+    as_real_float(mortar_viscosity_pa_s, "mortar_viscosity_pa_s", non_negative=True)
+    as_real_float(driving_accel_x_m_s2, "driving_accel_x_m_s2")
+    as_real_float(mortar_flow_vel_x_m_s, "mortar_flow_vel_x_m_s")
+    if channel_half_width_m is not None:
+        as_real_float(channel_half_width_m, "channel_half_width_m", positive=True)
 
     obs_pos = np.zeros((0, 2), dtype=float) if obstacle_positions_m is None else np.asarray(obstacle_positions_m, dtype=float)
     obs_rad = np.zeros(0, dtype=float) if obstacle_radii_m is None else np.asarray(obstacle_radii_m, dtype=float)
@@ -403,9 +424,17 @@ def simulate_2d_dem_particles(
                     u_pot += 0.5 * kn * (d_bot**2)
                     vt = -v_cur[a, 0] - rad[a] * w_cur[a]
                     xi_val = xi_pw[a, 0] + (vt * dt_s if update_tangential else 0.0)
-                    ft = float(np.clip(-kt * xi_val, -mu_f * fn, mu_f * fn))
-                    if kt > 0.0 and update_tangential:
-                        xi_pw[a, 0] = -ft / kt
+                    ft_trial = -kt * xi_val
+                    ft_lim = mu_f * fn
+                    if abs(ft_trial) > ft_lim:
+                        ft = float(np.copysign(ft_lim, ft_trial))
+                        if kt > 0.0 and update_tangential:
+                            xi_val = -ft / kt
+                    else:
+                        ft = float(ft_trial)
+                        u_pot += 0.5 * kt * (xi_val**2)
+                    if update_tangential:
+                        xi_pw[a, 0] = xi_val
                     forces[a, 0] += -ft
                     forces[a, 1] += fn
                     torques[a] -= rad[a] * ft
@@ -421,9 +450,17 @@ def simulate_2d_dem_particles(
                     u_pot += 0.5 * kn * (d_top**2)
                     vt = v_cur[a, 0] - rad[a] * w_cur[a]
                     xi_val = xi_pw[a, 1] + (vt * dt_s if update_tangential else 0.0)
-                    ft = float(np.clip(-kt * xi_val, -mu_f * fn, mu_f * fn))
-                    if kt > 0.0 and update_tangential:
-                        xi_pw[a, 1] = -ft / kt
+                    ft_trial = -kt * xi_val
+                    ft_lim = mu_f * fn
+                    if abs(ft_trial) > ft_lim:
+                        ft = float(np.copysign(ft_lim, ft_trial))
+                        if kt > 0.0 and update_tangential:
+                            xi_val = -ft / kt
+                    else:
+                        ft = float(ft_trial)
+                        u_pot += 0.5 * kt * (xi_val**2)
+                    if update_tangential:
+                        xi_pw[a, 1] = xi_val
                     forces[a, 0] += ft
                     forces[a, 1] += -fn
                     torques[a] -= rad[a] * ft
@@ -502,8 +539,14 @@ def simulate_rebar_gate_dem(
     upstream (`x < gate_x_m`), and measures passed fraction, force-chain arch formation, and
     jamming arrest.
     """
-    if clear_gap_m <= 0.0 or particle_diameter_m <= 0.0 or n_particles < 1 or n_rebars < 1 or rebar_diameter_m <= 0.0:
-        raise ValueError("Require positive clear_gap_m, particle_diameter_m, rebar_diameter_m, and counts >= 1.")
+    as_real_float(clear_gap_m, "clear_gap_m", positive=True)
+    as_real_float(particle_diameter_m, "particle_diameter_m", positive=True)
+    as_int_param(n_particles, "n_particles", min_value=1)
+    as_int_param(n_rebars, "n_rebars", min_value=1)
+    as_real_float(rebar_diameter_m, "rebar_diameter_m", positive=True)
+    as_real_float(gate_x_m, "gate_x_m")
+    as_real_float(t_end_s, "t_end_s", positive=True)
+    as_real_float(dt_s, "dt_s", positive=True)
 
     prm = DEMContactParams() if contact is None else contact
     pitch = clear_gap_m + rebar_diameter_m

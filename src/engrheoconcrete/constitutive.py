@@ -17,6 +17,8 @@ from dataclasses import dataclass
 import numpy as np
 from scipy.optimize import brentq
 
+from ._validation import as_float_array, as_real_float
+
 
 def krieger_dougherty_viscosity(
     eta_matrix: float,
@@ -25,12 +27,13 @@ def krieger_dougherty_viscosity(
     intrinsic_viscosity: float = 2.5,
 ) -> np.ndarray | float:
     """Krieger-Dougherty (1959) suspension viscosity eta(phi) (Heirman et al., 2009 Eq. 23)."""
-    if eta_matrix <= 0.0 or phi_max <= 0.0 or intrinsic_viscosity <= 0.0:
-        raise ValueError("Matrix viscosity, phi_max, and intrinsic_viscosity must be positive.")
-    phi_arr = np.asarray(phi, dtype=float)
-    if np.any(phi_arr < 0.0) or np.any(phi_arr >= phi_max):
-        raise ValueError(f"Solid volume fraction phi must lie in [0, {phi_max}).")
-    val = eta_matrix * np.power(1.0 - phi_arr / phi_max, -intrinsic_viscosity * phi_max)
+    eta_m = as_real_float(eta_matrix, "eta_matrix", positive=True)
+    p_max = as_real_float(phi_max, "phi_max", positive=True)
+    iv = as_real_float(intrinsic_viscosity, "intrinsic_viscosity", positive=True)
+    phi_arr = as_float_array(phi, "phi", non_negative=True)
+    if np.any(phi_arr >= p_max):
+        raise ValueError(f"Solid volume fraction phi must lie in [0, {p_max}).")
+    val = eta_m * np.power(1.0 - phi_arr / p_max, -iv * p_max)
     return float(val) if np.ndim(phi) == 0 else val
 
 
@@ -41,13 +44,14 @@ def chateau_ovarlez_yield_stress(
     intrinsic_viscosity: float = 2.5,
 ) -> np.ndarray | float:
     """Chateau, Ovarlez & Trung (2008, J. Rheol. 52, 489-506) suspension yield-stress scaling."""
-    if tau0_matrix < 0.0 or phi_max <= 0.0 or intrinsic_viscosity <= 0.0:
-        raise ValueError("Require tau0_matrix >= 0 and positive packing parameters.")
-    phi_arr = np.asarray(phi, dtype=float)
-    if np.any(phi_arr < 0.0) or np.any(phi_arr >= phi_max):
-        raise ValueError(f"Solid volume fraction phi must lie in [0, {phi_max}).")
-    val = tau0_matrix * np.sqrt(
-        (1.0 - phi_arr) * np.power(1.0 - phi_arr / phi_max, -intrinsic_viscosity * phi_max)
+    t0_m = as_real_float(tau0_matrix, "tau0_matrix", non_negative=True)
+    p_max = as_real_float(phi_max, "phi_max", positive=True)
+    iv = as_real_float(intrinsic_viscosity, "intrinsic_viscosity", positive=True)
+    phi_arr = as_float_array(phi, "phi", non_negative=True)
+    if np.any(phi_arr >= p_max):
+        raise ValueError(f"Solid volume fraction phi must lie in [0, {p_max}).")
+    val = t0_m * np.sqrt(
+        (1.0 - phi_arr) * np.power(1.0 - phi_arr / p_max, -iv * p_max)
     )
     return float(val) if np.ndim(phi) == 0 else val
 
@@ -67,8 +71,10 @@ class UnifiedYieldStressFluid:
     model_tag: str = "general4"
 
     def __post_init__(self) -> None:
-        if self.tau_0 < 0.0 or self.mu_p < 0.0 or self.n_idx <= 0.0:
-            raise ValueError("Require tau_0 >= 0, mu_p >= 0, and n_idx > 0.")
+        as_real_float(self.tau_0, "tau_0", non_negative=True)
+        as_real_float(self.mu_p, "mu_p", non_negative=True)
+        as_real_float(self.k_cons, "k_cons")
+        as_real_float(self.n_idx, "n_idx", positive=True)
         if self.k_cons < 0.0 and (
             self.mu_p <= 0.0
             or self.n_idx < 1.0
@@ -80,35 +86,40 @@ class UnifiedYieldStressFluid:
 
     @classmethod
     def newtonian(cls, mu: float) -> "UnifiedYieldStressFluid":
-        if mu < 0.0:
-            raise ValueError("Require Newtonian viscosity mu >= 0.")
-        return cls(tau_0=0.0, mu_p=float(mu), k_cons=0.0, n_idx=1.0, model_tag="newtonian")
+        mu_f = as_real_float(mu, "mu", non_negative=True)
+        return cls(tau_0=0.0, mu_p=mu_f, k_cons=0.0, n_idx=1.0, model_tag="newtonian")
 
     @classmethod
     def bingham(cls, tau_0: float, mu_p: float) -> "UnifiedYieldStressFluid":
-        return cls(tau_0=float(tau_0), mu_p=float(mu_p), k_cons=0.0, n_idx=1.0, model_tag="bingham")
+        t0_f = as_real_float(tau_0, "tau_0", non_negative=True)
+        mu_f = as_real_float(mu_p, "mu_p", non_negative=True)
+        return cls(tau_0=t0_f, mu_p=mu_f, k_cons=0.0, n_idx=1.0, model_tag="bingham")
 
     @classmethod
     def herschel_bulkley(cls, tau_0: float, k_cons: float, n_idx: float) -> "UnifiedYieldStressFluid":
-        if k_cons < 0.0:
-            raise ValueError("Require Herschel-Bulkley consistency k_cons >= 0.")
-        return cls(tau_0=float(tau_0), mu_p=0.0, k_cons=float(k_cons), n_idx=float(n_idx), model_tag="hb")
+        t0_f = as_real_float(tau_0, "tau_0", non_negative=True)
+        k_f = as_real_float(k_cons, "k_cons", non_negative=True)
+        n_f = as_real_float(n_idx, "n_idx", positive=True)
+        return cls(tau_0=t0_f, mu_p=0.0, k_cons=k_f, n_idx=n_f, model_tag="hb")
 
     @classmethod
     def modified_bingham(cls, tau_0: float, mu_p: float, c_quad: float) -> "UnifiedYieldStressFluid":
-        if c_quad == 0.0:
-            return cls.bingham(tau_0=tau_0, mu_p=mu_p)
-        return cls(tau_0=float(tau_0), mu_p=float(mu_p), k_cons=float(c_quad), n_idx=2.0, model_tag="mod_bingham")
+        t0_f = as_real_float(tau_0, "tau_0", non_negative=True)
+        mu_f = as_real_float(mu_p, "mu_p", non_negative=True)
+        cq_f = as_real_float(c_quad, "c_quad")
+        if cq_f == 0.0:
+            return cls.bingham(tau_0=t0_f, mu_p=mu_f)
+        return cls(tau_0=t0_f, mu_p=mu_f, k_cons=cq_f, n_idx=2.0, model_tag="mod_bingham")
 
     @classmethod
     def casson(cls, tau_0: float, eta_inf: float) -> "UnifiedYieldStressFluid":
         """Exact expansion (sqrt(tau_0) + sqrt(eta_inf * |gdot|))^2 = tau_0 + eta_inf*|gdot| + 2*sqrt(tau_0*eta_inf)*|gdot|^0.5."""
-        if tau_0 < 0.0 or eta_inf < 0.0:
-            raise ValueError("Require Casson tau_0 >= 0 and eta_inf >= 0.")
+        t0_f = as_real_float(tau_0, "tau_0", non_negative=True)
+        e_f = as_real_float(eta_inf, "eta_inf", non_negative=True)
         return cls(
-            tau_0=float(tau_0),
-            mu_p=float(eta_inf),
-            k_cons=float(2.0 * np.sqrt(tau_0 * eta_inf)),
+            tau_0=t0_f,
+            mu_p=e_f,
+            k_cons=float(2.0 * np.sqrt(t0_f * e_f)),
             n_idx=0.5,
             model_tag="casson",
         )

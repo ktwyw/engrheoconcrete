@@ -1,0 +1,29 @@
+/* Prevent wide KaTeX display equations from clipping or overlapping right-aligned \tag{...}. */
+.katex-display {
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding: 0.25em 0;
+}
+
+.katex-display > .katex:has(> .katex-html > .tag) {
+  display: inline-block;
+  min-width: 100%;
+  box-sizing: border-box;
+  padding-left: 3.25em;
+  padding-right: 3.25em;
+}
+
+.katex-display > .katex:has(> .katex-html > .tag) > .katex-html {
+  display: block;
+  position: relative;
+}
+
+.katex-display > .katex:has(> .katex-html > .tag) > .katex-html > .tag {
+  position: absolute;
+  right: -3.25em;
+}
+
+/* Suppress duplicate auto-generated CrossRef footers; docs/references.md provides the verified bibliography. */
+.myst-bibliography {
+  display: none !important;
+}

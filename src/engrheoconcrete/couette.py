@@ -18,6 +18,7 @@ from dataclasses import dataclass
 import numpy as np
 from scipy.optimize import brentq
 
+from ._validation import as_real_float
 from .constitutive import UnifiedYieldStressFluid
 
 _GL_X, _GL_W = np.polynomial.legendre.leggauss(32)
@@ -36,10 +37,12 @@ class CouetteGeometry:
     name: str = "CoaxialCylinder"
 
     def __post_init__(self) -> None:
-        if not (0.0 < self.r_inner_m < self.r_outer_m):
+        r_in = as_real_float(self.r_inner_m, "r_inner_m", positive=True)
+        r_out = as_real_float(self.r_outer_m, "r_outer_m", positive=True)
+        if r_in >= r_out:
             raise ValueError("Require 0 < r_inner_m < r_outer_m.")
-        if self.height_m <= 0.0 or self.effective_height_factor <= 0.0:
-            raise ValueError("Cylinder height and effective_height_factor must be positive.")
+        as_real_float(self.height_m, "height_m", positive=True)
+        as_real_float(self.effective_height_factor, "effective_height_factor", positive=True)
 
     @property
     def h_eff_m(self) -> float:
@@ -79,6 +82,10 @@ def couette_angular_velocity_single(
     allow_plug: bool = True,
 ) -> float:
     """Signed exact relative angular velocity Omega(M) [rad/s] across [r_in_m, r_out_m]."""
+    as_real_float(r_in_m, "r_in_m", positive=True)
+    as_real_float(r_out_m, "r_out_m", positive=True)
+    as_real_float(height_eff_m, "height_eff_m", positive=True)
+    as_real_float(torque_nm, "torque_nm")
     if torque_nm == 0.0 or r_out_m <= r_in_m:
         return 0.0
     sgn = 1.0 if torque_nm > 0.0 else -1.0

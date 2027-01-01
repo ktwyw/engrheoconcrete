@@ -26,6 +26,7 @@ import numpy as np
 import scipy.sparse as sp
 import scipy.sparse.linalg as spla
 
+from ._validation import as_real_float
 from .constitutive import UnifiedYieldStressFluid
 from .pipe_twofluid import TwoFluidPipeConfig, solve_pressure_gradient_for_flow_rate
 
@@ -44,6 +45,18 @@ class MortarEVPParams:
     layer_h: float = 0.0125
     print_speed_v: float = 0.030
     extrude_speed_u: float = 0.0336
+
+    def __post_init__(self) -> None:
+        as_real_float(self.rho, "rho", positive=True)
+        as_real_float(self.gravity, "gravity", non_negative=True)
+        as_real_float(self.tau_0, "tau_0", positive=True)
+        as_real_float(self.mu_p, "mu_p", positive=True)
+        as_real_float(self.shear_modulus_g, "shear_modulus_g", positive=True)
+        as_real_float(self.bulk_modulus_k, "bulk_modulus_k", positive=True)
+        as_real_float(self.nozzle_d, "nozzle_d", positive=True)
+        as_real_float(self.layer_h, "layer_h", positive=True)
+        as_real_float(self.print_speed_v, "print_speed_v", positive=True)
+        as_real_float(self.extrude_speed_u, "extrude_speed_u", positive=True)
 
     @property
     def strand_area_m2(self) -> float:
@@ -81,8 +94,10 @@ def filament_speed_ratio_diagnostics(
     layer_h_m: float,
 ) -> dict[str, float | str]:
     """Evaluate mass-conserving filament width W_eq = (pi * D^2 / (4 * h)) * (U / V) and print regime."""
-    if extrude_speed_u_m_s <= 0.0 or print_speed_v_m_s <= 0.0 or nozzle_d_m <= 0.0 or layer_h_m <= 0.0:
-        raise ValueError("Speeds, nozzle diameter, and layer height must be strictly positive.")
+    as_real_float(extrude_speed_u_m_s, "extrude_speed_u_m_s", positive=True)
+    as_real_float(print_speed_v_m_s, "print_speed_v_m_s", positive=True)
+    as_real_float(nozzle_d_m, "nozzle_d_m", positive=True)
+    as_real_float(layer_h_m, "layer_h_m", positive=True)
     ratio_uv = extrude_speed_u_m_s / print_speed_v_m_s
     area = 0.25 * np.pi * (nozzle_d_m**2) * ratio_uv
     w_eq = area / layer_h_m

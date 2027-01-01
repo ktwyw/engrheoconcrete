@@ -19,6 +19,7 @@ from scipy.optimize import brentq, least_squares
 from scipy.sparse import lil_matrix
 from scipy.sparse.linalg import spsolve
 
+from ._validation import as_real_float
 from .constitutive import UnifiedYieldStressFluid
 from .couette import CouetteGeometry, couette_angular_velocity_single
 
@@ -33,8 +34,7 @@ class TwoFluidCouetteConfig:
     ll_thickness_m: float
 
     def __post_init__(self) -> None:
-        if not (0.0 <= self.ll_thickness_m < self.geom.gap_m):
-            raise ValueError("Require 0 <= ll_thickness_m < (R_2 - R_1).")
+        as_real_float(self.ll_thickness_m, "ll_thickness_m", non_negative=True, exclusive_max=self.geom.gap_m)
 
     @property
     def r_interface_m(self) -> float:

@@ -17,6 +17,7 @@ from dataclasses import dataclass
 import numpy as np
 from scipy.optimize import brentq
 
+from ._validation import as_int_param, as_real_float
 from .constitutive import UnifiedYieldStressFluid
 
 _GL_X, _GL_W = np.polynomial.legendre.leggauss(24)
@@ -33,6 +34,15 @@ class VFunnelGeometry:
     thickness_m: float = 0.075
     taper_height_m: float = 0.450
     chute_height_m: float = 0.150
+
+    def __post_init__(self) -> None:
+        as_real_float(self.top_width_m, "top_width_m", positive=True)
+        as_real_float(self.neck_width_m, "neck_width_m", positive=True)
+        as_real_float(self.thickness_m, "thickness_m", positive=True)
+        as_real_float(self.taper_height_m, "taper_height_m", positive=True)
+        as_real_float(self.chute_height_m, "chute_height_m", non_negative=True)
+        if self.top_width_m < self.neck_width_m:
+            raise ValueError("Require top_width_m >= neck_width_m.")
 
     @property
     def total_height_m(self) -> float:
@@ -88,8 +98,10 @@ def simulate_vfunnel_efflux(
     where ``r_hyd(z) = D_h / 2 = 2 * A / P = W(z) * B / (W(z) + B)`` is the equivalent circular
     hydraulic radius. When ``tau_0`` exceeds the static yield arch threshold, the funnel blocks.
     """
-    if rho_kg_m3 <= 0.0 or g_m_s2 <= 0.0 or discharge_loss_k < 0.0 or n_z_steps < 5:
-        raise ValueError("Require positive density/gravity, discharge_loss_k >= 0, and n_z_steps >= 5.")
+    as_real_float(rho_kg_m3, "rho_kg_m3", positive=True)
+    as_real_float(g_m_s2, "g_m_s2", positive=True)
+    as_real_float(discharge_loss_k, "discharge_loss_k", non_negative=True)
+    as_int_param(n_z_steps, "n_z_steps", min_value=5)
 
     vf = VFunnelGeometry() if geom is None else geom
     a_out = float(vf.area_at_z(0.0))

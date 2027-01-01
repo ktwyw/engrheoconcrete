@@ -6,6 +6,8 @@ import matplotlib as mpl
 import matplotlib.pyplot as plt
 import numpy as np
 
+from ._validation import as_real_float
+
 PALETTE = {
     "navy": "#1B365D",
     "blue": "#0072B2",
@@ -62,6 +64,10 @@ def slope_triangle(
     color: str = "#4A5568",
 ) -> None:
     """Draw a log-log convergence slope reference triangle of exponent ``order``."""
+    x0 = as_real_float(x0, "x0", positive=True)
+    y0 = as_real_float(y0, "y0", positive=True)
+    order = as_real_float(order, "order")
+    decade_span = as_real_float(decade_span, "decade_span", positive=True)
     x1 = x0 * (10.0**decade_span)
     y1 = y0 * ((x1 / x0) ** order)
     ax.plot([x0, x1, x1, x0], [y0, y0, y1, y0], color=color, lw=1.1, ls="-")

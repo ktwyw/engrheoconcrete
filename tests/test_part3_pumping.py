@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import numpy as np
 import pytest
+from scipy.integrate import trapezoid
 
 import engrheoconcrete as erc
 
@@ -88,7 +89,7 @@ def test_ch11_single_fluid_radial_profile_quadrature_flux_consistency() -> None:
     prof = erc.single_fluid_radial_profile(fl_hb, r_pipe, g_val, n_pts=400)
     r_arr = np.asarray(prof["r_m"], dtype=float)
     u_arr = np.asarray(prof["uz_m_s"], dtype=float)
-    q_trap = float(2.0 * np.pi * np.trapezoid(u_arr * r_arr, r_arr))
+    q_trap = float(2.0 * np.pi * trapezoid(u_arr * r_arr, r_arr))
     assert np.isclose(q_trap, float(prof["q_m3_s"]), rtol=2e-4)
 
 
