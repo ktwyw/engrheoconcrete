@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from pathlib import Path
 import subprocess
 import sys
 import numpy as np
@@ -18,9 +19,10 @@ def test_minimal_import_does_not_eagerly_load_matplotlib() -> None:
         "assert abs(fl.shear_stress(2.0) - 161.2) < 1e-12"
     )
     env_cmd = [sys.executable, "-c", code]
+    src_dir = Path(__file__).resolve().parents[1] / "src"
     res = subprocess.run(
         env_cmd,
-        cwd="C:/Users/yanwe/.gemini/antigravity/scratch/engrheoconcrete/src",
+        cwd=src_dir,
         capture_output=True,
         text=True,
         check=False,
