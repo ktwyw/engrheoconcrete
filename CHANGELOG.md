@@ -1,0 +1,13 @@
+# Changelog
+
+All notable changes to `engrheoconcrete` are documented in this file.
+
+## [0.1.0] - 2027-01-01
+### Added
+- Complete 20-chapter, 4-part MyST Book architecture (`myst.yml`, `CITATION.cff`, `LICENSE`, `DATA_LICENSE.md`, 84-entry verified primary bibliography in `docs/references.md`).
+- Minimal-core `engrheoconcrete` package (`numpy>=1.26`, `scipy>=1.12`) with PEP 562 lazy-loaded `plotting` utilities.
+- **Part I (`Ch 01–05`):** Multiscale Krieger–Dougherty & Chateau–Ovarlez suspension laws, signed 4-parameter `UnifiedYieldStressFluid`, Roussel thixotropy ($O(\Delta t^4)$ RK4) & Perzyna EVP kinetics, exact Krieger–Elrod Couette inverse & 3-branch Modified Bingham theory ($A \gtrless 0$), $G_\infty(n,\kappa)$ perturbation intercept, partial-plug & Yeow–Ko–Tang Tikhonov nonparametric viscometry, and 2D polar ribbed-rotor PDE + two-fluid interface tribometry.
+- **Part II (`Ch 06–10`):** Tall-cone & Pashias cylindrical slump quadrature, 1D axisymmetric viscoplastic lubrication slump-flow/$T_{500}$ PDE (verified against Huppert $t^{1/8}$ and Roussel–Coussot arrest) + capillary paste correction, `LCPC-Box` channel sidewall arrest & Ovarlez–Roussel thixotropic formwork pressure, quasi-steady V-funnel efflux & Vasilic–Roussel porous-rebar L-box PDE, and Stefan/Scott squeeze-flow plastometry + `BTRHEOM` parallel-plate rheometry.
+- **Part III (`Ch 11–15`):** Modified pressure $\mathcal{P} = p + \rho g h$, power-mapped 32-pt Tozzi–Hartt quadrature & Weissenberg–Rabinowitsch wall-shear reconstruction, Zhaidarbek & Wang (2023) coaxial two-fluid superposition unifying Kwon (2013), Khatib–Khayat (2021), and Kaplan (2001, 2005) across 23 full-scale 350/548 m tests and the 576 m vertical Burj Khalifa test, Phillips radial SIPM steady BVP & semi-implicit transient PDE, 2-pipe Fisher/profile-likelihood LL identifiability & covariance propagation, and 2D rectangular-die viscoplastic Poisson + helical annular rotating-shaft printhead solvers.
+- **Part IV (`Ch 16–20`):** `Q2-Q1` Taylor–Hood free-surface Stokes + SPD-preserving Lie-group conformation extrudate swell (Carreau, Oldroyd-B, Giesekus), Updated-Lagrangian `B-bar Q1` multi-layer EVP deposition + coaxial core–shell pumping-memory printability, altered-gravity regolith curing + $O(h^4)$ $C^1$ Hermite Greenhill/Suiker self-weight wall buckling vs collapse eigenvalue solver, frame-invariant Rankine–Hill `CM-2D` & cohesive-frictional `IFM-2D` reinforced 3DCP deep beams, and Minimass Constant Force Truss graphic statics + Sloan 2D discontinuous-stress Lower-Bound FELA.
+- All 40 executable notebooks (`20` chapters in `notebooks/` + `20` worked solutions in `solutions/`), 20 high-DPI verification figures in `docs/images/`, and atomic pytest verification suites covering Parts I–IV.

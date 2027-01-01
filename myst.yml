@@ -1,0 +1,49 @@
+version: 1
+project:
+  id: engrheoconcrete-2026
+  title: "Computational Rheology and Mechanics of Concrete"
+  subtitle: "Flowability Tests, Pipeline Pumping, and 3D Printing — A Learning-by-Computing Approach"
+  authors:
+    - name: Yanwei Wang
+      email: wangyanwei@gmail.com
+      orcid: 0000-0002-8488-9833
+      affiliations:
+        - School of Engineering, Nazarbayev University, Astana, Kazakhstan
+  github: https://github.com/ktwyw/engrheoconcrete
+  license:
+    code: MIT
+    content: CC-BY-4.0
+  toc:
+    - file: docs/index.md
+    - title: "Part I: Constitutive Rheology & Inverse Viscometry"
+      children:
+        - file: notebooks/ch01_suspensions_and_unified_viscoplasticity.ipynb
+        - file: notebooks/ch02_thixotropy_and_evp_kinetics.ipynb
+        - file: notebooks/ch03_couette_inverse_and_asymptotics.ipynb
+        - file: notebooks/ch04_partial_plug_tikhonov_and_uncertainty.ipynb
+        - file: notebooks/ch05_vanes_ribs_and_twofluid_tribometry.ipynb
+    - title: "Part II: Physics & Simulation of Flowability Tests"
+      children:
+        - file: notebooks/ch06_tall_cone_slump_mechanics.ipynb
+        - file: notebooks/ch07_slump_flow_spreading_and_t500.ipynb
+        - file: notebooks/ch08_lcpc_channel_and_formwork_pressure.ipynb
+        - file: notebooks/ch09_vfunnel_marsh_cone_and_lbox.ipynb
+        - file: notebooks/ch10_squeeze_plastometry_and_btrheom.ipynb
+    - title: "Part III: Pipeline Concrete Pumping & Printhead Delivery"
+      children:
+        - file: notebooks/ch11_single_fluid_pipe_and_tozzi_hartt.ipynb
+        - file: notebooks/ch12_twofluid_pumping_unification_and_field.ipynb
+        - file: notebooks/ch13_particle_migration_and_ll_formation.ipynb
+        - file: notebooks/ch14_ll_identifiability_and_error_propagation.ipynb
+        - file: notebooks/ch15_nozzles_rectangular_dies_and_annular_mixers.ipynb
+    - title: "Part IV: 3D Concrete Printing & Hardened Mechanics"
+      children:
+        - file: notebooks/ch16_viscoelastic_extrudate_swell.ipynb
+        - file: notebooks/ch17_multilayer_evp_and_coreshell_printability.ipynb
+        - file: notebooks/ch18_curing_offearth_3dp_and_wall_buckling.ipynb
+        - file: notebooks/ch19_reinforced_3dcp_beams_and_interlayers.ipynb
+        - file: notebooks/ch20_minimass_graphic_statics_and_convex_fela.ipynb
+    - file: docs/references.md
+site:
+  template: book-theme
+  title: "engrheoconcrete"
