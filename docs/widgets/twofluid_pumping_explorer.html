@@ -1,0 +1,500 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Two-Fluid Coaxial Pipeline Concrete Pumping Explorer — engrheoconcrete</title>
+<style>
+  :root {
+    --bg: #f8fafc;
+    --card: #ffffff;
+    --border: #cbd5e1;
+    --text: #0f172a;
+    --muted: #475569;
+    --navy: #1B365D;
+    --blue: #0072B2;
+    --sky: #56B4E9;
+    --orange: #E69F00;
+    --vermilion: #D55E00;
+    --green: #009E73;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    padding: 10px;
+    font-size: 12.5px;
+    line-height: 1.35;
+  }
+  .shell {
+    display: grid;
+    grid-template-columns: 275px 1fr;
+    gap: 10px;
+    max-width: 1200px;
+    margin: 0 auto;
+  }
+  @media (max-width: 720px) { .shell { grid-template-columns: 1fr; } }
+  .panel {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 10px 12px;
+  }
+  .title {
+    font-weight: 700;
+    font-size: 13px;
+    color: var(--navy);
+    margin-bottom: 6px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .badge {
+    font-size: 10.5px;
+    font-weight: 600;
+    padding: 2px 7px;
+    border-radius: 999px;
+    background: #e0f2fe;
+    color: #0369a1;
+  }
+  .badge.case2 { background: #dcfce7; color: #166534; }
+  .badge.stop { background: #fee2e2; color: #b91c1c; }
+  .presets { display: flex; gap: 4px; margin-bottom: 8px; }
+  .presets button {
+    flex: 1 1 auto;
+    font-size: 11px;
+    padding: 4px 5px;
+    border: 1px solid var(--border);
+    border-radius: 5px;
+    background: #f1f5f9;
+    color: var(--text);
+    cursor: pointer;
+    font-weight: 600;
+  }
+  .presets button.active {
+    background: var(--navy);
+    color: #ffffff;
+    border-color: var(--navy);
+  }
+  .ctrl { margin-bottom: 6px; }
+  .ctrl label {
+    display: flex;
+    justify-content: space-between;
+    color: var(--muted);
+    font-size: 11.5px;
+    margin-bottom: 1px;
+  }
+  .ctrl label span.val {
+    font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+    color: var(--text);
+    font-weight: 600;
+  }
+  input[type=range] {
+    width: 100%;
+    accent-color: var(--navy);
+    height: 15px;
+    cursor: pointer;
+  }
+  .kpis {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 5px;
+    margin-top: 7px;
+    padding-top: 7px;
+    border-top: 1px solid #e2e8f0;
+  }
+  .kpi {
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 6px;
+    padding: 5px 7px;
+  }
+  .kpi .k { font-size: 10.5px; color: var(--muted); }
+  .kpi .v {
+    font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--navy);
+  }
+  .plots { display: grid; grid-template-columns: 1fr 1.08fr; gap: 10px; }
+  @media (max-width: 560px) { .plots { grid-template-columns: 1fr; } }
+  canvas { width: 100%; height: 340px; display: block; }
+</style>
+</head>
+<body>
+<div class="shell">
+  <div class="panel">
+    <div class="title">
+      <span>Part III · DN125 Two-Fluid Pump</span>
+      <span id="regBadge" class="badge">Case I: Plug Core</span>
+    </div>
+    <div class="presets" id="pBtns">
+      <button type="button" data-p="cvc" class="active">CVC Case I</button>
+      <button type="button" data-p="scc">SCC Case II</button>
+      <button type="button" data-p="noll">Depleted LL</button>
+    </div>
+    <div class="ctrl">
+      <label><span>Bulk yield &tau;<sub>0,b</sub></span><span class="val" id="vTb">240 Pa</span></label>
+      <input id="sTb" type="range" min="25" max="420" step="5" value="240">
+    </div>
+    <div class="ctrl">
+      <label><span>Bulk viscosity &mu;<sub>p,b</sub></span><span class="val" id="vMb">36 Pa&middot;s</span></label>
+      <input id="sMb" type="range" min="15" max="120" step="1" value="36">
+    </div>
+    <div class="ctrl">
+      <label><span>LL thickness &ell;</span><span class="val" id="vEll">2.2 mm</span></label>
+      <input id="sEll" type="range" min="0.0" max="5.0" step="0.1" value="2.2">
+    </div>
+    <div class="ctrl">
+      <label><span>LL viscosity &mu;<sub>LL</sub></span><span class="val" id="vMll">2.2 Pa&middot;s</span></label>
+      <input id="sMll" type="range" min="0.8" max="10.0" step="0.2" value="2.2">
+    </div>
+    <div class="ctrl">
+      <label><span>Pressure grad G</span><span class="val" id="vG">18.0 kPa/m</span></label>
+      <input id="sG" type="range" min="1.0" max="45.0" step="0.5" value="18.0">
+    </div>
+    <div class="kpis">
+      <div class="kpi"><div class="k">Flow rate Q</div><div class="v" id="kQ">10.2 L/s</div></div>
+      <div class="kpi"><div class="k">Hourly output</div><div class="v" id="kQh">36.7 m&sup3;/h</div></div>
+      <div class="kpi"><div class="k">Plug radius r<sub>p</sub>/R</div><div class="v" id="kRp">0.965</div></div>
+      <div class="kpi"><div class="k">LL slip boost</div><div class="v" id="kBoost">5.8&times;</div></div>
+    </div>
+  </div>
+
+  <div class="panel plots">
+    <div>
+      <div class="title"><span>(a) Coaxial Velocity Profile u<sub>z</sub>(r) [DN125]</span></div>
+      <canvas id="cvVel"></canvas>
+    </div>
+    <div>
+      <div class="title"><span>(b) Exact Superposition vs Kaplan &amp; No-LL Q(G)</span></div>
+      <canvas id="cvQG"></canvas>
+    </div>
+  </div>
+</div>
+
+<script>
+(() => {
+  const R = 0.0625; // DN125 pipe radius [m]
+  const TAU0_LL = 15.0; // Mortar LL yield stress [Pa]
+
+  const PRESETS = {
+    cvc:  { tb: 240, mb: 36, ell: 2.2, mll: 2.2, g: 18.0 },
+    scc:  { tb: 55,  mb: 28, ell: 2.5, mll: 2.0, g: 18.0 },
+    noll: { tb: 200, mb: 36, ell: 0.4, mll: 3.0, g: 24.0 }
+  };
+
+  // Exact Buckingham-Reiner single-fluid Bingham discharge Q_HP(tau0, mu, r, G)
+  function qBuckingham(tau0, mu, r, G) {
+    if (r <= 0 || G <= 0) return 0;
+    const tauW = 0.5 * G * r;
+    if (tauW <= tau0) return 0;
+    const xi = tau0 / tauW;
+    return ((Math.PI * G * Math.pow(r, 4)) / (8 * mu)) * (1 - (4 / 3) * xi + (1 / 3) * Math.pow(xi, 4));
+  }
+
+  // Exact Zhaidarbek & Wang (2023) coaxial two-fluid Bingham discharge
+  function qTwoFluid(tb, mb, tll, mll, r, ell, G) {
+    const rInt = Math.max(0, r - ell);
+    if (ell <= 1e-9) return qBuckingham(tb, mb, r, G);
+    return qBuckingham(tll, mll, r, G) - qBuckingham(tll, mll, rInt, G) + qBuckingham(tb, mb, rInt, G);
+  }
+
+  // Extended Kaplan first-order wall-tangent approximation
+  function qKaplan(tb, mb, tll, mll, r, ell, G) {
+    if (ell <= 1e-9) return qBuckingham(tb, mb, r, G);
+    const tauW = 0.5 * G * r;
+    const gdWallLL = tauW > tll ? (tauW - tll) / mll : 0;
+    return Math.PI * r * r * ell * gdWallLL + qBuckingham(tb, mb, r, G);
+  }
+
+  function singleVelAt(tau0, mu, rOuter, G, rEval) {
+    if (rOuter <= 0 || G <= 0 || rEval >= rOuter) return 0;
+    const ry = (2 * tau0) / G;
+    if (ry >= rOuter) return 0;
+    const rEff = Math.max(rEval, ry);
+    return (G / (4 * mu)) * (rOuter * rOuter - rEff * rEff) - (tau0 / mu) * (rOuter - rEff);
+  }
+
+  function twoFluidVelProfile(tb, mb, tll, mll, r, ell, G, nPts = 90) {
+    const rInt = Math.max(0, r - ell);
+    const vInt = ell > 1e-9 ? singleVelAt(tll, mll, r, G, rInt) : 0;
+    const rs = [], us = [];
+    for (let i = 0; i <= nPts; i++) {
+      const rv = (r * i) / nPts;
+      rs.push(rv);
+      if (rv <= rInt) {
+        us.push(vInt + singleVelAt(tb, mb, rInt, G, rv));
+      } else {
+        us.push(singleVelAt(tll, mll, r, G, rv));
+      }
+    }
+    return { rs, us, rInt, vInt };
+  }
+
+  function setupCanvas(cv) {
+    const dpr = window.devicePixelRatio || 1;
+    const rect = cv.getBoundingClientRect();
+    const w = Math.max(220, Math.round(rect.width));
+    const h = Math.max(240, Math.round(rect.height));
+    if (cv.width !== w * dpr || cv.height !== h * dpr) {
+      cv.width = w * dpr; cv.height = h * dpr;
+    }
+    const ctx = cv.getContext("2d");
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, w, h);
+    return { ctx, w, h };
+  }
+
+  const sTb = document.getElementById("sTb");
+  const sMb = document.getElementById("sMb");
+  const sEll = document.getElementById("sEll");
+  const sMll = document.getElementById("sMll");
+  const sG = document.getElementById("sG");
+
+  document.getElementById("pBtns").addEventListener("click", (e) => {
+    const btn = e.target.closest("button[data-p]");
+    if (!btn) return;
+    document.querySelectorAll("#pBtns button").forEach(b => b.classList.toggle("active", b === btn));
+    const p = PRESETS[btn.dataset.p];
+    sTb.value = p.tb; sMb.value = p.mb; sEll.value = p.ell; sMll.value = p.mll; sG.value = p.g;
+    render();
+  });
+
+  [sTb, sMb, sEll, sMll, sG].forEach(el => el.addEventListener("input", render));
+  window.addEventListener("resize", render);
+
+  function render() {
+    const tb = parseFloat(sTb.value);
+    const mb = parseFloat(sMb.value);
+    const ellMm = parseFloat(sEll.value);
+    const ell = ellMm * 1e-3;
+    const mll = parseFloat(sMll.value);
+    const gKpa = parseFloat(sG.value);
+    const G = gKpa * 1e3;
+
+    document.getElementById("vTb").textContent = `${tb.toFixed(0)} Pa`;
+    document.getElementById("vMb").innerHTML = `${mb.toFixed(0)} Pa&middot;s`;
+    document.getElementById("vEll").textContent = `${ellMm.toFixed(1)} mm`;
+    document.getElementById("vMll").innerHTML = `${mll.toFixed(1)} Pa&middot;s`;
+    document.getElementById("vG").textContent = `${gKpa.toFixed(1)} kPa/m`;
+
+    const q2f = qTwoFluid(tb, mb, TAU0_LL, mll, R, ell, G);
+    const q1f = qBuckingham(tb, mb, R, G);
+    const rInt = Math.max(0, R - ell);
+    const ryBulk = (2 * tb) / G;
+    const rPlug = q2f <= 1e-10 ? R : (ell > 0 && ryBulk >= rInt ? rInt : Math.min(R, ryBulk));
+
+    const badge = document.getElementById("regBadge");
+    if (q2f <= 1e-10) {
+      badge.textContent = "No Flow (Blocked)";
+      badge.className = "badge stop";
+    } else if (ryBulk >= rInt) {
+      badge.textContent = "Case I: CVC Plug Core";
+      badge.className = "badge";
+    } else {
+      badge.textContent = "Case II: Sheared Bulk";
+      badge.className = "badge case2";
+    }
+
+    document.getElementById("kQ").textContent = `${(q2f * 1000).toFixed(2)} L/s`;
+    document.getElementById("kQh").innerHTML = `${(q2f * 3600).toFixed(1)} m&sup3;/h`;
+    document.getElementById("kRp").textContent = (rPlug / R).toFixed(3);
+    document.getElementById("kBoost").innerHTML = q1f > 1e-6 ? `${(q2f / q1f).toFixed(1)}&times;` : (q2f > 0 ? "&infin; (Unblocked)" : "1.0&times;");
+
+    drawVelocity(tb, mb, mll, ell, G, rPlug);
+    drawQG(tb, mb, mll, ell, gKpa, q2f * 1000);
+  }
+
+  function drawVelocity(tb, mb, mll, ell, G, rPlug) {
+    const { ctx, w, h } = setupCanvas(document.getElementById("cvVel"));
+    const pad = { l: 42, r: 12, t: 16, b: 36 };
+    const pw = w - pad.l - pad.r, ph = h - pad.t - pad.b;
+
+    const prof2 = twoFluidVelProfile(tb, mb, TAU0_LL, mll, R, ell, G, 80);
+    const prof1 = twoFluidVelProfile(tb, mb, TAU0_LL, mll, R, 0, G, 80);
+    const uMax = Math.max(0.4, prof2.us[0] * 1.22);
+    const rMm = R * 1000;
+
+    const xOf = (rvMm) => pad.l + ((rvMm + rMm) / (2 * rMm)) * pw;
+    const yOf = (uv) => pad.t + ph - (Math.min(uv, uMax) / uMax) * ph;
+
+    const rIntMm = (R - ell) * 1000;
+    const rPlugMm = rPlug * 1000;
+
+    // Mortar LL shaded walls
+    if (ell > 0) {
+      ctx.fillStyle = "rgba(230, 159, 0, 0.28)";
+      ctx.fillRect(xOf(-rMm), pad.t, xOf(-rIntMm) - xOf(-rMm), ph);
+      ctx.fillRect(xOf(rIntMm), pad.t, xOf(rMm) - xOf(rIntMm), ph);
+    }
+    // Rigid plug core shaded band
+    if (prof2.us[0] > 1e-5 && rPlugMm > 0.5) {
+      ctx.fillStyle = "rgba(86, 180, 233, 0.20)";
+      ctx.fillRect(xOf(-rPlugMm), pad.t, xOf(rPlugMm) - xOf(-rPlugMm), ph);
+    }
+
+    // Grid
+    ctx.strokeStyle = "#e2e8f0"; ctx.lineWidth = 1;
+    [-60, -30, 0, 30, 60].forEach(rv => {
+      ctx.beginPath(); ctx.moveTo(xOf(rv), pad.t); ctx.lineTo(xOf(rv), pad.t + ph); ctx.stroke();
+    });
+    for (let k = 0; k <= 4; k++) {
+      const gy = pad.t + (ph * k) / 4;
+      ctx.beginPath(); ctx.moveTo(pad.l, gy); ctx.lineTo(pad.l + pw, gy); ctx.stroke();
+    }
+
+    // Homogeneous no-LL profile
+    ctx.save(); ctx.setLineDash([4, 3]); ctx.strokeStyle = "#64748b"; ctx.lineWidth = 1.7;
+    ctx.beginPath();
+    for (let i = prof1.rs.length - 1; i >= 0; i--) {
+      const px = xOf(-prof1.rs[i] * 1000), py = yOf(prof1.us[i]);
+      if (i === prof1.rs.length - 1) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+    }
+    for (let i = 0; i < prof1.rs.length; i++) ctx.lineTo(xOf(prof1.rs[i] * 1000), yOf(prof1.us[i]));
+    ctx.stroke(); ctx.restore();
+
+    // Two-fluid velocity profile
+    ctx.strokeStyle = "#1B365D"; ctx.lineWidth = 2.4;
+    ctx.beginPath();
+    for (let i = prof2.rs.length - 1; i >= 0; i--) {
+      const px = xOf(-prof2.rs[i] * 1000), py = yOf(prof2.us[i]);
+      if (i === prof2.rs.length - 1) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+    }
+    for (let i = 0; i < prof2.rs.length; i++) ctx.lineTo(xOf(prof2.rs[i] * 1000), yOf(prof2.us[i]));
+    ctx.stroke();
+
+    // Axes
+    ctx.strokeStyle = "#475569"; ctx.lineWidth = 1.2;
+    ctx.beginPath(); ctx.moveTo(pad.l, pad.t); ctx.lineTo(pad.l, pad.t + ph); ctx.lineTo(pad.l + pw, pad.t + ph); ctx.stroke();
+
+    ctx.fillStyle = "#334155"; ctx.font = "10.5px sans-serif"; ctx.textAlign = "center";
+    [-60, -30, 0, 30, 60].forEach(rv => ctx.fillText(String(rv), xOf(rv), pad.t + ph + 14));
+    ctx.fillText("Pipe radial coordinate r [mm]", pad.l + pw * 0.5, h - 6);
+    ctx.textAlign = "right"; ctx.textBaseline = "middle";
+    for (let k = 0; k <= 4; k++) {
+      ctx.fillText(((uMax * (4 - k)) / 4).toFixed(2), pad.l - 5, pad.t + (ph * k) / 4);
+    }
+
+    // Legend
+    const lx = pad.l + 8, ly = pad.t + 8;
+    ctx.fillStyle = "rgba(255,255,255,0.92)"; ctx.strokeStyle = "#cbd5e1";
+    ctx.fillRect(lx, ly, 152, 48); ctx.strokeRect(lx, ly, 152, 48);
+    ctx.textAlign = "left";
+    ctx.strokeStyle = "#1B365D"; ctx.lineWidth = 2.3;
+    ctx.beginPath(); ctx.moveTo(lx + 6, ly + 12); ctx.lineTo(lx + 22, ly + 12); ctx.stroke();
+    ctx.fillStyle = "#0f172a"; ctx.fillText("Exact 2-fluid u_z(r)", lx + 28, ly + 12);
+
+    ctx.save(); ctx.setLineDash([4, 3]); ctx.strokeStyle = "#64748b"; ctx.lineWidth = 1.7;
+    ctx.beginPath(); ctx.moveTo(lx + 6, ly + 26); ctx.lineTo(lx + 22, ly + 26); ctx.stroke(); ctx.restore();
+    ctx.fillText("No-LL single fluid", lx + 28, ly + 26);
+
+    ctx.fillStyle = "rgba(230, 159, 0, 0.55)"; ctx.fillRect(lx + 6, ly + 35, 16, 8);
+    ctx.fillStyle = "#0f172a"; ctx.fillText("Mortar LL wall zone", lx + 28, ly + 39);
+  }
+
+  function drawQG(tb, mb, mll, ell, gCurKpa, qCurLs) {
+    const { ctx, w, h } = setupCanvas(document.getElementById("cvQG"));
+    const pad = { l: 44, r: 12, t: 16, b: 36 };
+    const pw = w - pad.l - pad.r, ph = h - pad.t - pad.b;
+    const gMaxKpa = 45.0;
+
+    const pts2f = [], ptsKap = [], pts1f = [];
+    let qMax = 5.0;
+    for (let i = 0; i <= 60; i++) {
+      const gk = (gMaxKpa * i) / 60;
+      const gv = gk * 1e3;
+      const q2 = qTwoFluid(tb, mb, TAU0_LL, mll, R, ell, gv) * 1000;
+      const qk = qKaplan(tb, mb, TAU0_LL, mll, R, ell, gv) * 1000;
+      const q1 = qBuckingham(tb, mb, R, gv) * 1000;
+      pts2f.push({ g: gk, q: q2 });
+      ptsKap.push({ g: gk, q: qk });
+      pts1f.push({ g: gk, q: q1 });
+      qMax = Math.max(qMax, q2, qk);
+    }
+    qMax *= 1.08;
+
+    const xOf = (gk) => pad.l + (gk / gMaxKpa) * pw;
+    const yOf = (ql) => pad.t + ph - (Math.min(ql, qMax) / qMax) * ph;
+
+    ctx.strokeStyle = "#e2e8f0"; ctx.lineWidth = 1;
+    [0, 15, 30, 45].forEach(gk => {
+      ctx.beginPath(); ctx.moveTo(xOf(gk), pad.t); ctx.lineTo(xOf(gk), pad.t + ph); ctx.stroke();
+    });
+    for (let k = 0; k <= 4; k++) {
+      const gy = pad.t + (ph * k) / 4;
+      ctx.beginPath(); ctx.moveTo(pad.l, gy); ctx.lineTo(pad.l + pw, gy); ctx.stroke();
+    }
+
+    // Case I -> Case II transition G* = 2*tb / (R - ell)
+    const gStarKpa = (2 * tb / Math.max(R - ell, 1e-4)) / 1e3;
+    if (gStarKpa <= gMaxKpa) {
+      ctx.save(); ctx.setLineDash([3, 3]); ctx.strokeStyle = "#D55E00"; ctx.lineWidth = 1.4;
+      ctx.beginPath(); ctx.moveTo(xOf(gStarKpa), pad.t); ctx.lineTo(xOf(gStarKpa), pad.t + ph); ctx.stroke();
+      ctx.restore();
+    }
+
+    // No-LL curve
+    ctx.save(); ctx.setLineDash([3, 3]); ctx.strokeStyle = "#64748b"; ctx.lineWidth = 1.7;
+    ctx.beginPath();
+    pts1f.forEach((p, idx) => { if (idx === 0) ctx.moveTo(xOf(p.g), yOf(p.q)); else ctx.lineTo(xOf(p.g), yOf(p.q)); });
+    ctx.stroke();
+
+    // Extended Kaplan tangent
+    ctx.setLineDash([6, 4]); ctx.strokeStyle = "#009E73"; ctx.lineWidth = 1.9;
+    ctx.beginPath();
+    ptsKap.forEach((p, idx) => { if (idx === 0) ctx.moveTo(xOf(p.g), yOf(p.q)); else ctx.lineTo(xOf(p.g), yOf(p.q)); });
+    ctx.stroke();
+    ctx.restore();
+
+    // Exact Zhaidarbek-Wang
+    ctx.strokeStyle = "#1B365D"; ctx.lineWidth = 2.4;
+    ctx.beginPath();
+    pts2f.forEach((p, idx) => { if (idx === 0) ctx.moveTo(xOf(p.g), yOf(p.q)); else ctx.lineTo(xOf(p.g), yOf(p.q)); });
+    ctx.stroke();
+
+    // Operating point
+    ctx.beginPath(); ctx.arc(xOf(gCurKpa), yOf(qCurLs), 5.2, 0, 2 * Math.PI);
+    ctx.fillStyle = "#D55E00"; ctx.fill();
+    ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 1.7; ctx.stroke();
+
+    // Axes
+    ctx.strokeStyle = "#475569"; ctx.lineWidth = 1.2;
+    ctx.beginPath(); ctx.moveTo(pad.l, pad.t); ctx.lineTo(pad.l, pad.t + ph); ctx.lineTo(pad.l + pw, pad.t + ph); ctx.stroke();
+
+    ctx.fillStyle = "#334155"; ctx.font = "10.5px sans-serif"; ctx.textAlign = "center";
+    [0, 15, 30, 45].forEach(gk => ctx.fillText(String(gk), xOf(gk), pad.t + ph + 14));
+    ctx.fillText("Modified pressure gradient G [kPa/m]", pad.l + pw * 0.5, h - 6);
+    ctx.textAlign = "right"; ctx.textBaseline = "middle";
+    for (let k = 0; k <= 4; k++) {
+      ctx.fillText(((qMax * (4 - k)) / 4).toFixed(1), pad.l - 5, pad.t + (ph * k) / 4);
+    }
+
+    // Legend
+    const lx = pad.l + 8, ly = pad.t + 8;
+    ctx.fillStyle = "rgba(255,255,255,0.92)"; ctx.strokeStyle = "#cbd5e1"; ctx.lineWidth = 1;
+    ctx.fillRect(lx, ly, 158, 60); ctx.strokeRect(lx, ly, 158, 60);
+    ctx.textAlign = "left";
+    ctx.strokeStyle = "#1B365D"; ctx.lineWidth = 2.3;
+    ctx.beginPath(); ctx.moveTo(lx + 6, ly + 12); ctx.lineTo(lx + 22, ly + 12); ctx.stroke();
+    ctx.fillStyle = "#0f172a"; ctx.fillText("Zhaidarbek-Wang exact", lx + 28, ly + 12);
+
+    ctx.save(); ctx.setLineDash([5, 3]); ctx.strokeStyle = "#009E73"; ctx.lineWidth = 1.9;
+    ctx.beginPath(); ctx.moveTo(lx + 6, ly + 26); ctx.lineTo(lx + 22, ly + 26); ctx.stroke();
+    ctx.fillText("Extended Kaplan", lx + 28, ly + 26);
+
+    ctx.setLineDash([3, 3]); ctx.strokeStyle = "#64748b"; ctx.lineWidth = 1.7;
+    ctx.beginPath(); ctx.moveTo(lx + 6, ly + 40); ctx.lineTo(lx + 22, ly + 40); ctx.stroke();
+    ctx.fillText("No-LL single fluid", lx + 28, ly + 40);
+
+    ctx.strokeStyle = "#D55E00"; ctx.lineWidth = 1.4;
+    ctx.beginPath(); ctx.moveTo(lx + 6, ly + 52); ctx.lineTo(lx + 22, ly + 52); ctx.stroke(); ctx.restore();
+    ctx.fillText("Case I/II boundary G*", lx + 28, ly + 52);
+  }
+
+  render();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,508 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Axisymmetric Slump-Flow T500 &amp; Yield-Arrest Explorer — engrheoconcrete</title>
+<style>
+  :root {
+    --bg: #f8fafc;
+    --card: #ffffff;
+    --border: #cbd5e1;
+    --text: #0f172a;
+    --muted: #475569;
+    --navy: #1B365D;
+    --blue: #0072B2;
+    --orange: #E69F00;
+    --vermilion: #D55E00;
+    --green: #009E73;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    padding: 10px;
+    font-size: 12.5px;
+    line-height: 1.35;
+  }
+  .shell {
+    display: grid;
+    grid-template-columns: 270px 1fr;
+    gap: 10px;
+    max-width: 1200px;
+    margin: 0 auto;
+  }
+  @media (max-width: 720px) { .shell { grid-template-columns: 1fr; } }
+  .panel {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 10px 12px;
+  }
+  .title {
+    font-weight: 700;
+    font-size: 13px;
+    color: var(--navy);
+    margin-bottom: 6px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .badge {
+    font-size: 11px;
+    font-weight: 600;
+    padding: 2px 7px;
+    border-radius: 999px;
+    background: #dcfce7;
+    color: #166534;
+  }
+  .badge.warn { background: #ffedd5; color: #c2410c; }
+  .presets {
+    display: flex;
+    gap: 4px;
+    margin-bottom: 8px;
+  }
+  .presets button {
+    flex: 1 1 auto;
+    font-size: 11px;
+    padding: 4px 6px;
+    border: 1px solid var(--border);
+    border-radius: 5px;
+    background: #f1f5f9;
+    color: var(--text);
+    cursor: pointer;
+    font-weight: 600;
+  }
+  .presets button.active {
+    background: var(--navy);
+    color: #ffffff;
+    border-color: var(--navy);
+  }
+  .ctrl { margin-bottom: 7px; }
+  .ctrl label {
+    display: flex;
+    justify-content: space-between;
+    color: var(--muted);
+    font-size: 11.5px;
+    margin-bottom: 2px;
+  }
+  .ctrl label span.val {
+    font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+    color: var(--text);
+    font-weight: 600;
+  }
+  input[type=range] {
+    width: 100%;
+    accent-color: var(--navy);
+    height: 16px;
+    cursor: pointer;
+  }
+  .kpis {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 5px;
+    margin-top: 8px;
+    padding-top: 8px;
+    border-top: 1px solid #e2e8f0;
+  }
+  .kpi {
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 6px;
+    padding: 5px 7px;
+  }
+  .kpi .k { font-size: 10.5px; color: var(--muted); }
+  .kpi .v {
+    font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--navy);
+  }
+  .plots {
+    display: grid;
+    grid-template-columns: 1.05fr 1fr;
+    gap: 10px;
+  }
+  @media (max-width: 560px) { .plots { grid-template-columns: 1fr; } }
+  canvas { width: 100%; height: 340px; display: block; }
+</style>
+</head>
+<body>
+<div class="shell">
+  <div class="panel">
+    <div class="title">
+      <span>Part II · Slump-Flow &amp; T<sub>500</sub></span>
+      <span id="statusBadge" class="badge">Passes 500 mm</span>
+    </div>
+    <div class="presets" id="presetBtns">
+      <button type="button" data-p="scc" class="active">Fast SCC</button>
+      <button type="button" data-p="vma">Viscous VMA</button>
+      <button type="button" data-p="stiff">Stiff Mix</button>
+    </div>
+    <div class="ctrl">
+      <label><span>Yield stress &tau;<sub>0</sub></span><span class="val" id="vTau0">38 Pa</span></label>
+      <input id="sTau0" type="range" min="18" max="135" step="2" value="38">
+    </div>
+    <div class="ctrl">
+      <label><span>Plastic viscosity &mu;<sub>p</sub></span><span class="val" id="vMu">24 Pa&middot;s</span></label>
+      <input id="sMu" type="range" min="8" max="85" step="1" value="24">
+    </div>
+    <div class="ctrl">
+      <label><span>Density &rho;</span><span class="val" id="vRho">2350 kg/m&sup3;</span></label>
+      <input id="sRho" type="range" min="1900" max="2500" step="25" value="2350">
+    </div>
+    <div class="ctrl">
+      <label><span>Snapshot time t</span><span class="val" id="vTime">12.0 s</span></label>
+      <input id="sTime" type="range" min="0.2" max="35.0" step="0.2" value="12.0">
+    </div>
+    <div class="kpis">
+      <div class="kpi"><div class="k">Arrest spread SF<sub>&infin;</sub></div><div class="v" id="kSF">640 mm</div></div>
+      <div class="kpi"><div class="k">PDE T<sub>500</sub> time</div><div class="v" id="kT500">1.85 s</div></div>
+      <div class="kpi"><div class="k">Spread 2R(t)</div><div class="v" id="kRt">612 mm</div></div>
+      <div class="kpi"><div class="k">Apex h<sub>&infin;</sub>(0)</div><div class="v" id="kH0">32.1 mm</div></div>
+    </div>
+  </div>
+
+  <div class="panel plots">
+    <div>
+      <div class="title"><span>(a) Free-Surface Patty h(r, t) vs Roussel&ndash;Coussot Dome</span></div>
+      <canvas id="cvProfile"></canvas>
+    </div>
+    <div>
+      <div class="title"><span>(b) Transient Spread 2R(t) &amp; T<sub>500</sub> Crossing</span></div>
+      <canvas id="cvFront"></canvas>
+    </div>
+  </div>
+</div>
+
+<script>
+(() => {
+  const G = 9.81;
+  // Standard Abrams slump cone volume: pi * H/3 * (R_b^2 + R_b*R_t + R_t^2), H=0.30, Rb=0.10, Rt=0.05
+  const VOL_ABRAMS = (Math.PI * 0.30 / 3) * (0.10 * 0.10 + 0.10 * 0.05 + 0.05 * 0.05);
+
+  const PRESETS = {
+    scc:   { tau0: 38, mu: 24, rho: 2350, t: 12.0 },
+    vma:   { tau0: 40, mu: 65, rho: 2350, t: 18.0 },
+    stiff: { tau0: 110, mu: 35, rho: 2400, t: 12.0 }
+  };
+
+  let cachedKey = "";
+  let cachedSim = null;
+
+  function rousselArrestRadius(tau0, rho) {
+    return Math.pow((225 * rho * G * VOL_ABRAMS * VOL_ABRAMS) / (128 * Math.PI * Math.PI * tau0), 0.2);
+  }
+
+  function simulateLubricationPDE(tau0, mu, rho) {
+    const key = `${tau0}_${mu}_${rho}`;
+    if (key === cachedKey && cachedSim) return cachedSim;
+
+    const nr = 68;
+    const rMax = 0.42;
+    const dr = rMax / nr;
+    const rCenters = new Float64Array(nr);
+    const cellAreas = new Float64Array(nr);
+    for (let i = 0; i < nr; i++) {
+      const r0 = i * dr, r1 = (i + 1) * dr;
+      rCenters[i] = 0.5 * (r0 + r1);
+      cellAreas[i] = Math.PI * (r1 * r1 - r0 * r0);
+    }
+
+    const rInit = 0.10;
+    const h = new Float64Array(nr);
+    let volRaw = 0;
+    for (let i = 0; i < nr; i++) {
+      if (rCenters[i] <= rInit) {
+        const u = rCenters[i] / rInit;
+        h[i] = Math.max(0, 1 - u * u);
+        volRaw += h[i] * cellAreas[i];
+      }
+    }
+    const scaleV = VOL_ABRAMS / volRaw;
+    for (let i = 0; i < nr; i++) h[i] *= scaleV;
+
+    const tEnd = 35.0;
+    const snaps = [];
+    const tHist = [];
+    const dHist = [];
+    let t = 0;
+    let nextSnap = 0;
+    let t500 = null;
+    const fluxR = new Float64Array(nr + 1);
+
+    function frontRadius(arr) {
+      const thresh = 2e-4;
+      for (let i = nr - 1; i >= 0; i--) {
+        if (arr[i] > thresh) {
+          if (i >= nr - 1) return rCenters[nr - 1];
+          const frac = Math.min(1, Math.max(0, (arr[i] - thresh) / Math.max(arr[i] - arr[i + 1], 1e-15)));
+          return rCenters[i] + frac * dr;
+        }
+      }
+      return 0;
+    }
+
+    let step = 0;
+    while (t < tEnd - 1e-9 && step < 25000) {
+      step++;
+      let maxDiff = 1e-9;
+      fluxR[0] = 0;
+      fluxR[nr] = 0;
+      for (let i = 0; i < nr - 1; i++) {
+        const slope = (h[i] - h[i + 1]) / dr; // -dh/dr
+        const hFace = slope >= 0 ? h[i] : h[i + 1]; // upwind thickness at wet-dry front
+        const absS = Math.abs(slope);
+        if (hFace <= 1e-9 || absS <= 1e-12) {
+          fluxR[i + 1] = 0;
+          continue;
+        }
+        const zy = hFace - tau0 / (rho * G * absS);
+        if (zy <= 0) {
+          fluxR[i + 1] = 0;
+          continue;
+        }
+        const pref = (rho * G * absS / (6 * mu)) * zy * zy * (3 * hFace - zy);
+        const q = slope >= 0 ? pref : -pref;
+        const rEdge = (i + 1) * dr;
+        fluxR[i + 1] = 2 * Math.PI * rEdge * q;
+        const dEff = (rho * G * zy * hFace * hFace) / mu;
+        if (dEff > maxDiff) maxDiff = dEff;
+      }
+
+      let dt = Math.min(0.05, 0.20 * dr * dr / maxDiff);
+      if (t + dt > tEnd) dt = tEnd - t;
+
+      for (let i = 0; i < nr; i++) {
+        h[i] += dt * (fluxR[i] - fluxR[i + 1]) / cellAreas[i];
+        if (h[i] < 0) h[i] = 0;
+      }
+      t += dt;
+
+      const rf = frontRadius(h);
+      if (t500 === null && 2 * rf >= 0.500) {
+        t500 = t;
+      }
+      if (t >= nextSnap - 1e-9 || t >= tEnd - 1e-9) {
+        snaps.push({ t, h: Float64Array.from(h), dMm: 2000 * rf });
+        tHist.push(t);
+        dHist.push(2000 * rf);
+        nextSnap += 0.2;
+      }
+    }
+
+    cachedKey = key;
+    cachedSim = { rCenters, snaps, tHist, dHist, t500 };
+    return cachedSim;
+  }
+
+  function setupCanvas(cv) {
+    const dpr = window.devicePixelRatio || 1;
+    const rect = cv.getBoundingClientRect();
+    const w = Math.max(220, Math.round(rect.width));
+    const h = Math.max(240, Math.round(rect.height));
+    if (cv.width !== w * dpr || cv.height !== h * dpr) {
+      cv.width = w * dpr; cv.height = h * dpr;
+    }
+    const ctx = cv.getContext("2d");
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, w, h);
+    return { ctx, w, h };
+  }
+
+  const sTau0 = document.getElementById("sTau0");
+  const sMu = document.getElementById("sMu");
+  const sRho = document.getElementById("sRho");
+  const sTime = document.getElementById("sTime");
+
+  document.getElementById("presetBtns").addEventListener("click", (e) => {
+    const btn = e.target.closest("button[data-p]");
+    if (!btn) return;
+    document.querySelectorAll("#presetBtns button").forEach(b => b.classList.toggle("active", b === btn));
+    const p = PRESETS[btn.dataset.p];
+    sTau0.value = p.tau0; sMu.value = p.mu; sRho.value = p.rho; sTime.value = p.t;
+    render();
+  });
+
+  [sTau0, sMu, sRho, sTime].forEach(el => el.addEventListener("input", render));
+  window.addEventListener("resize", render);
+
+  function render() {
+    const tau0 = parseFloat(sTau0.value);
+    const mu = parseFloat(sMu.value);
+    const rho = parseFloat(sRho.value);
+    const tQuery = parseFloat(sTime.value);
+
+    document.getElementById("vTau0").textContent = `${tau0.toFixed(0)} Pa`;
+    document.getElementById("vMu").innerHTML = `${mu.toFixed(0)} Pa&middot;s`;
+    document.getElementById("vRho").innerHTML = `${rho.toFixed(0)} kg/m&sup3;`;
+    document.getElementById("vTime").textContent = `${tQuery.toFixed(1)} s`;
+
+    const rInf = rousselArrestRadius(tau0, rho);
+    const sfInfMm = 2000 * rInf;
+    const h0InfMm = 1000 * Math.sqrt((2 * tau0 / (rho * G)) * rInf);
+    const sim = simulateLubricationPDE(tau0, mu, rho);
+
+    let snap = sim.snaps[0];
+    for (let s of sim.snaps) {
+      snap = s;
+      if (s.t >= tQuery) break;
+    }
+
+    const badge = document.getElementById("statusBadge");
+    if (sim.t500 !== null) {
+      badge.textContent = `T500 = ${sim.t500.toFixed(2)} s`;
+      badge.className = "badge";
+      document.getElementById("kT500").textContent = `${sim.t500.toFixed(2)} s`;
+    } else {
+      badge.textContent = "Arrests < 500 mm";
+      badge.className = "badge warn";
+      document.getElementById("kT500").textContent = "No crossing";
+    }
+    document.getElementById("kSF").textContent = `${sfInfMm.toFixed(0)} mm`;
+    document.getElementById("kRt").textContent = `${snap.dMm.toFixed(0)} mm`;
+    document.getElementById("kH0").textContent = `${h0InfMm.toFixed(1)} mm`;
+
+    drawProfile(sim.rCenters, snap, tau0, rho, rInf);
+    drawFront(sim, sfInfMm, tQuery, snap.dMm);
+  }
+
+  function drawProfile(rCenters, snap, tau0, rho, rInf) {
+    const { ctx, w, h } = setupCanvas(document.getElementById("cvProfile"));
+    const pad = { l: 42, r: 12, t: 16, b: 36 };
+    const pw = w - pad.l - pad.r, ph = h - pad.t - pad.b;
+    const rLimMm = 380, hLimMm = 140;
+
+    const xOf = (rMm) => pad.l + ((rMm + rLimMm) / (2 * rLimMm)) * pw;
+    const yOf = (hMm) => pad.t + ph - (Math.min(hMm, hLimMm) / hLimMm) * ph;
+
+    // Grid
+    ctx.strokeStyle = "#e2e8f0"; ctx.lineWidth = 1;
+    [-300, -150, 0, 150, 300].forEach(rv => {
+      ctx.beginPath(); ctx.moveTo(xOf(rv), pad.t); ctx.lineTo(xOf(rv), pad.t + ph); ctx.stroke();
+    });
+    [0, 35, 70, 105, 140].forEach(hv => {
+      ctx.beginPath(); ctx.moveTo(pad.l, yOf(hv)); ctx.lineTo(pad.l + pw, yOf(hv)); ctx.stroke();
+    });
+
+    // +/- 250 mm T500 lines
+    ctx.save(); ctx.setLineDash([4, 3]); ctx.strokeStyle = "#64748b";
+    [-250, 250].forEach(rv => {
+      ctx.beginPath(); ctx.moveTo(xOf(rv), pad.t); ctx.lineTo(xOf(rv), pad.t + ph); ctx.stroke();
+    });
+    ctx.restore();
+
+    // PDE filled patty
+    ctx.beginPath();
+    const n = rCenters.length;
+    ctx.moveTo(xOf(-rCenters[n - 1] * 1000), yOf(0));
+    for (let i = n - 1; i >= 0; i--) ctx.lineTo(xOf(-rCenters[i] * 1000), yOf(snap.h[i] * 1000));
+    for (let i = 0; i < n; i++) ctx.lineTo(xOf(rCenters[i] * 1000), yOf(snap.h[i] * 1000));
+    ctx.lineTo(xOf(rCenters[n - 1] * 1000), yOf(0));
+    ctx.closePath();
+    ctx.fillStyle = "rgba(0, 114, 178, 0.25)";
+    ctx.fill();
+
+    ctx.beginPath();
+    for (let i = n - 1; i >= 0; i--) {
+      const px = xOf(-rCenters[i] * 1000), py = yOf(snap.h[i] * 1000);
+      if (i === n - 1) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+    }
+    for (let i = 0; i < n; i++) ctx.lineTo(xOf(rCenters[i] * 1000), yOf(snap.h[i] * 1000));
+    ctx.strokeStyle = "#1B365D"; ctx.lineWidth = 2.2; ctx.stroke();
+
+    // Analytical Roussel-Coussot dome
+    ctx.save(); ctx.setLineDash([6, 4]); ctx.strokeStyle = "#D55E00"; ctx.lineWidth = 1.9;
+    ctx.beginPath();
+    for (let k = -80; k <= 80; k++) {
+      const rm = (k / 80) * rInf;
+      const hm = Math.sqrt(Math.max(0, (2 * tau0 / (rho * G)) * (rInf - Math.abs(rm))));
+      const px = xOf(rm * 1000), py = yOf(hm * 1000);
+      if (k === -80) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+    }
+    ctx.stroke(); ctx.restore();
+
+    // Axes
+    ctx.strokeStyle = "#475569"; ctx.lineWidth = 1.2;
+    ctx.beginPath(); ctx.moveTo(pad.l, pad.t); ctx.lineTo(pad.l, pad.t + ph); ctx.lineTo(pad.l + pw, pad.t + ph); ctx.stroke();
+
+    ctx.fillStyle = "#334155"; ctx.font = "10.5px sans-serif"; ctx.textAlign = "center";
+    [-300, -150, 0, 150, 300].forEach(rv => ctx.fillText(String(rv), xOf(rv), pad.t + ph + 14));
+    ctx.fillText("Radial position r [mm]", pad.l + pw * 0.5, h - 6);
+    ctx.textAlign = "right"; ctx.textBaseline = "middle";
+    [0, 35, 70, 105, 140].forEach(hv => ctx.fillText(String(hv), pad.l - 5, yOf(hv)));
+
+    // Legend
+    const lx = pad.l + 8, ly = pad.t + 8;
+    ctx.fillStyle = "rgba(255,255,255,0.92)"; ctx.strokeStyle = "#cbd5e1";
+    ctx.fillRect(lx, ly, 162, 48); ctx.strokeRect(lx, ly, 162, 48);
+    ctx.textAlign = "left";
+    ctx.strokeStyle = "#1B365D"; ctx.lineWidth = 2.2;
+    ctx.beginPath(); ctx.moveTo(lx + 6, ly + 12); ctx.lineTo(lx + 22, ly + 12); ctx.stroke();
+    ctx.fillStyle = "#0f172a"; ctx.fillText("1D PDE profile h(r, t)", lx + 28, ly + 12);
+
+    ctx.save(); ctx.setLineDash([5, 3]); ctx.strokeStyle = "#D55E00"; ctx.lineWidth = 1.9;
+    ctx.beginPath(); ctx.moveTo(lx + 6, ly + 26); ctx.lineTo(lx + 22, ly + 26); ctx.stroke(); ctx.restore();
+    ctx.fillText("Roussel-Coussot dome", lx + 28, ly + 26);
+
+    ctx.save(); ctx.setLineDash([4, 3]); ctx.strokeStyle = "#64748b";
+    ctx.beginPath(); ctx.moveTo(lx + 6, ly + 39); ctx.lineTo(lx + 22, ly + 39); ctx.stroke(); ctx.restore();
+    ctx.fillText("R = +/-250 mm (T500)", lx + 28, ly + 39);
+  }
+
+  function drawFront(sim, sfInfMm, tQuery, dCur) {
+    const { ctx, w, h } = setupCanvas(document.getElementById("cvFront"));
+    const pad = { l: 44, r: 12, t: 16, b: 36 };
+    const pw = w - pad.l - pad.r, ph = h - pad.t - pad.b;
+    const tMax = 35.0, dMin = 180, dMax = 800;
+
+    const xOf = (tv) => pad.l + (tv / tMax) * pw;
+    const yOf = (dv) => pad.t + ph - ((Math.min(Math.max(dv, dMin), dMax) - dMin) / (dMax - dMin)) * ph;
+
+    ctx.strokeStyle = "#e2e8f0"; ctx.lineWidth = 1;
+    [0, 10, 20, 30].forEach(tv => {
+      ctx.beginPath(); ctx.moveTo(xOf(tv), pad.t); ctx.lineTo(xOf(tv), pad.t + ph); ctx.stroke();
+    });
+    [200, 350, 500, 650, 800].forEach(dv => {
+      ctx.beginPath(); ctx.moveTo(pad.l, yOf(dv)); ctx.lineTo(pad.l + pw, yOf(dv)); ctx.stroke();
+    });
+
+    // D = 500 mm threshold
+    ctx.save(); ctx.setLineDash([4, 3]); ctx.strokeStyle = "#64748b"; ctx.lineWidth = 1.4;
+    ctx.beginPath(); ctx.moveTo(pad.l, yOf(500)); ctx.lineTo(pad.l + pw, yOf(500)); ctx.stroke();
+    // Analytical SF_inf asymptote
+    ctx.setLineDash([6, 4]); ctx.strokeStyle = "#D55E00"; ctx.lineWidth = 1.8;
+    ctx.beginPath(); ctx.moveTo(pad.l, yOf(sfInfMm)); ctx.lineTo(pad.l + pw, yOf(sfInfMm)); ctx.stroke();
+    ctx.restore();
+
+    // PDE curve 2R(t)
+    ctx.strokeStyle = "#009E73"; ctx.lineWidth = 2.3;
+    ctx.beginPath();
+    for (let i = 0; i < sim.tHist.length; i++) {
+      const px = xOf(sim.tHist[i]), py = yOf(sim.dHist[i]);
+      if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+    }
+    ctx.stroke();
+
+    // Snapshot marker
+    ctx.beginPath(); ctx.arc(xOf(tQuery), yOf(dCur), 5, 0, 2 * Math.PI);
+    ctx.fillStyle = "#1B365D"; ctx.fill();
+    ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 1.6; ctx.stroke();
+
+    // Axes
+    ctx.strokeStyle = "#475569"; ctx.lineWidth = 1.2;
+    ctx.beginPath(); ctx.moveTo(pad.l, pad.t); ctx.lineTo(pad.l, pad.t + ph); ctx.lineTo(pad.l + pw, pad.t + ph); ctx.stroke();
+
+    ctx.fillStyle = "#334155"; ctx.font = "10.5px sans-serif"; ctx.textAlign = "center";
+    [0, 10, 20, 30].forEach(tv => ctx.fillText(String(tv), xOf(tv), pad.t + ph + 14));
+    ctx.fillText("Time after cone lift t [s]", pad.l + pw * 0.5, h - 6);
+    ctx.textAlign = "right"; ctx.textBaseline = "middle";
+    [200, 350, 500, 650, 800].forEach(dv => ctx.fillText(String(dv), pad.l - 5, yOf(dv)));
+  }
+
+  render();
+})();
+</script>
+</body>
+</html>

@@ -13,7 +13,11 @@
 
 <a href="docs/images/slump_and_pumping.gif"><img src="docs/images/slump_and_pumping.gif" width="820" alt="Animation: axisymmetric viscoplastic slump-flow spreading and yield arrest alongside two-fluid coaxial pipeline concrete pumping velocity profiles"></a>
 
-<p><em>Concrete rheology in motion (Parts II &amp; III): (a) an Abrams slump-flow patty spreads under gravity via the conservative 1D axisymmetric viscoplastic lubrication PDE (<code>erc.simulate_axisymmetric_slump_flow_pde</code>, Chapter 07), crossing the T<sub>500</sub> benchmark radius and arresting on the exact Roussel–Coussot yield dome h<sub>&infin;</sub>(r); (b) a DN125 steel delivery line carries a rigid concrete plug core riding on a 2.5 mm mortar lubrication layer via exact two-fluid coaxial superposition (<code>erc.compute_twofluid_radial_profiles</code>, Chapter 12) (<code>scripts/make_animations.py</code>).</em></p>
+<p><em>Concrete rheology in motion (Parts II &amp; III): (a) an Abrams slump-flow patty spreads under gravity via the conservative 1D axisymmetric viscoplastic lubrication PDE (<code>erc.simulate_axisymmetric_slump_flow_pde</code>, Chapter 07), crossing the T<sub>500</sub> benchmark radius and arresting on the exact Roussel–Coussot yield dome h<sub>&infin;</sub>(r); (b) a DN125 steel delivery line carries a rigid concrete plug core riding on a 2.5 mm mortar lubrication layer via exact two-fluid coaxial superposition (<code>erc.compute_twofluid_radial_profiles</code>, Chapter 12).</em></p>
+
+<a href="docs/images/printing_and_buckling.gif"><img src="docs/images/printing_and_buckling.gif" width="820" alt="Animation: multi-layer B-bar EVP 3D concrete printing squeeze plastification alongside Earth versus Moon Suiker wall buckling and plastic collapse"></a>
+
+<p><em>3D concrete printing in motion (Part IV): (a) 3-layer Updated-Lagrangian <code>B-bar Q1</code> Perzyna EVP filament deposition and active nozzle squeeze plastification (<code>erc.simulate_multilayer_3dcp</code>, Chapter 17); (b) self-weight C<sup>1</sup> Hermite elastic buckling versus basal plastic collapse across Earth (9.81 m/s<sup>2</sup>) and Lunar (1.62 m/s<sup>2</sup>) gravities (<code>erc.solve_suiker_wall_stability</code>, Chapter 18) (<code>scripts/make_animations.py</code>).</em></p>
 
 </div>
 
@@ -28,7 +32,7 @@ pip install -e ".[notebooks]"
 jupyter lab notebooks/ch00_foundations_primer.ipynb
 ```
 
-Or read all 42 pre-executed chapter and solution notebooks directly on the [live MyST Book site](https://ktwyw.github.io/engrheoconcrete/), or open any notebook standalone in Google Colab (each notebook's first code cell auto-installs `engrheoconcrete` when opened outside a local checkout).
+Or read all 42 pre-executed chapter and solution notebooks and experiment with the **four zero-server browser physics sliders** ([Interactive Virtual Labs](https://ktwyw.github.io/engrheoconcrete/interactive-labs/)) directly on the [live MyST Book site](https://ktwyw.github.io/engrheoconcrete/), or open any notebook standalone in Google Colab (each notebook's first code cell auto-installs `engrheoconcrete` when opened outside a local checkout).
 
 ## How to read this book — Three guided reading tracks
 
@@ -40,7 +44,7 @@ Every chapter begins with a plain-English **"Physical Picture First — Everyday
 
 ## Status
 
-Complete (release `1.1.1`): all 21 chapter notebooks and 21 worked-solution notebooks (63 exercises) are executed in fresh kernels, verified against independent analytical solutions, multi-grid convergence studies ($O(h^2)$, $O(h^4)$, $O(\Delta t^4)$), $SO(2)$ rotation and $10^{\pm 6}$ unit-scale invariance checks, and primary laboratory and field benchmarks.
+Complete (release `1.2.0`): all 21 chapter notebooks, 21 worked-solution notebooks (63 exercises), and 4 zero-server interactive browser virtual labs are verified against independent analytical solutions, multi-grid convergence studies ($O(h^2)$, $O(h^4)$, $O(\Delta t^4)$), $SO(2)$ rotation and $10^{\pm 6}$ unit-scale invariance checks, and primary laboratory and field benchmarks.
 
 ## What the checks show
 
@@ -279,7 +283,7 @@ If you use this open textbook or `engrheoconcrete` in teaching or research, plea
 @software{Wang2027engrheoconcrete,
   author  = {Wang, Yanwei},
   title   = {engrheoconcrete: Computational Rheology and Mechanics of Concrete — Flowability Tests, Pipeline Pumping, and 3D Printing},
-  version = {1.1.1},
+  version = {1.2.0},
   year    = {2027},
   url     = {https://github.com/ktwyw/engrheoconcrete}
 }

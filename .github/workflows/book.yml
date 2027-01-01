@@ -50,10 +50,17 @@ jobs:
         run: |
           python -m pip install --upgrade pip
           python -m pip install -e ".[book]"
-      - name: Build HTML book site (pre-executed notebooks)
+      - name: Build HTML book site (pre-executed notebooks & zero-server interactive widgets)
         env:
           BASE_URL: /${{ github.event.repository.name }}
-        run: myst build --html
+        run: |
+          myst build --html
+          mkdir -p _build/html/widgets
+          cp -f docs/widgets/*.html _build/html/widgets/
+          test -f _build/html/widgets/couette_plug_explorer.html
+          test -f _build/html/widgets/slump_flow_t500_explorer.html
+          test -f _build/html/widgets/twofluid_pumping_explorer.html
+          test -f _build/html/widgets/wall_buckling_explorer.html
       - uses: actions/upload-pages-artifact@v4
         with:
           path: _build/html

@@ -10,6 +10,12 @@
 
 *Concrete rheology in motion (Parts II & III): (a) an Abrams slump-flow patty spreads under gravity via the conservative 1D axisymmetric viscoplastic lubrication PDE (`erc.simulate_axisymmetric_slump_flow_pde`, Chapter 07), crossing the $T_{500}$ benchmark radius and arresting on the exact Roussel–Coussot yield dome $h_\infty(r)$; (b) a DN125 steel delivery line carries a rigid concrete plug core riding on a $2.5\,\text{mm}$ mortar lubrication layer via exact two-fluid coaxial superposition (`erc.compute_twofluid_radial_profiles`, Chapter 12).*
 
+![3D concrete printing in motion: multi-layer B-bar EVP filament deposition and von Mises squeeze plastification alongside Earth versus Moon Suiker wall buckling and plastic collapse limits](images/printing_and_buckling.gif)
+
+*3D concrete printing in motion (Part IV): (a) sequential 3-layer filament extrusion via Updated-Lagrangian `B-bar Q1` Perzyna elasto-viscoplasticity (`erc.simulate_multilayer_3dcp`, Chapter 17), showing yielded squeeze plastification ($\tau_{II} > \tau_0$) re-yielding Layer 2 while Layer 1 remains elastic; (b) competing self-weight elastic buckling ($C^1$ Hermite FEM) versus basal plastic collapse across Earth ($9.81\,\text{m/s}^2$) and Moon ($1.62\,\text{m/s}^2$) gravities (`erc.solve_suiker_wall_stability`, Chapter 18).*
+
+> **Try the Zero-Server Interactive Sliders:** Open [Interactive Virtual Labs](interactive_labs.md) in the left navigation bar to drag $\tau_0$, $\mu_p$, lubrication-layer thickness $\ell$, and celestial gravity $g$ in real time across Couette viscometry, $T_{500}$ slump-flow spreading, DN125 two-fluid pipeline pumping, and 3DCP wall buckling—with zero installation required.
+
 ---
 
 ## Scope and Philosophy

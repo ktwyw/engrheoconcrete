@@ -27,6 +27,8 @@ project:
     content: CC-BY-4.0
   numbering:
     equation: false
+  static_files:
+    - docs/widgets
   exclude:
     - README.md
     - CHANGELOG.md
@@ -36,6 +38,8 @@ project:
   toc:
     - file: docs/index.md
       title: "Welcome & Overview"
+    - file: docs/interactive_labs.md
+      title: "Interactive Virtual Labs"
     - file: notebooks/ch00_foundations_primer.ipynb
       title: "00 · Foundations primer: stress, flow & Python"
     - title: "Part I — Constitutive Rheology & Inverse Viscometry"

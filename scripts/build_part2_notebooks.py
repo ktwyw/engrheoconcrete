@@ -518,6 +518,15 @@ plt.show()
 
 ## 5. Conceptual Exploration & Self-Check Questions
 
+### Interactive Browser Explorer — Transient Slump-Flow & $T_{500}$ Lubrication PDE
+
+:::{iframe} https://ktwyw.github.io/engrheoconcrete/widgets/slump_flow_t500_explorer.html
+:width: 100%
+:title: Interactive Axisymmetric Slump-Flow T500 and Yield-Arrest Explorer
+
+Vary dynamic yield stress, plastic viscosity, density, and snapshot time to compare transient 1D PDE spreading against the exact Roussel–Coussot arrest dome ([open full-screen lab](https://ktwyw.github.io/engrheoconcrete/widgets/slump_flow_t500_explorer.html)).
+:::
+
 > **Self-Check Question 1:** Why is the Roussel–Coussot $R^{-5}$ formula unusually sensitive to diameter measurement error, yet forgiving of yield-stress variability when predicting spread?
 >
 > *Answer:* Differentiating $\tau_0 \propto R^{-5}$ gives $|\Delta\tau_0 / \tau_0| = 5|\Delta R / R|$: a `3%` error in measured spread diameter produces a `15%` error in inferred $\tau_0$ (which is why Peng et al., 2021 average four orthogonal diameters $L_1..L_4$). Conversely, $R_\infty \propto \tau_0^{-1/5}$ varies slowly with $\tau_0$.

@@ -196,7 +196,7 @@ from .truss_fela import (
     solve_cft_graphic_statics,
 )
 
-__version__ = "1.1.1"
+__version__ = "1.2.0"
 
 _PLOTTING_EXPORTS = {
     "PALETTE",

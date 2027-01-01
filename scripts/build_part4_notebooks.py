@@ -786,6 +786,15 @@ plt.show()
 
 ## 5. Conceptual Exploration & Self-Check Questions
 
+### Interactive Browser Explorer — Suiker 3DCP Wall Buckling vs Plastic Collapse
+
+:::{iframe} https://ktwyw.github.io/engrheoconcrete/widgets/wall_buckling_explorer.html
+:width: 100%
+:title: Interactive Suiker 3DCP Wall Buckling vs Plastic Collapse Explorer
+
+Switch among Earth, Mars, and Moon gravities and vary wall thickness, green modulus, curing rate, and yield structuration ([open full-screen lab](https://ktwyw.github.io/engrheoconcrete/widgets/wall_buckling_explorer.html)).
+:::
+
 > **Self-Check Question 1:** Why does faster gantry travel speed (higher vertical rise rate $\dot{H}$) *reduce* buildable wall height when curing rate $\dot{E}, A_{\text{thix}} > 0$, yet have *zero* effect on critical height when $\dot{E} = A_{\text{thix}} = 0$?
 >
 > *Answer:* At height $H$, bottom-layer age is $t_{\text{base}} = H / \dot{H}$; doubling $\dot{H}$ halves available curing time before overburden $\rho g H$ arrives. When $\dot{E} = A_{\text{thix}} = 0$, material properties are time-invariant so $H_{\text{cr}}$ depends only on instantaneous geometry.

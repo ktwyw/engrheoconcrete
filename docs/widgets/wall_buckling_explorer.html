@@ -1,0 +1,539 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Suiker 3DCP Wall Buckling vs Plastic Collapse Explorer — engrheoconcrete</title>
+<style>
+  :root {
+    --bg: #f8fafc;
+    --card: #ffffff;
+    --border: #cbd5e1;
+    --text: #0f172a;
+    --muted: #475569;
+    --navy: #1B365D;
+    --blue: #0072B2;
+    --orange: #E69F00;
+    --vermilion: #D55E00;
+    --green: #009E73;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    padding: 10px;
+    font-size: 12.5px;
+    line-height: 1.35;
+  }
+  .shell {
+    display: grid;
+    grid-template-columns: 275px 1fr;
+    gap: 10px;
+    max-width: 1200px;
+    margin: 0 auto;
+  }
+  @media (max-width: 720px) { .shell { grid-template-columns: 1fr; } }
+  .panel {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 10px 12px;
+  }
+  .title {
+    font-weight: 700;
+    font-size: 13px;
+    color: var(--navy);
+    margin-bottom: 6px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .badge {
+    font-size: 10.5px;
+    font-weight: 600;
+    padding: 2px 7px;
+    border-radius: 999px;
+    background: #e0f2fe;
+    color: #0369a1;
+  }
+  .badge.plast { background: #ffedd5; color: #c2410c; }
+  .presets { display: flex; gap: 4px; margin-bottom: 8px; }
+  .presets button {
+    flex: 1 1 auto;
+    font-size: 11px;
+    padding: 4px 6px;
+    border: 1px solid var(--border);
+    border-radius: 5px;
+    background: #f1f5f9;
+    color: var(--text);
+    cursor: pointer;
+    font-weight: 600;
+  }
+  .presets button.active {
+    background: var(--navy);
+    color: #ffffff;
+    border-color: var(--navy);
+  }
+  .ctrl { margin-bottom: 6px; }
+  .ctrl label {
+    display: flex;
+    justify-content: space-between;
+    color: var(--muted);
+    font-size: 11.5px;
+    margin-bottom: 1px;
+  }
+  .ctrl label span.val {
+    font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+    color: var(--text);
+    font-weight: 600;
+  }
+  input[type=range] {
+    width: 100%;
+    accent-color: var(--navy);
+    height: 15px;
+    cursor: pointer;
+  }
+  .kpis {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 5px;
+    margin-top: 7px;
+    padding-top: 7px;
+    border-top: 1px solid #e2e8f0;
+  }
+  .kpi {
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 6px;
+    padding: 5px 7px;
+  }
+  .kpi .k { font-size: 10.5px; color: var(--muted); }
+  .kpi .v {
+    font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--navy);
+  }
+  .plots { display: grid; grid-template-columns: 1.15fr 0.9fr; gap: 10px; }
+  @media (max-width: 560px) { .plots { grid-template-columns: 1fr; } }
+  canvas { width: 100%; height: 340px; display: block; }
+</style>
+</head>
+<body>
+<div class="shell">
+  <div class="panel">
+    <div class="title">
+      <span>Part IV · 3DCP Wall Stability</span>
+      <span id="modeBadge" class="badge">Elastic Buckling</span>
+    </div>
+    <div class="presets" id="gBtns">
+      <button type="button" data-g="9.81" class="active">Earth 9.81</button>
+      <button type="button" data-g="3.71">Mars 3.71</button>
+      <button type="button" data-g="1.62">Moon 1.62</button>
+    </div>
+    <div class="ctrl">
+      <label><span>Wall width w</span><span class="val" id="vW">45 mm</span></label>
+      <input id="sW" type="range" min="20" max="100" step="2" value="45">
+    </div>
+    <div class="ctrl">
+      <label><span>Green modulus E<sub>0</sub></span><span class="val" id="vE0">80 kPa</span></label>
+      <input id="sE0" type="range" min="20" max="350" step="5" value="80">
+    </div>
+    <div class="ctrl">
+      <label><span>Curing rate dE/dt</span><span class="val" id="vEdot">60 Pa/s</span></label>
+      <input id="sEdot" type="range" min="0" max="300" step="10" value="60">
+    </div>
+    <div class="ctrl">
+      <label><span>Yield stress &tau;<sub>0</sub></span><span class="val" id="vTau0">1800 Pa</span></label>
+      <input id="sTau0" type="range" min="400" max="4500" step="50" value="1800">
+    </div>
+    <div class="ctrl">
+      <label><span>Structuration A<sub>thix</sub></span><span class="val" id="vAth">1.5 Pa/s</span></label>
+      <input id="sAth" type="range" min="0.0" max="5.0" step="0.2" value="1.5">
+    </div>
+    <div class="kpis">
+      <div class="kpi"><div class="k">Critical H<sub>cr</sub></div><div class="v" id="kHcr">0.24 m</div></div>
+      <div class="kpi"><div class="k">Max 10 mm layers</div><div class="v" id="kLayers">24 layers</div></div>
+      <div class="kpi"><div class="k">H<sub>buckle</sub></div><div class="v" id="kHb">0.24 m</div></div>
+      <div class="kpi"><div class="k">H<sub>plastic</sub></div><div class="v" id="kHp">0.31 m</div></div>
+    </div>
+  </div>
+
+  <div class="panel plots">
+    <div>
+      <div class="title"><span>(a) Suiker Stability Map H<sub>cr</sub>(w): Buckling vs Collapse</span></div>
+      <canvas id="cvPhase"></canvas>
+    </div>
+    <div>
+      <div class="title"><span>(b) Governing Failure Mode Shape</span></div>
+      <canvas id="cvMode"></canvas>
+    </div>
+  </div>
+</div>
+
+<script>
+(() => {
+  const RHO = 2150.0;
+  const V_UP = 0.0025; // 2.5 mm/s vertical rise speed
+  const GREENHILL = 7.83734743894348;
+  let curG = 9.81;
+
+  // Dense Cholesky + inverse iteration for 1D C^1 Hermite self-weight eigenvalue lambda_1(H)
+  const XI_Q = [0.5 * (1 - Math.sqrt(0.6)), 0.5, 0.5 * (1 + Math.sqrt(0.6))];
+  const W_Q = [5 / 18, 8 / 18, 5 / 18];
+
+  function solveLinearSPD(A, b, n) {
+    const L = Array.from({ length: n }, () => new Float64Array(n));
+    for (let i = 0; i < n; i++) {
+      for (let j = 0; j <= i; j++) {
+        let sum = A[i][j];
+        for (let k = 0; k < j; k++) sum -= L[i][k] * L[j][k];
+        if (i === j) L[i][j] = Math.sqrt(Math.max(sum, 1e-30));
+        else L[i][j] = sum / L[j][j];
+      }
+    }
+    const y = new Float64Array(n);
+    for (let i = 0; i < n; i++) {
+      let s = b[i];
+      for (let k = 0; k < i; k++) s -= L[i][k] * y[k];
+      y[i] = s / L[i][i];
+    }
+    const x = new Float64Array(n);
+    for (let i = n - 1; i >= 0; i--) {
+      let s = y[i];
+      for (let k = i + 1; k < n; k++) s -= L[k][i] * x[k];
+      x[i] = s / L[i][i];
+    }
+    return x;
+  }
+
+  function hermiteEigenLoadFactor(H, w, e0, eDot, gVal, nElem = 8) {
+    const le = H / nElem;
+    const I = (w * w * w) / 12;
+    const ndof = 2 * (nElem + 1);
+    const Kb = Array.from({ length: ndof }, () => new Float64Array(ndof));
+    const Kg = Array.from({ length: ndof }, () => new Float64Array(ndof));
+
+    for (let e = 0; e < nElem; e++) {
+      for (let q = 0; q < 3; q++) {
+        const xi = XI_Q[q];
+        const z = (e + xi) * le;
+        const age = (H - z) / V_UP;
+        const EI = (e0 + eDot * age) * I;
+        const Nz = RHO * gVal * w * (H - z);
+        const b1 = [(-6 * xi + 6 * xi * xi) / le, 1 - 4 * xi + 3 * xi * xi, (6 * xi - 6 * xi * xi) / le, -2 * xi + 3 * xi * xi];
+        const b2 = [(-6 + 12 * xi) / (le * le), (-4 + 6 * xi) / le, (6 - 12 * xi) / (le * le), (-2 + 6 * xi) / le];
+        const wt = W_Q[q] * le;
+        const base = 2 * e;
+        for (let a = 0; a < 4; a++) {
+          for (let b = 0; b < 4; b++) {
+            Kb[base + a][base + b] += wt * EI * b2[a] * b2[b];
+            Kg[base + a][base + b] += wt * Nz * b1[a] * b1[b];
+          }
+        }
+      }
+    }
+
+    const m = ndof - 2;
+    const Kbr = Array.from({ length: m }, (_, i) => Kb[i + 2].slice(2));
+    const Kgr = Array.from({ length: m }, (_, i) => Kg[i + 2].slice(2));
+
+    let v = new Float64Array(m);
+    for (let i = 0; i < m; i++) v[i] = (i % 2 === 0) ? Math.pow((i + 2) / m, 2) : 0.1;
+
+    let lam = 1.0;
+    for (let it = 0; it < 9; it++) {
+      const rhs = new Float64Array(m);
+      for (let i = 0; i < m; i++) {
+        let s = 0;
+        for (let j = 0; j < m; j++) s += Kgr[i][j] * v[j];
+        rhs[i] = s;
+      }
+      const u = solveLinearSPD(Kbr, rhs, m);
+      let num = 0, den = 0;
+      for (let i = 0; i < m; i++) {
+        let kbu = 0, kgu = 0;
+        for (let j = 0; j < m; j++) {
+          kbu += Kbr[i][j] * u[j];
+          kgu += Kgr[i][j] * u[j];
+        }
+        num += u[i] * kbu;
+        den += u[i] * kgu;
+      }
+      lam = num / Math.max(den, 1e-30);
+      let norm = 0;
+      for (let i = 0; i < m; i++) norm += u[i] * u[i];
+      norm = Math.sqrt(Math.max(norm, 1e-30));
+      for (let i = 0; i < m; i++) v[i] = u[i] / norm;
+    }
+    return { lam, modeVec: v, nElem };
+  }
+
+  function solveSuikerStability(w, e0, eDot, tau0, aThix, gVal) {
+    const hGreenhill = Math.cbrt((GREENHILL * e0 * w * w) / (12 * RHO * gVal));
+    let hBuckle = hGreenhill;
+    if (eDot > 0) {
+      let lo = 0.85 * hGreenhill;
+      let hi = Math.max(1.5 * hGreenhill, 0.25);
+      while (hermiteEigenLoadFactor(hi, w, e0, eDot, gVal).lam > 1.0 && hi < 25.0) {
+        lo = hi;
+        hi *= 1.8;
+      }
+      for (let it = 0; it < 22; it++) {
+        const mid = 0.5 * (lo + hi);
+        if (hermiteEigenLoadFactor(mid, w, e0, eDot, gVal).lam > 1.0) lo = mid; else hi = mid;
+      }
+      hBuckle = 0.5 * (lo + hi);
+    }
+    const netWeightRate = RHO * gVal - (Math.sqrt(3) * aThix) / V_UP;
+    const hPlastic = netWeightRate <= 1e-3 ? 25.0 : (Math.sqrt(3) * tau0) / netWeightRate;
+    return { hBuckle, hPlastic, hCr: Math.min(hBuckle, hPlastic), mode: hBuckle <= hPlastic ? "buckling" : "plastic" };
+  }
+
+  function setupCanvas(cv) {
+    const dpr = window.devicePixelRatio || 1;
+    const rect = cv.getBoundingClientRect();
+    const w = Math.max(200, Math.round(rect.width));
+    const h = Math.max(240, Math.round(rect.height));
+    if (cv.width !== w * dpr || cv.height !== h * dpr) {
+      cv.width = w * dpr; cv.height = h * dpr;
+    }
+    const ctx = cv.getContext("2d");
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, w, h);
+    return { ctx, w, h };
+  }
+
+  const sW = document.getElementById("sW");
+  const sE0 = document.getElementById("sE0");
+  const sEdot = document.getElementById("sEdot");
+  const sTau0 = document.getElementById("sTau0");
+  const sAth = document.getElementById("sAth");
+
+  document.getElementById("gBtns").addEventListener("click", (e) => {
+    const btn = e.target.closest("button[data-g]");
+    if (!btn) return;
+    curG = parseFloat(btn.dataset.g);
+    document.querySelectorAll("#gBtns button").forEach(b => b.classList.toggle("active", b === btn));
+    render();
+  });
+
+  [sW, sE0, sEdot, sTau0, sAth].forEach(el => el.addEventListener("input", render));
+  window.addEventListener("resize", render);
+
+  function render() {
+    const wMm = parseFloat(sW.value);
+    const e0Kpa = parseFloat(sE0.value);
+    const eDot = parseFloat(sEdot.value);
+    const tau0 = parseFloat(sTau0.value);
+    const aThix = parseFloat(sAth.value);
+
+    document.getElementById("vW").textContent = `${wMm.toFixed(0)} mm`;
+    document.getElementById("vE0").textContent = `${e0Kpa.toFixed(0)} kPa`;
+    document.getElementById("vEdot").textContent = `${eDot.toFixed(0)} Pa/s`;
+    document.getElementById("vTau0").textContent = `${tau0.toFixed(0)} Pa`;
+    document.getElementById("vAth").textContent = `${aThix.toFixed(1)} Pa/s`;
+
+    const cur = solveSuikerStability(wMm * 1e-3, e0Kpa * 1e3, eDot, tau0, aThix, curG);
+    const badge = document.getElementById("modeBadge");
+    if (cur.mode === "buckling") {
+      badge.textContent = "Elastic Buckling";
+      badge.className = "badge";
+    } else {
+      badge.textContent = "Plastic Collapse";
+      badge.className = "badge plast";
+    }
+
+    const fmtH = (v) => v >= 20 ? ">20 m" : `${v.toFixed(2)} m`;
+    document.getElementById("kHcr").textContent = fmtH(cur.hCr);
+    document.getElementById("kLayers").textContent = cur.hCr >= 20 ? ">2000" : `${Math.floor(cur.hCr / 0.010)} layers`;
+    document.getElementById("kHb").textContent = fmtH(cur.hBuckle);
+    document.getElementById("kHp").textContent = fmtH(cur.hPlastic);
+
+    drawPhaseMap(wMm, e0Kpa * 1e3, eDot, tau0, aThix, cur);
+    drawModeShape(wMm * 1e-3, e0Kpa * 1e3, eDot, cur);
+  }
+
+  function drawPhaseMap(wCurMm, e0, eDot, tau0, aThix, cur) {
+    const { ctx, w, h } = setupCanvas(document.getElementById("cvPhase"));
+    const pad = { l: 44, r: 12, t: 16, b: 36 };
+    const pw = w - pad.l - pad.r, ph = h - pad.t - pad.b;
+
+    const ws = [], hbs = [], hCrs = [], hbEarth = [];
+    let hPlasticBody = cur.hPlastic;
+    let yMax = 0.3;
+    for (let wm = 20; wm <= 100; wm += 4) {
+      const s = solveSuikerStability(wm * 1e-3, e0, eDot, tau0, aThix, curG);
+      const se = curG === 9.81 ? s : solveSuikerStability(wm * 1e-3, e0, eDot, tau0, aThix, 9.81);
+      ws.push(wm);
+      hbs.push(s.hBuckle);
+      hCrs.push(s.hCr);
+      hbEarth.push(se.hCr);
+      yMax = Math.max(yMax, s.hBuckle);
+    }
+    if (hPlasticBody < yMax * 1.8) yMax = Math.max(yMax, hPlasticBody);
+    yMax *= 1.15;
+
+    const xOf = (wm) => pad.l + ((wm - 20) / 80) * pw;
+    const yOf = (hm) => pad.t + ph - (Math.min(hm, yMax) / yMax) * ph;
+
+    // Safe buildable region shading
+    ctx.beginPath();
+    ctx.moveTo(xOf(ws[0]), yOf(0));
+    ws.forEach((wm, idx) => ctx.lineTo(xOf(wm), yOf(hCrs[idx])));
+    ctx.lineTo(xOf(ws[ws.length - 1]), yOf(0));
+    ctx.closePath();
+    ctx.fillStyle = "rgba(0, 158, 115, 0.14)";
+    ctx.fill();
+
+    // Grid
+    ctx.strokeStyle = "#e2e8f0"; ctx.lineWidth = 1;
+    [20, 40, 60, 80, 100].forEach(wm => {
+      ctx.beginPath(); ctx.moveTo(xOf(wm), pad.t); ctx.lineTo(xOf(wm), pad.t + ph); ctx.stroke();
+    });
+    for (let k = 0; k <= 4; k++) {
+      const gy = pad.t + (ph * k) / 4;
+      ctx.beginPath(); ctx.moveTo(pad.l, gy); ctx.lineTo(pad.l + pw, gy); ctx.stroke();
+    }
+
+    // Earth reference envelope if off-Earth selected
+    if (curG !== 9.81) {
+      ctx.save(); ctx.setLineDash([3, 3]); ctx.strokeStyle = "#64748b"; ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ws.forEach((wm, idx) => { if (idx === 0) ctx.moveTo(xOf(wm), yOf(hbEarth[idx])); else ctx.lineTo(xOf(wm), yOf(hbEarth[idx])); });
+      ctx.stroke(); ctx.restore();
+    }
+
+    // Plastic collapse horizontal ceiling
+    if (hPlasticBody <= yMax * 1.02) {
+      ctx.save(); ctx.setLineDash([6, 4]); ctx.strokeStyle = "#D55E00"; ctx.lineWidth = 2.0;
+      ctx.beginPath(); ctx.moveTo(pad.l, yOf(hPlasticBody)); ctx.lineTo(pad.l + pw, yOf(hPlasticBody)); ctx.stroke();
+      ctx.restore();
+    }
+
+    // Elastic buckling curve H_buckle(w)
+    ctx.strokeStyle = "#1B365D"; ctx.lineWidth = 2.4;
+    ctx.beginPath();
+    ws.forEach((wm, idx) => { if (idx === 0) ctx.moveTo(xOf(wm), yOf(hbs[idx])); else ctx.lineTo(xOf(wm), yOf(hbs[idx])); });
+    ctx.stroke();
+
+    // Operating point
+    ctx.beginPath(); ctx.arc(xOf(wCurMm), yOf(cur.hCr), 5.4, 0, 2 * Math.PI);
+    ctx.fillStyle = cur.mode === "buckling" ? "#1B365D" : "#D55E00";
+    ctx.fill();
+    ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 1.8; ctx.stroke();
+
+    // Axes
+    ctx.strokeStyle = "#475569"; ctx.lineWidth = 1.2;
+    ctx.beginPath(); ctx.moveTo(pad.l, pad.t); ctx.lineTo(pad.l, pad.t + ph); ctx.lineTo(pad.l + pw, pad.t + ph); ctx.stroke();
+
+    ctx.fillStyle = "#334155"; ctx.font = "10.5px sans-serif"; ctx.textAlign = "center";
+    [20, 40, 60, 80, 100].forEach(wm => ctx.fillText(String(wm), xOf(wm), pad.t + ph + 14));
+    ctx.fillText("Printed wall width w [mm]", pad.l + pw * 0.5, h - 6);
+    ctx.textAlign = "right"; ctx.textBaseline = "middle";
+    for (let k = 0; k <= 4; k++) {
+      ctx.fillText(((yMax * (4 - k)) / 4).toFixed(2), pad.l - 5, pad.t + (ph * k) / 4);
+    }
+
+    // Legend
+    const lx = pad.l + 8, ly = pad.t + 8;
+    ctx.fillStyle = "rgba(255,255,255,0.92)"; ctx.strokeStyle = "#cbd5e1"; ctx.lineWidth = 1;
+    ctx.fillRect(lx, ly, 162, curG !== 9.81 ? 58 : 44);
+    ctx.strokeRect(lx, ly, 162, curG !== 9.81 ? 58 : 44);
+    ctx.textAlign = "left";
+    ctx.strokeStyle = "#1B365D"; ctx.lineWidth = 2.3;
+    ctx.beginPath(); ctx.moveTo(lx + 6, ly + 12); ctx.lineTo(lx + 22, ly + 12); ctx.stroke();
+    ctx.fillStyle = "#0f172a"; ctx.fillText("Elastic buckling H_buckle", lx + 28, ly + 12);
+
+    ctx.save(); ctx.setLineDash([5, 3]); ctx.strokeStyle = "#D55E00"; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(lx + 6, ly + 26); ctx.lineTo(lx + 22, ly + 26); ctx.stroke(); ctx.restore();
+    ctx.fillText("Plastic collapse H_plastic", lx + 28, ly + 26);
+
+    if (curG !== 9.81) {
+      ctx.save(); ctx.setLineDash([3, 3]); ctx.strokeStyle = "#64748b"; ctx.lineWidth = 1.6;
+      ctx.beginPath(); ctx.moveTo(lx + 6, ly + 40); ctx.lineTo(lx + 22, ly + 40); ctx.stroke(); ctx.restore();
+      ctx.fillText("Earth H_cr reference", lx + 28, ly + 40);
+    }
+  }
+
+  function drawModeShape(wMeters, e0, eDot, cur) {
+    const { ctx, w, h } = setupCanvas(document.getElementById("cvMode"));
+    const pad = { l: 38, r: 16, t: 18, b: 36 };
+    const pw = w - pad.l - pad.r, ph = h - pad.t - pad.b;
+    const cx = pad.l + pw * 0.44;
+    const wallHalfPx = Math.max(8, Math.min(24, wMeters * 340));
+
+    // Base substrate
+    ctx.fillStyle = "#cbd5e1";
+    ctx.fillRect(pad.l, pad.t + ph, pw, 6);
+
+    // Undeformed reference centerline
+    ctx.save(); ctx.setLineDash([4, 3]); ctx.strokeStyle = "#94a3b8";
+    ctx.beginPath(); ctx.moveTo(cx, pad.t + 10); ctx.lineTo(cx, pad.t + ph); ctx.stroke();
+    ctx.restore();
+
+    const nLayersDraw = 18;
+    if (cur.mode === "buckling") {
+      const eig = hermiteEigenLoadFactor(Math.min(cur.hCr, 5.0), wMeters, e0, eDot, curG, 8);
+      const uNodes = [0];
+      for (let i = 0; i < eig.nElem; i++) uNodes.push(eig.modeVec[2 * i]);
+      const uTip = Math.abs(uNodes[uNodes.length - 1]) || 1;
+      const sign = uNodes[uNodes.length - 1] >= 0 ? 1 : -1;
+      const maxSwayPx = Math.min(pw * 0.34, 58);
+
+      for (let k = 0; k < nLayersDraw; k++) {
+        const s0 = k / nLayersDraw, s1 = (k + 1) / nLayersDraw;
+        const sm = 0.5 * (s0 + s1);
+        const fIdx = sm * eig.nElem;
+        const i0 = Math.min(eig.nElem - 1, Math.floor(fIdx));
+        const loc = fIdx - i0;
+        const uNorm = (sign * ((1 - loc) * uNodes[i0] + loc * uNodes[i0 + 1])) / uTip;
+        const dx = uNorm * maxSwayPx;
+        const yTop = pad.t + 12 + (1 - s1) * (ph - 12);
+        const yBot = pad.t + 12 + (1 - s0) * (ph - 12);
+        ctx.fillStyle = "rgba(27, 54, 93, 0.24)";
+        ctx.strokeStyle = "#1B365D";
+        ctx.lineWidth = 1.3;
+        ctx.beginPath();
+        ctx.roundRect(cx + dx - wallHalfPx, yTop, 2 * wallHalfPx, Math.max(2, yBot - yTop - 0.5), 3);
+        ctx.fill(); ctx.stroke();
+      }
+      ctx.fillStyle = "#1B365D"; ctx.font = "600 11px sans-serif"; ctx.textAlign = "center";
+      ctx.fillText("Self-weight cantilever sway u(z)", pad.l + pw * 0.5, h - 8);
+    } else {
+      for (let k = 0; k < nLayersDraw; k++) {
+        const s0 = k / nLayersDraw, s1 = (k + 1) / nLayersDraw;
+        const sm = 0.5 * (s0 + s1);
+        const bulge = 1 + 0.65 * Math.pow(1 - sm, 2.2);
+        const hw = wallHalfPx * bulge;
+        const yTop = pad.t + 18 + (1 - s1) * (ph - 18);
+        const yBot = pad.t + 18 + (1 - s0) * (ph - 18);
+        const isBaseYield = sm < 0.35;
+        ctx.fillStyle = isBaseYield ? "rgba(213, 94, 0, 0.42)" : "rgba(86, 180, 233, 0.30)";
+        ctx.strokeStyle = isBaseYield ? "#D55E00" : "#0072B2";
+        ctx.lineWidth = 1.3;
+        ctx.beginPath();
+        ctx.roundRect(cx - hw, yTop, 2 * hw, Math.max(2, yBot - yTop - 0.5), 3);
+        ctx.fill(); ctx.stroke();
+      }
+      ctx.fillStyle = "#D55E00"; ctx.font = "600 11px sans-serif"; ctx.textAlign = "center";
+      ctx.fillText("Basal overburden plastic barreling", pad.l + pw * 0.5, h - 8);
+    }
+
+    // Elevation axis ticks
+    ctx.strokeStyle = "#475569"; ctx.lineWidth = 1.1;
+    ctx.beginPath(); ctx.moveTo(pad.l, pad.t + 12); ctx.lineTo(pad.l, pad.t + ph); ctx.stroke();
+    ctx.fillStyle = "#334155"; ctx.font = "10px sans-serif"; ctx.textAlign = "right"; ctx.textBaseline = "middle";
+    const hDisp = Math.min(cur.hCr, 20.0);
+    [0, 0.5, 1.0].forEach(f => {
+      const y = pad.t + ph - f * (ph - 12);
+      ctx.fillText(`${(f * hDisp).toFixed(2)}m`, pad.l - 4, y);
+    });
+  }
+
+  render();
+})();
+</script>
+</body>
+</html>

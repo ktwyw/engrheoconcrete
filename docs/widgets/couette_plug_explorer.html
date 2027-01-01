@@ -1,0 +1,517 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Couette Partial-Plug &amp; Inverse Viscometry Explorer — engrheoconcrete</title>
+<style>
+  :root {
+    --bg: #f8fafc;
+    --card: #ffffff;
+    --border: #cbd5e1;
+    --text: #0f172a;
+    --muted: #475569;
+    --navy: #1B365D;
+    --blue: #0072B2;
+    --sky: #56B4E9;
+    --orange: #E69F00;
+    --vermilion: #D55E00;
+    --green: #009E73;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    padding: 10px;
+    font-size: 12.5px;
+    line-height: 1.35;
+  }
+  .shell {
+    display: grid;
+    grid-template-columns: 270px 1fr;
+    gap: 10px;
+    max-width: 1200px;
+    margin: 0 auto;
+  }
+  @media (max-width: 720px) {
+    .shell { grid-template-columns: 1fr; }
+  }
+  .panel {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 10px 12px;
+  }
+  .title {
+    font-weight: 700;
+    font-size: 13px;
+    color: var(--navy);
+    margin-bottom: 6px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .badge {
+    font-size: 11px;
+    font-weight: 600;
+    padding: 2px 7px;
+    border-radius: 999px;
+    background: #e0f2fe;
+    color: #0369a1;
+  }
+  .badge.warn { background: #ffedd5; color: #c2410c; }
+  .badge.stop { background: #fee2e2; color: #b91c1c; }
+  .presets {
+    display: flex;
+    gap: 4px;
+    flex-wrap: wrap;
+    margin-bottom: 8px;
+  }
+  .presets button {
+    flex: 1 1 auto;
+    font-size: 11px;
+    padding: 4px 6px;
+    border: 1px solid var(--border);
+    border-radius: 5px;
+    background: #f1f5f9;
+    color: var(--text);
+    cursor: pointer;
+    font-weight: 600;
+  }
+  .presets button.active {
+    background: var(--navy);
+    color: #ffffff;
+    border-color: var(--navy);
+  }
+  .ctrl { margin-bottom: 7px; }
+  .ctrl label {
+    display: flex;
+    justify-content: space-between;
+    color: var(--muted);
+    font-size: 11.5px;
+    margin-bottom: 2px;
+  }
+  .ctrl label span.val {
+    font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+    color: var(--text);
+    font-weight: 600;
+  }
+  input[type=range] {
+    width: 100%;
+    accent-color: var(--navy);
+    height: 16px;
+    cursor: pointer;
+  }
+  .kpis {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 5px;
+    margin-top: 8px;
+    padding-top: 8px;
+    border-top: 1px solid #e2e8f0;
+  }
+  .kpi {
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 6px;
+    padding: 5px 7px;
+  }
+  .kpi .k { font-size: 10.5px; color: var(--muted); }
+  .kpi .v {
+    font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--navy);
+  }
+  .plots {
+    display: grid;
+    grid-template-columns: 1fr 1.15fr;
+    gap: 10px;
+    align-items: stretch;
+  }
+  @media (max-width: 560px) {
+    .plots { grid-template-columns: 1fr; }
+  }
+  .canvas-box {
+    display: flex;
+    flex-direction: column;
+    min-height: 360px;
+  }
+  canvas {
+    width: 100%;
+    height: 340px;
+    display: block;
+  }
+</style>
+</head>
+<body>
+<div class="shell">
+  <div class="panel">
+    <div class="title">
+      <span>Part I · Couette Plug Explorer</span>
+      <span id="regimeBadge" class="badge">Partial Plug</span>
+    </div>
+    <div class="presets" id="geomBtns">
+      <button type="button" data-geom="visco5" class="active">ConTec Visco5</button>
+      <button type="button" data-geom="icar">ICAR Vane</button>
+      <button type="button" data-geom="cc27">Narrow CC27</button>
+    </div>
+    <div class="ctrl">
+      <label><span>Yield stress &tau;<sub>0</sub></span><span class="val" id="vTau0">95 Pa</span></label>
+      <input id="sTau0" type="range" min="10" max="260" step="5" value="95">
+    </div>
+    <div class="ctrl">
+      <label><span>Consistency K</span><span class="val" id="vK">28 Pa&middot;s<sup>n</sup></span></label>
+      <input id="sK" type="range" min="5" max="80" step="1" value="28">
+    </div>
+    <div class="ctrl">
+      <label><span>Flow index n</span><span class="val" id="vN">1.25</span></label>
+      <input id="sN" type="range" min="0.60" max="1.50" step="0.05" value="1.25">
+    </div>
+    <div class="ctrl">
+      <label><span>Shaft torque T</span><span class="val" id="vT">1.40 N&middot;m</span></label>
+      <input id="sT" type="range" min="0.05" max="8.00" step="0.05" value="1.40">
+    </div>
+    <div class="kpis">
+      <div class="kpi"><div class="k">Speed N (exact)</div><div class="v" id="kSpeed">0.000 rps</div></div>
+      <div class="kpi"><div class="k">Plug radius R<sub>p</sub></div><div class="v" id="kRp">118.0 mm</div></div>
+      <div class="kpi"><div class="k">Full-gap T<sub>plug</sub></div><div class="v" id="kTplug">1.57 N&middot;m</div></div>
+      <div class="kpi"><div class="k">Sheared gap %</div><div class="v" id="kGapPct">40.0%</div></div>
+    </div>
+  </div>
+
+  <div class="panel plots">
+    <div class="canvas-box">
+      <div class="title"><span>(a) Coaxial Gap &amp; Plug Ring [R<sub>1</sub>, R<sub>2</sub>]</span></div>
+      <canvas id="cvAnnulus"></canvas>
+    </div>
+    <div class="canvas-box">
+      <div class="title"><span>(b) Exact Krieger&ndash;Elrod vs Heirman T(N)</span></div>
+      <canvas id="cvCurve"></canvas>
+    </div>
+  </div>
+</div>
+
+<script>
+(() => {
+  const GEOMS = {
+    visco5: { name: "ConTec Visco5", r1: 0.100, r2: 0.145, h: 0.125, tMax: 8.0 },
+    icar:   { name: "ICAR Vane",     r1: 0.0635, r2: 0.143, h: 0.127, tMax: 6.0 },
+    cc27:   { name: "Anton Paar CC27", r1: 0.01333, r2: 0.01446, h: 0.040, tMax: 0.025 }
+  };
+  let curGeom = "visco5";
+
+  // 16-point Gauss-Legendre on [0, 1]
+  const GL_U = [0.00529953,0.02771249,0.0671844,0.1222978,0.19106188,0.27099161,0.35919822,0.45249375,0.54750625,0.64080178,0.72900839,0.80893812,0.8777022,0.9328156,0.97228751,0.99470047];
+  const GL_W = [0.01357623,0.03112676,0.04757926,0.06231449,0.07479799,0.08457826,0.09130171,0.0947253,0.0947253,0.09130171,0.08457826,0.07479799,0.06231449,0.04757926,0.03112676,0.01357623];
+
+  function couetteSpeedRps(tau0, K, n, geom, T) {
+    if (T <= 0) return 0;
+    const tau1 = T / (2 * Math.PI * geom.h * geom.r1 * geom.r1);
+    const tau2 = T / (2 * Math.PI * geom.h * geom.r2 * geom.r2);
+    if (tau1 <= tau0) return 0;
+    const tauLo = Math.max(tau2, tau0);
+    const dTau = tau1 - tauLo;
+    const mPow = Math.max(2, Math.ceil(3 / Math.max(n, 0.2)));
+    let sum = 0;
+    for (let i = 0; i < GL_U.length; i++) {
+      const u = GL_U[i];
+      const uM = Math.pow(u, mPow);
+      const tau = tauLo + dTau * uM;
+      const jac = dTau * mPow * Math.pow(u, mPow - 1);
+      const gdot = Math.pow(Math.max(tau - tau0, 0) / K, 1 / n);
+      sum += GL_W[i] * (gdot / tau) * jac;
+    }
+    return (0.5 * sum) / (2 * Math.PI);
+  }
+
+  function heirmanTorque(tau0, K, n, geom, N) {
+    const r1 = geom.r1, r2 = geom.r2, h = geom.h;
+    const lnR = Math.log(r2 / r1);
+    const gHB = (4 * Math.PI * h * lnR / (1 / (r1 * r1) - 1 / (r2 * r2))) * tau0;
+    const num = Math.pow(2 * Math.PI, n) * K * Math.pow(2 / n, n) * 2 * Math.PI * h;
+    const den = Math.pow(1 / Math.pow(r1, 2 / n) - 1 / Math.pow(r2, 2 / n), n);
+    const hHB = num / den;
+    return gHB + hHB * Math.pow(Math.max(N, 0), n);
+  }
+
+  function setupCanvas(cv) {
+    const dpr = window.devicePixelRatio || 1;
+    const rect = cv.getBoundingClientRect();
+    const w = Math.max(220, Math.round(rect.width));
+    const h = Math.max(240, Math.round(rect.height));
+    if (cv.width !== w * dpr || cv.height !== h * dpr) {
+      cv.width = w * dpr;
+      cv.height = h * dpr;
+    }
+    const ctx = cv.getContext("2d");
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, w, h);
+    return { ctx, w, h };
+  }
+
+  const sTau0 = document.getElementById("sTau0");
+  const sK = document.getElementById("sK");
+  const sN = document.getElementById("sN");
+  const sT = document.getElementById("sT");
+
+  document.getElementById("geomBtns").addEventListener("click", (e) => {
+    const btn = e.target.closest("button[data-geom]");
+    if (!btn) return;
+    curGeom = btn.dataset.geom;
+    document.querySelectorAll("#geomBtns button").forEach(b => b.classList.toggle("active", b === btn));
+    const g = GEOMS[curGeom];
+    sT.max = String(g.tMax);
+    sT.step = String(+(g.tMax / 160).toPrecision(2));
+    sT.value = String(+(0.32 * g.tMax).toPrecision(3));
+    render();
+  });
+
+  [sTau0, sK, sN, sT].forEach(el => el.addEventListener("input", render));
+  window.addEventListener("resize", render);
+
+  function render() {
+    const g = GEOMS[curGeom];
+    const tau0 = parseFloat(sTau0.value);
+    const K = parseFloat(sK.value);
+    const n = parseFloat(sN.value);
+    const T = parseFloat(sT.value);
+
+    document.getElementById("vTau0").textContent = `${tau0.toFixed(0)} Pa`;
+    document.getElementById("vK").innerHTML = `${K.toFixed(0)} Pa&middot;s<sup>n</sup>`;
+    document.getElementById("vN").textContent = n.toFixed(2);
+    document.getElementById("vT").innerHTML = `${T < 0.1 ? T.toFixed(4) : T.toFixed(2)} N&middot;m`;
+
+    const tMinYield = 2 * Math.PI * g.h * g.r1 * g.r1 * tau0;
+    const tFullGap = 2 * Math.PI * g.h * g.r2 * g.r2 * tau0;
+    const rPlugRaw = Math.sqrt(T / Math.max(2 * Math.PI * g.h * tau0, 1e-12));
+    const rPlug = Math.min(g.r2, Math.max(g.r1, rPlugRaw));
+    const speed = couetteSpeedRps(tau0, K, n, g, T);
+    const gapPct = ((rPlug - g.r1) / (g.r2 - g.r1)) * 100;
+
+    const badge = document.getElementById("regimeBadge");
+    if (T <= tMinYield) {
+      badge.textContent = "Unyielded (Locked)";
+      badge.className = "badge stop";
+    } else if (T < tFullGap) {
+      badge.textContent = "Partial Plug";
+      badge.className = "badge warn";
+    } else {
+      badge.textContent = "Full-Gap Shear";
+      badge.className = "badge";
+    }
+
+    document.getElementById("kSpeed").textContent = `${speed.toFixed(3)} rps`;
+    document.getElementById("kRp").textContent = `${(rPlug * 1000).toFixed(1)} mm`;
+    document.getElementById("kTplug").innerHTML = `${tFullGap < 0.1 ? tFullGap.toFixed(4) : tFullGap.toFixed(2)} N&middot;m`;
+    document.getElementById("kGapPct").textContent = `${gapPct.toFixed(1)}%`;
+
+    drawAnnulus(g, tau0, K, n, T, rPlug, speed);
+    drawTorqueCurve(g, tau0, K, n, T, speed, tMinYield, tFullGap);
+  }
+
+  function drawAnnulus(g, tau0, K, n, T, rPlug, speed) {
+    const { ctx, w, h } = setupCanvas(document.getElementById("cvAnnulus"));
+    const cx = w * 0.5, cy = h * 0.44;
+    const rOutPx = Math.min(w * 0.41, h * 0.35);
+    const scale = rOutPx / g.r2;
+    const rInPx = Math.max(16, g.r1 * scale);
+    const rPlugPx = rInPx + ((rPlug - g.r1) / (g.r2 - g.r1)) * (rOutPx - rInPx);
+
+    // Unyielded outer plug ring [rPlug, r2]
+    ctx.beginPath();
+    ctx.arc(cx, cy, rOutPx, 0, 2 * Math.PI);
+    ctx.fillStyle = "rgba(86, 180, 233, 0.32)";
+    ctx.fill();
+    ctx.lineWidth = 2;
+    ctx.strokeStyle = "#1B365D";
+    ctx.stroke();
+
+    // Yielded shear zone [r1, rPlug]
+    if (rPlugPx > rInPx + 0.5) {
+      ctx.beginPath();
+      ctx.arc(cx, cy, rPlugPx, 0, 2 * Math.PI);
+      ctx.fillStyle = "rgba(213, 94, 0, 0.28)";
+      ctx.fill();
+      if (rPlug < g.r2 - 1e-6) {
+        ctx.save();
+        ctx.setLineDash([5, 4]);
+        ctx.strokeStyle = "#D55E00";
+        ctx.lineWidth = 1.8;
+        ctx.stroke();
+        ctx.restore();
+      }
+    }
+
+    // Inner stationary bob
+    ctx.beginPath();
+    ctx.arc(cx, cy, rInPx, 0, 2 * Math.PI);
+    ctx.fillStyle = "#334155";
+    ctx.fill();
+    ctx.fillStyle = "#ffffff";
+    ctx.font = "600 10.5px sans-serif";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText("R1", cx, cy);
+
+    // Legend & radial stress profile bar at bottom
+    const ly = h - 54;
+    ctx.textAlign = "left";
+    ctx.font = "11px sans-serif";
+    ctx.fillStyle = "rgba(213, 94, 0, 0.7)";
+    ctx.fillRect(14, ly, 12, 10);
+    ctx.fillStyle = "#0f172a";
+    ctx.fillText(`Sheared zone [R1=${(g.r1*1000).toFixed(1)}, Rp=${(rPlug*1000).toFixed(1)} mm]`, 32, ly + 6);
+
+    ctx.fillStyle = "rgba(86, 180, 233, 0.7)";
+    ctx.fillRect(14, ly + 18, 12, 10);
+    ctx.fillStyle = "#0f172a";
+    ctx.fillText(`Rigid plug ring [Rp, R2=${(g.r2*1000).toFixed(1)} mm]`, 32, ly + 24);
+
+    const tau1 = T / (2 * Math.PI * g.h * g.r1 * g.r1);
+    const tau2 = T / (2 * Math.PI * g.h * g.r2 * g.r2);
+    ctx.fillStyle = "#475569";
+    ctx.font = "10.5px sans-serif";
+    ctx.fillText(`Bob stress: ${tau1.toFixed(0)} Pa | Cup stress: ${tau2.toFixed(0)} Pa (ratio ${(g.r1*g.r1/(g.r2*g.r2)).toFixed(2)})`, 14, ly + 42);
+  }
+
+  function drawTorqueCurve(g, tau0, K, n, Tcur, Ncur, tMin, tFull) {
+    const { ctx, w, h } = setupCanvas(document.getElementById("cvCurve"));
+    const pad = { l: 48, r: 14, t: 16, b: 36 };
+    const pw = w - pad.l - pad.r, ph = h - pad.t - pad.b;
+
+    const tTop = Math.max(g.tMax, tFull * 1.25);
+    const nPts = 55;
+    const exactPts = [];
+    let nMax = 0.2;
+    for (let i = 0; i <= nPts; i++) {
+      const tv = (tTop * i) / nPts;
+      const nv = couetteSpeedRps(tau0, K, n, g, tv);
+      exactPts.push({ n: nv, t: tv });
+      if (nv > nMax) nMax = nv;
+    }
+    nMax = Math.max(nMax * 1.06, 0.05);
+
+    const xOf = (nv) => pad.l + (nv / nMax) * pw;
+    const yOf = (tv) => pad.t + ph - (tv / tTop) * ph;
+
+    // Shaded partial-plug torque band [tMin, tFull]
+    if (tFull > tMin) {
+      const yTopPlug = yOf(Math.min(tFull, tTop));
+      const yBotPlug = yOf(Math.min(tMin, tTop));
+      ctx.fillStyle = "rgba(230, 159, 0, 0.13)";
+      ctx.fillRect(pad.l, yTopPlug, pw, Math.max(0, yBotPlug - yTopPlug));
+    }
+
+    // Grid
+    ctx.strokeStyle = "#e2e8f0";
+    ctx.lineWidth = 1;
+    for (let k = 0; k <= 4; k++) {
+      const gx = pad.l + (pw * k) / 4;
+      const gy = pad.t + (ph * k) / 4;
+      ctx.beginPath(); ctx.moveTo(gx, pad.t); ctx.lineTo(gx, pad.t + ph); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(pad.l, gy); ctx.lineTo(pad.l + pw, gy); ctx.stroke();
+    }
+
+    // Full-gap plug threshold line
+    if (tFull <= tTop) {
+      ctx.save();
+      ctx.setLineDash([4, 3]);
+      ctx.strokeStyle = "#D55E00";
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.moveTo(pad.l, yOf(tFull));
+      ctx.lineTo(pad.l + pw, yOf(tFull));
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // Heirman decoupled approximation curve
+    ctx.save();
+    ctx.setLineDash([6, 4]);
+    ctx.strokeStyle = "#E69F00";
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    for (let i = 0; i <= 50; i++) {
+      const nv = (nMax * i) / 50;
+      const th = heirmanTorque(tau0, K, n, g, nv);
+      const px = xOf(nv), py = yOf(Math.min(th, tTop * 1.05));
+      if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+    }
+    ctx.stroke();
+    ctx.restore();
+
+    // Exact Krieger-Elrod curve
+    ctx.strokeStyle = "#1B365D";
+    ctx.lineWidth = 2.3;
+    ctx.beginPath();
+    exactPts.forEach((pt, idx) => {
+      const px = xOf(pt.n), py = yOf(pt.t);
+      if (idx === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+    });
+    ctx.stroke();
+
+    // Operating point marker
+    const ox = xOf(Math.min(Ncur, nMax)), oy = yOf(Math.min(Tcur, tTop));
+    ctx.beginPath();
+    ctx.arc(ox, oy, 5.2, 0, 2 * Math.PI);
+    ctx.fillStyle = "#D55E00";
+    ctx.fill();
+    ctx.lineWidth = 1.8;
+    ctx.strokeStyle = "#ffffff";
+    ctx.stroke();
+
+    // Axes frame & ticks
+    ctx.strokeStyle = "#475569";
+    ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    ctx.moveTo(pad.l, pad.t);
+    ctx.lineTo(pad.l, pad.t + ph);
+    ctx.lineTo(pad.l + pw, pad.t + ph);
+    ctx.stroke();
+
+    ctx.fillStyle = "#334155";
+    ctx.font = "10.5px sans-serif";
+    ctx.textAlign = "center";
+    for (let k = 0; k <= 4; k++) {
+      const nv = (nMax * k) / 4;
+      ctx.fillText(nv.toFixed(2), pad.l + (pw * k) / 4, pad.t + ph + 14);
+    }
+    ctx.fillText("Rotational speed N [rps]", pad.l + pw * 0.5, h - 6);
+
+    ctx.textAlign = "right";
+    ctx.textBaseline = "middle";
+    for (let k = 0; k <= 4; k++) {
+      const tv = (tTop * (4 - k)) / 4;
+      ctx.fillText(tv < 0.1 ? tv.toFixed(3) : tv.toFixed(1), pad.l - 5, pad.t + (ph * k) / 4);
+    }
+
+    // Legend box
+    const lx = pad.l + 8, ly = pad.t + 8;
+    ctx.fillStyle = "rgba(255,255,255,0.92)";
+    ctx.strokeStyle = "#cbd5e1";
+    ctx.lineWidth = 1;
+    ctx.fillRect(lx, ly, 158, 50);
+    ctx.strokeRect(lx, ly, 158, 50);
+
+    ctx.textAlign = "left";
+    ctx.font = "10.5px sans-serif";
+    ctx.strokeStyle = "#1B365D"; ctx.lineWidth = 2.2;
+    ctx.beginPath(); ctx.moveTo(lx + 6, ly + 12); ctx.lineTo(lx + 24, ly + 12); ctx.stroke();
+    ctx.fillStyle = "#0f172a"; ctx.fillText("Exact Krieger-Elrod", lx + 30, ly + 12);
+
+    ctx.save(); ctx.setLineDash([5, 3]); ctx.strokeStyle = "#E69F00"; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(lx + 6, ly + 26); ctx.lineTo(lx + 24, ly + 26); ctx.stroke(); ctx.restore();
+    ctx.fillText("Heirman decoupled", lx + 30, ly + 26);
+
+    ctx.save(); ctx.setLineDash([4, 3]); ctx.strokeStyle = "#D55E00"; ctx.lineWidth = 1.4;
+    ctx.beginPath(); ctx.moveTo(lx + 6, ly + 40); ctx.lineTo(lx + 24, ly + 40); ctx.stroke(); ctx.restore();
+    ctx.fillText("Full-gap threshold T_plug", lx + 30, ly + 40);
+  }
+
+  render();
+})();
+</script>
+</body>
+</html>

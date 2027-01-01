@@ -1115,6 +1115,15 @@ plt.show()
 
 ## 5. Conceptual Exploration & Self-Check Questions
 
+### Interactive Browser Explorer — Coaxial Partial-Plug & Inverse Viscometry
+
+:::{iframe} https://ktwyw.github.io/engrheoconcrete/widgets/couette_plug_explorer.html
+:width: 100%
+:title: Interactive Couette Partial-Plug and Inverse Viscometry Explorer
+
+Drag yield stress, consistency, flow index, and torque across `ConTec Visco5`, `ICAR Vane`, and `CC27` geometries ([open full-screen lab](https://ktwyw.github.io/engrheoconcrete/widgets/couette_plug_explorer.html)).
+:::
+
 > **Self-Check Question 1:** Why does $G_\infty(n, \kappa) / G_{\text{HB}} \to 1$ as $\kappa = R_1/R_2 \to 1$ for every $n > 0$?
 >
 > *Answer:* In the narrow-gap planar-Couette limit $\kappa \to 1$, shear stress $\tau(r)$ becomes spatially uniform across the gap ($\tau_1 / \tau_2 = \kappa^{-2} \to 1$), so $\tau = \tau_0 + K\dot{\gamma}^n$ maps linearly into $T = 2\pi h R_1^2\tau_0 + 2\pi h R_1^2 K (2\pi R_1 / \Delta R)^n N^n$ without radial stress-gradient coupling.

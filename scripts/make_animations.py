@@ -1,12 +1,6 @@
-"""Generate the README 'Physics in Motion' hero animation (docs/images/slump_and_pumping.gif).
-
-Left panel  (Part II, Ch. 07): Axisymmetric viscoplastic slump-flow spreading h(r, t) from the
-    conservative 1D lubrication PDE (simulate_axisymmetric_slump_flow_pde), converging onto the
-    exact Roussel-Coussot yield-arrest dome h_inf(r) while contrasting viscous gravity spreading.
-Right panel (Part III, Ch. 12): Exact Zhaidarbek & Wang (2023) two-fluid coaxial pipeline pumping
-    velocity profile u(r; G) in a DN125 steel line as modified pressure gradient G ramps up,
-    showing the translating unyielded concrete plug core riding on the high-shear mortar
-    lubrication layer near r = R.
+"""Generate the README and MyST Book 'Physics in Motion' hero animations:
+1. docs/images/slump_and_pumping.gif (Parts II & III: Ch. 07 slump-flow & Ch. 12 two-fluid pumping)
+2. docs/images/printing_and_buckling.gif (Part IV: Ch. 17 B-bar EVP 3DCP & Ch. 18 Earth/Moon wall buckling)
 """
 
 from __future__ import annotations
@@ -155,5 +149,131 @@ def build_slump_and_pumping_gif(out_path: Path | None = None) -> Path:
     return target
 
 
+def build_printing_and_buckling_gif(out_path: Path | None = None) -> Path:
+    """Render the Part IV two-panel multi-layer B-bar EVP 3DCP & Earth/Moon wall stability GIF."""
+    erc.set_plot_style()
+    target = out_path or (REPO_ROOT / "docs" / "images" / "printing_and_buckling.gif")
+    target.parent.mkdir(parents=True, exist_ok=True)
+
+    # --- Left panel physics (Ch. 17): 3-layer Updated-Lagrangian B-bar Q1 Perzyna EVP deposition ---
+    snaps = erc.simulate_multilayer_3dcp(n_layers_max=3, nx_l=16, nz_l=5, n_weld=11)
+
+    # Build 24 animation keyframes across Layers 1 -> 2 -> 3 (squeeze phase + relaxation phase per layer)
+    evp_frames_data: list[tuple[int, str, np.ndarray, np.ndarray, np.ndarray, float]] = []
+    for k_idx, sn in enumerate(snaps):
+        layer_num = k_idx + 1
+        c_sq = sn.coords_squeeze * 1e3
+        c_rel = sn.coords_relaxed * 1e3
+        # 5 frames approaching peak nozzle squeeze, 3 frames relaxing after nozzle passes
+        for alpha in (0.35, 0.55, 0.75, 0.90, 1.00):
+            # Mild vertical/lateral interpolation toward full squeeze state on top layer
+            c_blend = (1.0 - 0.22 * (1.0 - alpha)) * c_sq
+            evp_frames_data.append(
+                (layer_num, "Active nozzle squeeze", c_blend, sn.elems, sn.yielded_squeeze, sn.nozzle_total_load_pa)
+            )
+        for beta in (0.35, 0.70, 1.00):
+            c_blend = (1.0 - beta) * c_sq + beta * c_rel
+            y_flag = sn.yielded_squeeze if beta < 0.85 else np.zeros_like(sn.yielded_squeeze, dtype=bool)
+            load_now = (1.0 - beta) * sn.nozzle_total_load_pa
+            evp_frames_data.append(
+                (layer_num, "Post-pass stress relaxation", c_blend, sn.elems, y_flag, load_now)
+            )
+
+    # --- Right panel physics (Ch. 18): Suiker C^1 Hermite buckling vs plastic collapse (Earth vs Moon) ---
+    w_grid_mm = np.linspace(20.0, 100.0, 25)
+    e0_c, edot_c, t0_c, ath_c, v_up = 6.5e4, 60.0, 2600.0, 1.8, 0.0025
+    hb_earth, hp_earth, hb_moon = [], [], []
+    for wm in w_grid_mm:
+        se = erc.solve_suiker_wall_stability(float(wm) * 1e-3, 2150.0, e0_c, t0_c, v_up, edot_c, ath_c, g_m_s2=9.81, n_elem=18)
+        sm = erc.solve_suiker_wall_stability(float(wm) * 1e-3, 2150.0, e0_c, t0_c, v_up, edot_c, ath_c, g_m_s2=1.62, n_elem=18)
+        hb_earth.append(float(se["h_buckling_m"]))
+        hp_earth.append(float(se["h_plastic_m"]))
+        hb_moon.append(float(sm["h_buckling_m"]))
+
+    w_ref_mm = 45.0
+    se_ref = erc.solve_suiker_wall_stability(w_ref_mm * 1e-3, 2150.0, e0_c, t0_c, v_up, edot_c, ath_c, g_m_s2=9.81, n_elem=18)
+    sm_ref = erc.solve_suiker_wall_stability(w_ref_mm * 1e-3, 2150.0, e0_c, t0_c, v_up, edot_c, ath_c, g_m_s2=1.62, n_elem=18)
+    h_cr_earth = min(float(se_ref["h_buckling_m"]), float(se_ref["h_plastic_m"]))
+    h_cr_moon = min(float(sm_ref["h_buckling_m"]), float(sm_ref["h_plastic_m"]))
+    h_build_targets = np.linspace(0.03, 0.42, len(evp_frames_data))
+
+    frames: list[Image.Image] = []
+    for idx, ((l_num, phase_lbl, coords_mm, elems, y_mask, p_noz), h_cmd) in enumerate(
+        zip(evp_frames_data, h_build_targets)
+    ):
+        fig, (ax_l, ax_r) = plt.subplots(1, 2, figsize=(9.4, 3.85), dpi=110)
+        fig.subplots_adjust(left=0.075, right=0.98, bottom=0.16, top=0.86, wspace=0.25)
+
+        # Panel (a): B-bar EVP cross-section & von Mises plastification map
+        for eid, el in enumerate(elems):
+            poly_r = coords_mm[el]
+            poly_l = poly_r.copy()
+            poly_l[:, 0] *= -1.0
+            is_y = bool(y_mask[eid])
+            col = erc.PALETTE["vermilion"] if is_y else erc.PALETTE["sky"]
+            alp = 0.80 if is_y else 0.45
+            ax_l.fill(poly_r[:, 0], poly_r[:, 1], color=col, alpha=alp, edgecolor="white", lw=0.22)
+            ax_l.fill(poly_l[:, 0], poly_l[:, 1], color=col, alpha=alp, edgecolor="white", lw=0.22)
+
+        z_top = float(np.max(coords_mm[:, 1]))
+        if p_noz > 50.0:
+            ax_l.plot([-13.5, 13.5], [z_top + 0.6, z_top + 0.6], color=erc.PALETTE["navy"], lw=3.2)
+
+        ax_l.fill([], [], color=erc.PALETTE["vermilion"], alpha=0.80, label="Yielded ($\\tau_{II} > \\tau_0$)")
+        ax_l.fill([], [], color=erc.PALETTE["sky"], alpha=0.45, label="Elastic core ($\\tau_{II} \\leq \\tau_0$)")
+        ax_l.set_aspect("equal")
+        ax_l.set_xlim(-27.0, 27.0)
+        ax_l.set_ylim(0.0, 52.0)
+        ax_l.set_xlabel("Transverse coordinate $Y$ [mm]")
+        ax_l.set_ylabel("Wall elevation $Z$ [mm]")
+        ax_l.set_title(f"(a) Layer {l_num}/3 B-bar EVP ({phase_lbl})", fontsize=9.9)
+        ax_l.legend(loc="upper right", fontsize=7.4)
+
+        # Panel (b): Suiker Earth vs Moon critical height map & live vertical build trajectory at w = 45 mm
+        ax_r.plot(w_grid_mm, hb_moon, "-", color=erc.PALETTE["orange"], lw=2.1, label="Moon $H_{\\mathrm{buckle}}$ ($1.62$ m/s$^2$)")
+        ax_r.plot(w_grid_mm, hp_earth, "--", color=erc.PALETTE["slate"], lw=1.5, label="Earth $H_{\\mathrm{plastic}}$ ($9.81$ m/s$^2$)")
+        ax_r.plot(w_grid_mm, hb_earth, "-", color=erc.PALETTE["navy"], lw=2.1, label="Earth $H_{\\mathrm{buckle}}$ ($9.81$ m/s$^2$)")
+
+        h_earth_now = min(float(h_cmd), h_cr_earth)
+        h_moon_now = min(float(h_cmd), h_cr_moon)
+        ax_r.vlines(w_ref_mm - 1.4, 0.0, h_earth_now, colors=erc.PALETTE["navy"], lw=4.0, alpha=0.85)
+        ax_r.vlines(w_ref_mm + 1.4, 0.0, h_moon_now, colors=erc.PALETTE["orange"], lw=4.0, alpha=0.85)
+        if h_cmd >= h_cr_earth:
+            ax_r.plot([w_ref_mm - 1.4], [h_cr_earth], "x", color=erc.PALETTE["vermilion"], ms=8, mew=2.2)
+        if h_cmd >= h_cr_moon:
+            ax_r.plot([w_ref_mm + 1.4], [h_cr_moon], "x", color=erc.PALETTE["vermilion"], ms=8, mew=2.2)
+
+        ax_r.set_xlim(20.0, 100.0)
+        ax_r.set_ylim(0.0, 0.72)
+        ax_r.set_xlabel("Printed wall width $w$ [mm]")
+        ax_r.set_ylabel("Critical / built wall height $H$ [m]")
+        status_txt = "Moon stable" if h_cmd < h_cr_moon else "Moon buckles"
+        ax_r.set_title(f"(b) Wall Stability ($w=45$ mm: $H={h_moon_now:.2f}$ m, {status_txt})", fontsize=9.8)
+        ax_r.legend(loc="upper left", fontsize=7.3)
+
+        buf = io.BytesIO()
+        fig.savefig(buf, format="png", dpi=110)
+        plt.close(fig)
+        buf.seek(0)
+        im = Image.open(buf).convert("P", palette=Image.ADAPTIVE, colors=128)
+        frames.append(im)
+        if idx == len(evp_frames_data) - 1:
+            for _ in range(7):
+                frames.append(im.copy())
+
+    durations = [125] * len(frames)
+    frames[0].save(
+        target,
+        save_all=True,
+        append_images=frames[1:],
+        duration=durations,
+        loop=0,
+        optimize=True,
+    )
+    print(f"Wrote {target} ({target.stat().st_size / 1024:.1f} KB, {len(frames)} frames)")
+    return target
+
+
 if __name__ == "__main__":
     build_slump_and_pumping_gif()
+    build_printing_and_buckling_gif()

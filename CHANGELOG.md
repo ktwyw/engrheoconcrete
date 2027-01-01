@@ -2,6 +2,17 @@
 
 All notable changes to `engrheoconcrete` are documented in this file.
 
+## [1.2.0] - 2027-01-01
+
+### Added
+- **Zero-Server Interactive Browser Virtual Labs (`docs/widgets/*.html`, `docs/interactive_labs.md`, `Ch 03, 07, 12, 18`):** Added four self-contained client-side HTML5 Canvas + ES6 JavaScript physics explorers embedded both in a dedicated **Interactive Virtual Labs** page on the MyST website and inline inside Chapters `03`, `07`, `12`, and `18`:
+  1. **Coaxial Couette Partial-Plug & Inverse Viscometry Explorer (`Part I`)** — desingularized Gauss–Legendre Krieger–Elrod quadrature, partial-plug ring visualization, and Heirman decoupling comparison across `ConTec Visco5`, `ICAR Vane`, and `Anton Paar CC27`.
+  2. **Axisymmetric Slump-Flow $T_{500}$ & Roussel–Coussot Yield-Arrest Explorer (`Part II`)** — real-time conservative 1D upwind viscoplastic lubrication finite-volume PDE with live $T_{500}$ detection and analytical arrest-dome overlay.
+  3. **Two-Fluid Coaxial Pipeline Concrete Pumping Explorer (`Part III`)** — exact Zhaidarbek & Wang (2023) `DN125` velocity profiles and $Q(G)$ characteristics across `Case I` (`CVC` rigid plug) and `Case II` (`SCC` sheared bulk) vs Extended Kaplan and single-fluid no-LL limits.
+  4. **Suiker 3DCP Wall Buckling vs Plastic Collapse Explorer (`Part IV`)** — client-side 1D $C^1$ cubic Hermite self-weight buckling eigensolver and thixotropic plastic collapse phase map across Earth ($9.81\,\text{m/s}^2$), Mars ($3.71\,\text{m/s}^2$), and Moon ($1.62\,\text{m/s}^2$) gravities.
+- **Part IV 3DCP Hero Animation (`docs/images/printing_and_buckling.gif`, `scripts/make_animations.py`):** Added a reproducible 31-frame dual-panel companion animation pairing 3-layer Updated-Lagrangian `B-bar Q1` Perzyna EVP squeeze plastification (`Ch 17`) with terrestrial vs lunar self-weight wall stability (`Ch 18`).
+- **Cross-Language JavaScript-vs-Python Physics Parity Suite (`tests/test_widgets_and_animations.py`):** Added automated Node.js verification asserting quantitative parity between all four client-side JavaScript physics engines and `engrheoconcrete`'s Python solvers alongside animated GIF integrity checks.
+
 ## [1.1.1] - 2027-01-01
 
 ### Added
