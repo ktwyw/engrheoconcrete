@@ -62,6 +62,7 @@ def test_ch16_giesekus_planar_extensional_parity_and_asymptotic_plateau() -> Non
 
 def test_ch16_carreau_swell_comminal_table3_and_mass_conservation() -> None:
     grid_sw = erc.build_swell_grid(nx_die=12, nx_ext=20, ny=8)
+    assert isinstance(grid_sw, erc.StructuredQ2Q1Grid)
     srs = []
     for n_idx in (1.0, 0.7, 0.4, 0.2):
         res = erc.solve_carreau_swell(n_idx, grid=grid_sw)
@@ -114,6 +115,19 @@ def test_ch16_viscoelastic_zero_wi_continuous_newtonian_limit() -> None:
     assert abs(r_eps.mass_flux_out - 1.0) < 0.015
 
 
+def test_ch16_tanner_planar_swell_and_fully_developed_inlet() -> None:
+    s0 = float(erc.tanner_planar_swell(0.0, s0=0.19))
+    s2 = float(erc.tanner_planar_swell(2.0, s0=0.19))
+    assert np.isclose(s0, 1.19, rtol=1e-14)
+    assert s2 > s0
+
+    y_nodes = np.linspace(0.0, 1.0, 17)
+    u_in, gd_in = erc.solve_fully_developed_inlet(y_nodes, lambda gd: np.ones_like(gd, dtype=float))
+    # Normalized planar Poiseuille u(y) = 1.5 * (1 - y^2) has unit half-channel flux int_0^1 u dy = 1
+    assert np.allclose(u_in, 1.5 * (1.0 - y_nodes**2), rtol=2e-3, atol=2e-3)
+    assert np.isclose(float(gd_in[0]), 0.0, atol=1e-12)
+
+
 # ============================================================================
 # Chapter 17: Multi-Layer EVP Deposition & Core-Shell Memory (evp_deposition.py)
 # ============================================================================
@@ -137,11 +151,13 @@ def test_ch17_coreshell_pumping_memory_and_healing_erasure() -> None:
     h_slow = erc.coreshell_pumping_memory_yield_stress(1200.0, 350.0, 12.0, 20.0, 2.0, 0.015, 0.001, 5e-6, 5.0, t_heal)
     h_fast = erc.coreshell_pumping_memory_yield_stress(1200.0, 350.0, 12.0, 20.0, 2.0, 0.015, 0.001, 1.5e-4, 5.0, t_heal)
     assert np.isclose(float(h_slow["tau_composite_pa"]), float(h_fast["tau_composite_pa"]), rtol=1e-14)
+    assert len(erc.SYNTHETIC_CORESHELL_MORTARS) >= 4
+    assert len(erc.HAGHIGHAT_2027_PRINTABLE_PASTES) >= 6
 
 
 def test_ch17_multilayer_evp_progressive_widening_and_depth_yield_attenuation() -> None:
     snaps = erc.simulate_multilayer_3dcp(n_layers_max=3, nx_l=14, nz_l=4, n_weld=10)
-    assert len(snaps) == 3
+    assert len(snaps) == 3 and isinstance(snaps[0], erc.LayerDepositionSnapshot)
     assert snaps[2].layer_widths_mm[0] > snaps[0].layer_widths_mm[0]
 
     s3 = snaps[2]
@@ -193,6 +209,8 @@ def test_ch17_multilayer_evp_stress_scale_invariance(scale: float) -> None:
 
 
 def test_ch18_hermite_greenhill_fourth_order_convergence() -> None:
+    assert np.isclose(erc.GREENHILL_SELF_WEIGHT_FACTOR, 7.837347439, rtol=1e-7)
+    assert {"Moon", "Mars", "Earth"}.issubset(dict(erc.CELESTIAL_BODIES).keys())
     e_mod, w_wall, rho, g_val = 2.5e5, 0.040, 2150.0, 9.81
     h_exact = erc.greenhill_uniform_wall_critical_height(e_mod, w_wall, rho, g_val)
     errs = []
@@ -230,6 +248,7 @@ def test_ch18_suiker_wall_stability_stress_scale_invariance(scale: float) -> Non
 def test_ch18_regolith_planetary_gravity_monotonicity_and_layer1_gravity() -> None:
     case4 = erc.JSC1A_CASES[3]
     r_moon = erc.simulate_regolith_printing(case4, nozzle_d_mm=15.0, layer_h_mm=7.5, n_layers=3, gravity=1.62, nx_l=12, nz_l=4, n_weld=9)
+    assert isinstance(r_moon, erc.RegolithPrintResult)
     r_earth = erc.simulate_regolith_printing(case4, nozzle_d_mm=15.0, layer_h_mm=7.5, n_layers=3, gravity=9.81, nx_l=12, nz_l=4, n_weld=9)
     assert r_earth.deformation_db_pct[-1] > r_moon.deformation_db_pct[-1]
     # Gravity active on Layer 1 as well: Layer 1 bottom width on Earth exceeds Layer 1 bottom width on Moon
@@ -302,6 +321,8 @@ def test_ch19_rankine_hill_unilateral_compression_closure_and_axis_swap() -> Non
 
 
 def test_ch19_beam_c1_notched_unreinforced_ifm_vs_cm_and_experiment() -> None:
+    assert isinstance(erc.BEAM_CONFIGS["C1"], erc.BeamConfigSpec)
+    assert erc.RebarParams().e_mpa > 0.0
     res_cm = _cached_beam_solve("C1", "CM-2D")
     res_ifm = _cached_beam_solve("C1", "IFM-2D")
     exp_p = erc.BEAM_CONFIGS["C1"].exp_peak_kn
@@ -361,6 +382,7 @@ def test_ch20_cft_graphic_statics_nodal_equilibrium_and_closure() -> None:
     x_u = np.array([1.1, 2.3, 3.6, 4.9])
     f_u = np.array([18.0, 32.0, 26.0, 14.0])
     cft = erc.solve_cft_graphic_statics(span=6.0, x_loads=x_u, loads=f_u, target_depth=0.80)
+    assert isinstance(cft, erc.CFTFormForceResult)
     assert cft.closure_error < 1e-13
     for i in range(len(x_u)):
         phi_i = 0.5 * (cft.cable_angles[i] + cft.cable_angles[i + 1])
@@ -374,6 +396,7 @@ def test_ch20_minimass_strand_area_and_short_span_end_block_clamping() -> None:
     b1, b2, b3 = erc.MINIMASS_BEAMS
     assert b1.strand_area_mm2 == 140.0
     a1 = erc.analyze_minimass_beam(b1)
+    assert isinstance(a1, erc.MinimassAnalysisResult)
     a2 = erc.analyze_minimass_beam(b2)
     a3 = erc.analyze_minimass_beam(b3)
     assert a1.pred_failure_el300_kn < a1.spec.exp_max_load_kn < a1.pred_failure_e0_kn + 5.0
@@ -389,6 +412,13 @@ def test_ch20_minimass_strand_area_and_short_span_end_block_clamping() -> None:
     b_short = erc.MinimassBeamSpec(**{**b1.__dict__, "span_m": 0.80, "load_half_spacing_m": 0.15})
     a_short = erc.analyze_minimass_beam(b_short)
     assert a_short.stiffness_kn_per_mm > 0.0
+
+    f_cm, e_cm = erc.concrete_properties_from_cube(46.7)
+    assert np.isclose(f_cm, 0.80 * 46.7, rtol=1e-15) and e_cm > 30_000.0
+    with pytest.raises(ValueError):
+        erc.concrete_properties_from_cube(0.0)
+    c_dem, defl, cap_e0 = erc.compute_stepped_chord_capacity_curve(b1, np.array([0.0, 30.0, 60.0]), e_in_mm=0.0)
+    assert c_dem[0] == 0.0 and defl[2] > defl[1] > 0.0 and cap_e0[0] >= cap_e0[2] > 0.0
 
 
 def test_ch20_fela_lower_bound_prandtl_bracket_and_mesh_monotonicity() -> None:

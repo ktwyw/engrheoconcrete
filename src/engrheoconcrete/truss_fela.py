@@ -211,6 +211,8 @@ class MinimassAnalysisResult:
 
 def concrete_properties_from_cube(f_cube_mpa: float) -> tuple[float, float]:
     """Return unfactored mean cylinder compressive strength f_cm and modulus E_cm [MPa]."""
+    if f_cube_mpa <= 0.0:
+        raise ValueError("f_cube_mpa must be strictly positive.")
     f_cm = 0.80 * f_cube_mpa
     e_cm = 22_000.0 * (f_cm / 10.0) ** 0.30
     return f_cm, e_cm

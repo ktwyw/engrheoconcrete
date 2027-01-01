@@ -151,6 +151,8 @@ def stefan_newtonian_squeeze_force(
     approach_speed_m_s: float,
 ) -> float:
     """Exact Stefan (1874) no-slip Newtonian lubrication squeeze force F = 3*pi*mu*R^4*V / (2*h^3)."""
+    if mu_pa_s < 0.0 or radius_m <= 0.0 or gap_h_m <= 0.0 or approach_speed_m_s < 0.0:
+        raise ValueError("Require mu_pa_s >= 0, positive radius_m and gap_h_m, and approach_speed_m_s >= 0.")
     return float(1.5 * np.pi * mu_pa_s * (radius_m**4) * approach_speed_m_s / (gap_h_m**3))
 
 
@@ -162,6 +164,8 @@ def scott_powerlaw_squeeze_force(
     approach_speed_m_s: float,
 ) -> float:
     """Exact Scott (1931) no-slip power-law lubrication squeeze force (tau_0 = 0)."""
+    if k_cons < 0.0 or n_idx <= 0.0 or radius_m <= 0.0 or gap_h_m <= 0.0 or approach_speed_m_s < 0.0:
+        raise ValueError("Require k_cons >= 0, n_idx > 0, positive radius_m and gap_h_m, and approach_speed_m_s >= 0.")
     pref = (2.0 * np.pi * k_cons / (n_idx + 3.0)) * (((2.0 * n_idx + 1.0) / n_idx) ** n_idx)
     return float(pref * (approach_speed_m_s**n_idx) * (radius_m ** (n_idx + 3.0)) / (gap_h_m ** (2.0 * n_idx + 1.0)))
 

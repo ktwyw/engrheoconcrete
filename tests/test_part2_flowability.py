@@ -434,6 +434,11 @@ def test_ch10_squeeze_force_noslip_stefan_scott_fractional_n_gt_1_and_covey_stan
     f_creeping = erc.squeeze_force_noslip_lubrication(fl_vp, r_disk, h_gap, 1e-8)
     assert np.isclose(f_creeping, f_static, rtol=2e-3)
 
+    with pytest.raises(ValueError):
+        erc.stefan_newtonian_squeeze_force(-1.0, r_disk, h_gap, v_app)
+    with pytest.raises(ValueError):
+        erc.scott_powerlaw_squeeze_force(22.0, 0.0, r_disk, h_gap, v_app)
+
 
 def test_ch10_squeeze_force_noslip_ceiling_safety_and_scale_invariance() -> None:
     r_disk, h_gap = 0.045, 0.010

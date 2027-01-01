@@ -729,3 +729,20 @@ def test_ch05_twofluid_zero_thickness_limit_and_config_validation() -> None:
     )
     with pytest.raises(ValueError):
         erc.TwoFluidCouetteConfig(bulk=bulk, ll=ll, geom=geom, ll_thickness_m=geom.gap_m)
+
+
+def test_lazy_plotting_helpers_and_palette() -> None:
+    import matplotlib
+
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+
+    assert isinstance(erc.PALETTE, dict)
+    assert {"navy", "green", "orange", "slate"}.issubset(erc.PALETTE.keys())
+    erc.set_plot_style()
+    fig, ax = plt.subplots(figsize=(3.2, 2.4))
+    ax.loglog([1.0, 10.0], [1.0, 100.0], color=erc.PALETTE["navy"])
+    erc.panel_label(ax, "(a)")
+    erc.slope_triangle(ax, x0=2.0, y0=4.0, order=2.0, decade_span=0.3)
+    assert len(ax.texts) >= 2
+    plt.close(fig)

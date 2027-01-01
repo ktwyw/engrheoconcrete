@@ -1,6 +1,6 @@
 # Primary Bibliography
 
-All primary articles, monographs, and benchmark datasets cited across Chapters 01–20 are listed below in alphabetical order.
+All primary articles, monographs, and benchmark datasets cited across Chapters 00–20 are listed below in alphabetical order.
 
 1. Ancey, C. (2005). Solving the Couette inverse problem using a wavelet-vaguelette decomposition. *Journal of Rheology*, 49(2), 441–460.
 2. Andersen, M. E. M. (2022). *Design of Reinforced Concrete Structures Using Convex Optimization* (Ph.D. dissertation). Technical University of Denmark, Kgs. Lyngby.

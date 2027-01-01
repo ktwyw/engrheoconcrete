@@ -4,6 +4,19 @@ Consistent SI base units ($\text{Pa}$, $\text{Pa}\cdot\text{s}$, $\text{m}$, $\t
 
 ---
 
+## 0. Foundations Primer & Core Dimensionless Groups (Chapter 00)
+
+| Symbol | Units | Meaning | Chapters |
+|---|---|---|---|
+| $\eta_{\text{app}}(\dot{\gamma}) = \lvert\tau(\dot{\gamma})\rvert / \lvert\dot{\gamma}\rvert$ | $\text{Pa}\cdot\text{s}$ | Apparent viscosity of a yield-stress fluid (diverging as $\tau_0 / \lvert\dot{\gamma}\rvert$ when $\dot{\gamma} \to 0$) | 00, 01, 05, 15 |
+| $Bn = \tau_0 H / (\mu_p U)$ | $-$ | Bingham number comparing plastic yield stress to characteristic viscous shear stress | 00, 01, 11, 12 |
+| $\tau_0^* = \tau_0 / (\rho g H)$ | $-$ | Dimensionless gravity yield number governing slump subsidence, arrest, and 3DCP buildability | 00, 06–08, 16–18 |
+| $Re = \rho U H / \eta_{\text{app}}$ | $-$ | Generalized Reynolds number comparing fluid inertia to apparent viscous resistance | 00, 11, 15 |
+| $\Lambda_{\text{thix}} = A_{\text{thix}} t_{\text{rest}} / \tau_0$ | $-$ | Dimensionless thixotropic structuration number accumulated over rest time $t_{\text{rest}}$ | 00, 02, 08, 17, 18 |
+| $\xi_p = y_p / H = \tau_0 / \tau_w$ | $-$ | Dimensionless unyielded plug half-width in pressure-driven planar slit or pipe flow | 00, 10–12 |
+
+---
+
 ## 1. Constitutive Rheology, Thixotropy & Inverse Viscometry (Part I · Chapters 01–05)
 
 | Symbol | Units | Meaning | Chapters |

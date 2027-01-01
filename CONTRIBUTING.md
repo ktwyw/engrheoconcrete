@@ -18,7 +18,7 @@ Every pull request must satisfy the four *Learning by Computing* verification ga
    - Every forward and inverse solver is tested for signed parity ($\pm\dot{\gamma}, \pm\Omega$), smooth zero-rate limits, $SO(2)$ frame rotation invariance (where tensorial), and $10^{\pm 6}$ stress/pressure unit-scale invariance (`Pa` $\leftrightarrow$ `MPa`).
 4. **Notebook & Bibliography Hygiene:**
    - Zero prose or comment exclamation marks (`!`) and zero promotional adjectives.
-   - 1-to-1 cell-source correspondence between `scripts/build_part1..4_notebooks.py` and the 40 executed `.ipynb` files in `notebooks/` and `solutions/`.
+   - 1-to-1 cell-source correspondence between `scripts/build_part1..4_notebooks.py` and the `Ch 01–20` executed notebooks, plus stored-output verification across all 42 executed `.ipynb` files (`Ch 00–20` in `notebooks/` and `Sol 00–20` in `solutions/`).
    - Every `(Author, Year)` citation in prose or docstrings must appear in `docs/references.md`.
 
 ## Local Verification Commands

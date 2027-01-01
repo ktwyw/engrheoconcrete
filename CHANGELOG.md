@@ -2,6 +2,16 @@
 
 All notable changes to `engrheoconcrete` are documented in this file.
 
+## [1.1.1] - 2027-01-01
+
+### Added
+- **Foundations Primer Notation & Stratified Validation Coverage (`docs/notation.md`, `scripts/validate.py`, `docs/validation.md`):** Added Section `0. Foundations Primer & Core Dimensionless Groups (Chapter 00)` ($Bn, \tau_0^*, Re, \Lambda_{\text{thix}}, \eta_{\text{app}}, \xi_p$) to `docs/notation.md` and added a Tier 1 planar Bingham slit quadrature verification row (`Ch 00`, `< 1e-14`) to `scripts/validate.py` (`34` reproducible stratified checks across `Chapters 00–20`).
+- **100% Public-API Direct Unit-Test Coverage (`tests/test_part1..4_*.py`):** Added direct atomic `pytest` checks for `kaplan_2005_piecewise_linear_pressure_gradient`, `KWON_2013_FIELD_TESTS` (all 23 full-scale field pumping tests), `ZHAIDARBEK_2023_TABLE1`, `tanner_planar_swell`, `solve_fully_developed_inlet`, `SYNTHETIC_CORESHELL_MORTARS`, `HAGHIGHAT_2027_PRINTABLE_PASTES`, `GREENHILL_SELF_WEIGHT_FACTOR`, `CELESTIAL_BODIES`, `concrete_properties_from_cube`, `compute_stepped_chord_capacity_curve`, and lazy-loaded `.plotting` helpers (`PALETTE`, `set_plot_style`, `panel_label`, `slope_triangle`).
+
+### Fixed
+- **Closed-Form Helper Input-Validation Symmetry (`squeeze_plastometry.py`, `pipe_twofluid.py`, `truss_fela.py`):** Added explicit `ValueError` domain guards for non-physical negative/zero parameters in `stefan_newtonian_squeeze_force`, `scott_powerlaw_squeeze_force`, `kaplan_2005_piecewise_linear_pressure_gradient`, and `concrete_properties_from_cube`.
+- **Documentation Chapter & Notebook Counts (`CONTRIBUTING.md`, `docs/references.md`):** Updated `CONTRIBUTING.md` (`42` executed `.ipynb` files) and `docs/references.md` (`Chapters 00–20`) to reflect the 21-chapter `v1.1` curriculum.
+
 ## [1.1.0] - 2027-01-01
 
 ### Added

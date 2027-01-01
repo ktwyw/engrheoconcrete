@@ -151,6 +151,45 @@ def test_ch12_kaplan_tangent_convexity_bound_and_second_order_case1() -> None:
     assert abs_diffs_case1[2] < 0.27 * abs_diffs_case1[1]
 
 
+def test_ch12_kaplan_2005_piecewise_linear_and_field_tables() -> None:
+    r_pipe, ell = 0.0625, 0.0020
+    tau_0_bulk, mu_p_bulk = 60.0, 28.0
+    tau_0i, eta_int = 15.0, 2.0 / ell  # 1000 Pa*s/m
+    assert erc.kaplan_2005_piecewise_linear_pressure_gradient(tau_0_bulk, mu_p_bulk, tau_0i, eta_int, r_pipe, 0.0) == 0.0
+
+    # Branch 1 (pure plug slip, low Q) vs Branch 2 (sheared bulk core, higher Q)
+    g_low = erc.kaplan_2005_piecewise_linear_pressure_gradient(tau_0_bulk, mu_p_bulk, tau_0i, eta_int, r_pipe, 1.5e-4)
+    g_hi = erc.kaplan_2005_piecewise_linear_pressure_gradient(tau_0_bulk, mu_p_bulk, tau_0i, eta_int, r_pipe, 0.015)
+    assert 0.0 < g_low < g_hi
+    for scale in (1e-6, 1e6):
+        g_sc = erc.kaplan_2005_piecewise_linear_pressure_gradient(
+            tau_0_bulk * scale, mu_p_bulk * scale, tau_0i * scale, eta_int * scale, r_pipe, 0.015
+        )
+        assert np.isclose(g_sc / scale, g_hi, rtol=1e-13)
+
+    with pytest.raises(ValueError):
+        erc.kaplan_2005_piecewise_linear_pressure_gradient(tau_0_bulk, 0.0, tau_0i, eta_int, r_pipe, 0.01)
+    with pytest.raises(ValueError):
+        erc.kaplan_2005_piecewise_linear_pressure_gradient(tau_0_bulk, mu_p_bulk, tau_0i, eta_int, -r_pipe, 0.01)
+
+    # Verify Kwon et al. (2013) 23 full-scale field pumping tests and Zhaidarbek & Wang (2023) Table 1
+    assert len(erc.KWON_2013_FIELD_TESTS) == 23
+    rel_errs = []
+    for row in erc.KWON_2013_FIELD_TESTS:
+        # Columns: (label, L_m, tau_p0i, mu_pi, tau_s0i, mu_si, tau_p0a, mu_pa, G_kPa_m, Q_meas, Q_c1, Q_c4)
+        cfg_f = erc.TwoFluidPipeConfig(
+            erc.UnifiedYieldStressFluid.bingham(float(row[6]), float(row[7])),
+            erc.UnifiedYieldStressFluid.bingham(float(row[4]), float(row[5])),
+            pipe_radius_m=0.0625,
+            ll_thickness_m=0.0020,
+        )
+        g_f = float(row[8]) * 1000.0
+        q_pred_m3_h = erc.two_fluid_flow_rate(cfg_f, g_f) * 3600.0
+        rel_errs.append(abs(q_pred_m3_h - float(row[9])) / float(row[9]))
+    assert float(np.mean(rel_errs)) < 0.08
+    assert len(erc.ZHAIDARBEK_2023_TABLE1) >= 2
+
+
 def test_ch12_burj_khalifa_vertical_pipeline_benchmark() -> None:
     bk = erc.BURJ_KHALIFA_VERTICAL_TEST
     cfg_bk = erc.TwoFluidPipeConfig(
@@ -176,6 +215,7 @@ def test_ch12_twofluid_zero_ll_thickness_reduces_to_single_fluid() -> None:
     assert np.isclose(g_2f, g_1f, rtol=1e-11)
 
     prof = erc.compute_twofluid_radial_profiles(cfg_zero, g_2f)
+    assert isinstance(prof, erc.PumpingRadialProfile)
     assert np.all(prof.r_norm <= 1.0)
     assert prof.r_plug_m <= r_pipe
     assert np.isclose(prof.flow_rate_m3_s, q_target, rtol=1e-11)

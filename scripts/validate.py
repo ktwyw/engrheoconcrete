@@ -34,7 +34,7 @@ def _quad_mesh_area(coords: np.ndarray, elems: np.ndarray) -> float:
 
 
 def run_stratified_checks() -> list[dict[str, str]]:
-    """Run stratified Tier 1, Tier 2, and Tier 3 checks across all 20 chapters."""
+    """Run stratified Tier 1, Tier 2, and Tier 3 checks across all 21 chapters (Chapters 00-20)."""
     rows: list[dict[str, str]] = []
 
     def add(ch: str, tier: str, observable: str, computed: float, reference: float, tol: float, unit: str = "-") -> None:
@@ -55,6 +55,25 @@ def run_stratified_checks() -> list[dict[str, str]]:
                 "unit": unit,
             }
         )
+
+    # Ch 00: Planar Bingham slit plug-core split Gauss-Legendre quadrature vs exact Buckingham slit law
+    xi_p = 0.40
+    x_gl, w_gl = np.polynomial.legendre.leggauss(8)
+    y_sh = 0.5 * (1.0 - xi_p) * x_gl + 0.5 * (1.0 + xi_p)
+    w_sh = 0.5 * (1.0 - xi_p) * w_gl
+    u_plug = 0.5 * ((1.0 - xi_p) ** 2)
+    u_sh = 0.5 * (1.0 - y_sh**2) - xi_p * (1.0 - y_sh)
+    q_hat_quad = 3.0 * (xi_p * u_plug + float(np.sum(w_sh * u_sh)))
+    q_hat_exact = 1.0 - 1.5 * xi_p + 0.5 * (xi_p**3)
+    add(
+        "Ch 00",
+        "Tier 1",
+        r"Planar Bingham slit normalized discharge $\hat{Q}(\xi_p = 0.40)$",
+        q_hat_quad,
+        q_hat_exact,
+        1e-14,
+        "$-$",
+    )
 
     # Ch 01: Constitutive parity & Krieger-Dougherty dilute Einstein slope
     fl_mb = erc.UnifiedYieldStressFluid.modified_bingham(100.0, 30.0, 0.30)
@@ -394,7 +413,7 @@ def main() -> int:
         if strip_nums(stored) != strip_nums(fresh):
             print("docs/validation.md structure is out of sync with scripts/validate.py", file=sys.stderr)
             return 1
-        print(f"Verified {len(rows)} stratified validation checks across Chapters 01-20.")
+        print(f"Verified {len(rows)} stratified validation checks across Chapters 00-20.")
         return 0
 
     DOC_PATH.write_text(fresh, encoding="utf-8")

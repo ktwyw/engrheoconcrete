@@ -210,6 +210,17 @@ def kaplan_2005_piecewise_linear_pressure_gradient(
     filling_coeff_kr: float = 1.0,
 ) -> float:
     """Kaplan, de Larrard & Sedran (2001 Eqs. 2-3; 2005 Eqs. 23-24) two-branch pressure gradient G [Pa/m]."""
+    if (
+        pipe_radius_m <= 0.0
+        or filling_coeff_kr <= 0.0
+        or mu_p_bulk_pa_s <= 0.0
+        or tau_0_bulk_pa < 0.0
+        or tau_0i_pa < 0.0
+        or eta_interface_pa_s_m < 0.0
+    ):
+        raise ValueError(
+            "Require positive pipe_radius_m, filling_coeff_kr, mu_p_bulk_pa_s and non-negative yield/interface terms."
+        )
     if flow_rate_m3_s <= 0.0:
         return 0.0
     r = pipe_radius_m

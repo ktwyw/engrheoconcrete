@@ -8,6 +8,7 @@ Generated reproducibly by `python scripts/validate.py` and verified in CI (`pyth
 
 | Chapter | Tier | Observable & Verification Test | Computed | Reference | Agreement | Unit |
 |---|---|---|---:|---:|---:|---|
+| Ch 00 | **Tier 1** | Planar Bingham slit normalized discharge $\hat{Q}(\xi_p = 0.40)$ | `0.432` | `0.432` | 0% (0.00e+00) | $-$ |
 | Ch 01 | **Tier 1** | Signed odd stress parity $\tau(-2) + \tau(+2)$ | `0` | `0` | 0.00e+00 | $\text{Pa}$ |
 | Ch 01 | **Tier 1** | Krieger–Dougherty dilute Einstein limit $d\eta_r/d\phi$ | `2.50001` | `2.5` | 0.000203% (5.08e-06) | $-$ |
 | Ch 02 | **Tier 1** | Roussel thixotropy RK4 convergence order $O(\Delta t^4)$ | `4.03761` | `4` | 0.94% (3.76e-02) | $-$ |
