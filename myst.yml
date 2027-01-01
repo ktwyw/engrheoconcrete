@@ -86,45 +86,45 @@ project:
           title: "20 · Minimass trusses & convex FELA"
     - title: "Worked Solutions (60 Exercises)"
       children:
-        - file: solutions/ch01_suspensions_and_unified_viscoplasticity_solutions.ipynb
+        - file: solutions/ch01_suspensions_solutions.ipynb
           title: "Sol 01 · Suspensions & viscoplasticity"
-        - file: solutions/ch02_thixotropy_and_evp_kinetics_solutions.ipynb
+        - file: solutions/ch02_thixotropy_evp_solutions.ipynb
           title: "Sol 02 · Thixotropy & EVP kinetics"
-        - file: solutions/ch03_couette_inverse_and_asymptotics_solutions.ipynb
+        - file: solutions/ch03_couette_inverse_solutions.ipynb
           title: "Sol 03 · Couette inverse & asymptotics"
-        - file: solutions/ch04_partial_plug_tikhonov_and_uncertainty_solutions.ipynb
+        - file: solutions/ch04_tikhonov_plug_solutions.ipynb
           title: "Sol 04 · Partial plug & Tikhonov"
-        - file: solutions/ch05_vanes_ribs_and_twofluid_tribometry_solutions.ipynb
+        - file: solutions/ch05_ribbed_tribometry_solutions.ipynb
           title: "Sol 05 · Ribbed rotors & tribometry"
-        - file: solutions/ch06_tall_cone_slump_mechanics_solutions.ipynb
+        - file: solutions/ch06_tall_cone_slump_solutions.ipynb
           title: "Sol 06 · Tall-cone slump mechanics"
-        - file: solutions/ch07_slump_flow_spreading_and_t500_solutions.ipynb
+        - file: solutions/ch07_slump_flow_t500_solutions.ipynb
           title: "Sol 07 · Slump-flow spreading & T500"
-        - file: solutions/ch08_lcpc_channel_and_formwork_pressure_solutions.ipynb
+        - file: solutions/ch08_lcpc_formwork_solutions.ipynb
           title: "Sol 08 · LCPC box & formwork pressure"
-        - file: solutions/ch09_vfunnel_marsh_cone_and_lbox_solutions.ipynb
+        - file: solutions/ch09_vfunnel_lbox_solutions.ipynb
           title: "Sol 09 · V-funnel efflux & L-box"
-        - file: solutions/ch10_squeeze_plastometry_and_btrheom_solutions.ipynb
+        - file: solutions/ch10_squeeze_btrheom_solutions.ipynb
           title: "Sol 10 · Squeeze & BTRHEOM"
-        - file: solutions/ch11_single_fluid_pipe_and_tozzi_hartt_solutions.ipynb
+        - file: solutions/ch11_single_fluid_pipe_solutions.ipynb
           title: "Sol 11 · Single-fluid pipe & Tozzi–Hartt"
-        - file: solutions/ch12_twofluid_pumping_unification_and_field_solutions.ipynb
+        - file: solutions/ch12_twofluid_pumping_solutions.ipynb
           title: "Sol 12 · Two-fluid pumping unification"
-        - file: solutions/ch13_particle_migration_and_ll_formation_solutions.ipynb
+        - file: solutions/ch13_particle_migration_solutions.ipynb
           title: "Sol 13 · Particle migration (SIPM)"
-        - file: solutions/ch14_ll_identifiability_and_error_propagation_solutions.ipynb
+        - file: solutions/ch14_ll_identifiability_solutions.ipynb
           title: "Sol 14 · LL identifiability & uncertainty"
-        - file: solutions/ch15_nozzles_rectangular_dies_and_annular_mixers_solutions.ipynb
+        - file: solutions/ch15_nozzles_dies_annular_solutions.ipynb
           title: "Sol 15 · Nozzles, dies & annular mixers"
-        - file: solutions/ch16_viscoelastic_extrudate_swell_solutions.ipynb
+        - file: solutions/ch16_extrudate_swell_solutions.ipynb
           title: "Sol 16 · Viscoelastic extrudate swell"
-        - file: solutions/ch17_multilayer_evp_and_coreshell_printability_solutions.ipynb
+        - file: solutions/ch17_multilayer_evp_3dcp_solutions.ipynb
           title: "Sol 17 · Multi-layer EVP & core–shell"
-        - file: solutions/ch18_curing_offearth_3dp_and_wall_buckling_solutions.ipynb
+        - file: solutions/ch18_offearth_buckling_solutions.ipynb
           title: "Sol 18 · Off-Earth curing & buckling"
-        - file: solutions/ch19_reinforced_3dcp_beams_and_interlayers_solutions.ipynb
+        - file: solutions/ch19_reinforced_beams_solutions.ipynb
           title: "Sol 19 · Reinforced 3DCP beams"
-        - file: solutions/ch20_minimass_graphic_statics_and_convex_fela_solutions.ipynb
+        - file: solutions/ch20_minimass_fela_solutions.ipynb
           title: "Sol 20 · Minimass trusses & FELA"
     - title: "Appendices"
       children:

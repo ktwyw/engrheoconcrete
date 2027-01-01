@@ -72,16 +72,45 @@ def md_cell(text: str) -> dict:
 
 COLAB_BASE = "https://colab.research.google.com/github/ktwyw/engrheoconcrete/blob/main"
 
+SOL_STEM_MAP: dict[str, str] = {
+    "ch01_suspensions_and_unified_viscoplasticity": "ch01_suspensions_solutions",
+    "ch02_thixotropy_and_evp_kinetics": "ch02_thixotropy_evp_solutions",
+    "ch03_couette_inverse_and_asymptotics": "ch03_couette_inverse_solutions",
+    "ch04_partial_plug_tikhonov_and_uncertainty": "ch04_tikhonov_plug_solutions",
+    "ch05_vanes_ribs_and_twofluid_tribometry": "ch05_ribbed_tribometry_solutions",
+    "ch06_tall_cone_slump_mechanics": "ch06_tall_cone_slump_solutions",
+    "ch07_slump_flow_spreading_and_t500": "ch07_slump_flow_t500_solutions",
+    "ch08_lcpc_channel_and_formwork_pressure": "ch08_lcpc_formwork_solutions",
+    "ch09_vfunnel_marsh_cone_and_lbox": "ch09_vfunnel_lbox_solutions",
+    "ch10_squeeze_plastometry_and_btrheom": "ch10_squeeze_btrheom_solutions",
+    "ch11_single_fluid_pipe_and_tozzi_hartt": "ch11_single_fluid_pipe_solutions",
+    "ch12_twofluid_pumping_unification_and_field": "ch12_twofluid_pumping_solutions",
+    "ch13_particle_migration_and_ll_formation": "ch13_particle_migration_solutions",
+    "ch14_ll_identifiability_and_error_propagation": "ch14_ll_identifiability_solutions",
+    "ch15_nozzles_rectangular_dies_and_annular_mixers": "ch15_nozzles_dies_annular_solutions",
+    "ch16_viscoelastic_extrudate_swell": "ch16_extrudate_swell_solutions",
+    "ch17_multilayer_evp_and_coreshell_printability": "ch17_multilayer_evp_3dcp_solutions",
+    "ch18_curing_offearth_3dp_and_wall_buckling": "ch18_offearth_buckling_solutions",
+    "ch19_reinforced_3dcp_beams_and_interlayers": "ch19_reinforced_beams_solutions",
+    "ch20_minimass_graphic_statics_and_convex_fela": "ch20_minimass_fela_solutions",
+}
+
+
+def solution_path_for_stem(stem: str) -> Path:
+    """Return the concise (<=35-char stem) solution notebook path for ``stem``."""
+    return SOLUTIONS_DIR / f"{SOL_STEM_MAP[stem]}.ipynb"
+
 
 def decorate_chapter_and_solution(
     stem: str,
-    sol_slug: str,
+    _sol_slug: str,
     ch_cells: list[dict],
     sol_cells: list[dict],
 ) -> tuple[list[dict], list[dict]]:
-    """Attach one-click Google Colab launch links and explicit MyST solution URL slugs."""
+    """Attach one-click Google Colab launch links using untruncated solution filenames."""
+    sol_stem = SOL_STEM_MAP[stem]
     ch_colab = f"{COLAB_BASE}/notebooks/{stem}.ipynb"
-    sol_colab = f"{COLAB_BASE}/solutions/{stem}_solutions.ipynb"
+    sol_colab = f"{COLAB_BASE}/solutions/{sol_stem}.ipynb"
 
     ch0 = "".join(ch_cells[0]["source"])
     launch_line = (
@@ -100,13 +129,12 @@ def decorate_chapter_and_solution(
         ch_cells[0] = md_cell(ch0_updated)
 
     sol0 = "".join(sol_cells[0]["source"]).strip()
-    if not sol0.startswith("---\n"):
+    if "Interactive Launch:" not in sol0:
         sol_launch = (
             f"**Interactive Launch:** [Open Worked Solutions in Google Colab]({sol_colab}) "
             f"· [Companion Chapter in Colab]({ch_colab})"
         )
-        sol0_updated = f"---\nslug: {sol_slug}\n---\n\n{sol0}\n\n{sol_launch}"
-        sol_cells[0] = md_cell(sol0_updated)
+        sol_cells[0] = md_cell(f"{sol0}\n\n{sol_launch}")
 
     return ch_cells, sol_cells
 

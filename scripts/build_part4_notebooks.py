@@ -19,9 +19,9 @@ from _nb_common import (  # noqa: E402
     BOOTSTRAP_HEADER,
     NOTEBOOKS_DIR,
     SOL_BOOTSTRAP_HEADER,
-    SOLUTIONS_DIR,
     code_cell,
     decorate_chapter_and_solution,
+    solution_path_for_stem,
     execute_and_write_notebook,
     md_cell,
 )
@@ -1357,7 +1357,7 @@ def main() -> None:
     for stem, fig_name, builder in CHAPTER_SPECS:
         ch_cells, sol_cells = builder()
         execute_and_write_notebook(ch_cells, NOTEBOOKS_DIR / f"{stem}.ipynb", fig_export_name=fig_name)
-        execute_and_write_notebook(sol_cells, SOLUTIONS_DIR / f"{stem}_solutions.ipynb", fig_export_name=None)
+        execute_and_write_notebook(sol_cells, solution_path_for_stem(stem), fig_export_name=None)
 
 
 if __name__ == "__main__":

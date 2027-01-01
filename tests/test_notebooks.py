@@ -94,6 +94,7 @@ def test_stored_notebooks_match_generator_cell_sources() -> None:
     if scripts_dir not in sys.path:
         sys.path.insert(0, scripts_dir)
 
+    from _nb_common import solution_path_for_stem
     import build_part1_notebooks as b1
     import build_part2_notebooks as b2
     import build_part3_notebooks as b3
@@ -111,7 +112,7 @@ def test_stored_notebooks_match_generator_cell_sources() -> None:
         ch_cells, sol_cells = builder()
         for expected_cells, nb_path in (
             (ch_cells, NOTEBOOKS_DIR / f"{stem}.ipynb"),
-            (sol_cells, SOLUTIONS_DIR / f"{stem}_solutions.ipynb"),
+            (sol_cells, solution_path_for_stem(stem)),
         ):
             nb = json.loads(nb_path.read_text(encoding="utf-8"))
             assert len(nb["cells"]) == len(expected_cells), f"Cell count drift in {nb_path.name}"
