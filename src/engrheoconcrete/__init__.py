@@ -1,11 +1,12 @@
 """engrheoconcrete: Computational Rheology and Mechanics of Concrete.
 
-A 21-chapter Learning-by-Computing Python library and MyST open textbook covering:
+A 24-chapter Learning-by-Computing Python library and MyST open textbook covering:
     - Chapter 00: Foundations primer (fresh concrete stress, plug flow, and NumPy/SciPy from zero)
     - Part I   (Ch 01-05): Constitutive rheology, thixotropy, and Couette inverse viscometry
     - Part II  (Ch 06-10): Physics and simulation of concrete flowability tests
     - Part III (Ch 11-15): Single- and two-fluid pipeline concrete pumping and dies
     - Part IV  (Ch 16-20): 3D concrete printing extrusion, buildability, and hardened mechanics
+    - Part V   (Ch 21-23): Discrete coarse-aggregate jamming/DEM, pipeline networks/transients, and UB/LB FELA duality
 
 Plotting utilities are lazy-loaded via PEP 562 ``__getattr__`` so the minimal
 core package depends solely on ``numpy`` and ``scipy``.
@@ -195,8 +196,33 @@ from .truss_fela import (
     solve_2d_lower_bound_fela_punch,
     solve_cft_graphic_statics,
 )
+from .aggregate_jamming import (
+    AggregateSizeClass,
+    DEMContactParams,
+    analytical_spring_dashpot_restitution,
+    fuller_thompson_grading,
+    roussel_2009_blocking_probability,
+    simulate_2d_dem_particles,
+    simulate_rebar_gate_dem,
+    single_arch_bridging_probability,
+)
+from .pipeline_network import (
+    ElbowBendSegment,
+    StraightPipeSegment,
+    TaperedReducerSegment,
+    concrete_effective_wave_speed,
+    dual_piston_flow_waveform,
+    elbow_bend_pressure_drop,
+    evaluate_boom_pipeline_circuit,
+    simulate_1d_moc_piston_pumping,
+)
+from .upper_bound_fela import (
+    bracket_2d_fela_punch,
+    directional_edge_slip_cohesion_ratio,
+    solve_2d_upper_bound_fela_punch,
+)
 
-__version__ = "1.2.0"
+__version__ = "1.3.0"
 
 _PLOTTING_EXPORTS = {
     "PALETTE",
@@ -347,6 +373,25 @@ __all__ = [
     "compute_stepped_chord_capacity_curve",
     "analyze_minimass_beam",
     "solve_2d_lower_bound_fela_punch",
+    "AggregateSizeClass",
+    "DEMContactParams",
+    "fuller_thompson_grading",
+    "single_arch_bridging_probability",
+    "roussel_2009_blocking_probability",
+    "analytical_spring_dashpot_restitution",
+    "simulate_2d_dem_particles",
+    "simulate_rebar_gate_dem",
+    "StraightPipeSegment",
+    "TaperedReducerSegment",
+    "ElbowBendSegment",
+    "elbow_bend_pressure_drop",
+    "evaluate_boom_pipeline_circuit",
+    "concrete_effective_wave_speed",
+    "dual_piston_flow_waveform",
+    "simulate_1d_moc_piston_pumping",
+    "directional_edge_slip_cohesion_ratio",
+    "solve_2d_upper_bound_fela_punch",
+    "bracket_2d_fela_punch",
     *_PLOTTING_EXPORTS,
 ]
 

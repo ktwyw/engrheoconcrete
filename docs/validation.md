@@ -42,3 +42,6 @@ Generated reproducibly by `python scripts/validate.py` and verified in CI (`pyth
 | Ch 19 | **Tier 1** | $SO(2)$ $37^\circ$ frame invariance of Rankine–Hill equivalent stress | `2.93709e+06` | `2.93709e+06` | 0% (0.00e+00) | $\text{Pa}$ |
 | Ch 20 | **Tier 1** | Constant Force Truss Maxwell reciprocal nodal closure error | `5.55112e-17` | `0` | 5.55e-17 | $\text{N}$ |
 | Ch 20 | **Tier 1** | Sloan 2D discontinuous-stress LB FELA factor at $c_u = 1\,\text{MPa}$ vs $2 + \pi$ | `4.98097` | `5.14159` | 3.12% (1.61e-01) | $-$ |
+| Ch 21 | **Tier 1** | 2D Velocity-Verlet DEM damped collision restitution $e_n$ | `0.785599` | `0.776223` | 1.21% (9.38e-03) | $-$ |
+| Ch 22 | **Tier 1** | 1D MOC transient pipeline steady inlet pressure vs exact two-fluid drop | `1.86087e+06` | `1.86087e+06` | 1.25e-14% (2.33e-10) | $\text{Pa}$ |
+| Ch 23 | **Tier 1** | Certified LB/UB FELA dual midpoint $\frac{1}{2}(N_c^{\text{LB}}+N_c^{\text{UB}})$ vs $2+\pi$ | `5.12104` | `5.14159` | 0.4% (2.06e-02) | $-$ |

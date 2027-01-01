@@ -2,6 +2,15 @@
 
 All notable changes to `engrheoconcrete` are documented in this file.
 
+## [1.3.0] - 2027-01-01
+
+### Added
+- **Part V Capstone Curriculum (`Chapters 21–23`, `Solutions 21–23`, `48` total executed notebooks, `72` solved exercises):** Closed the three multiphase, network-transient, and dual-plasticity scope boundaries identified in `README.md`:
+  - **Chapter 21 (`aggregate_jamming.py`, `ch21_aggregate_jamming_and_rebar_dem.ipynb`):** Multi-class Roussel, Nguyen, Yazoghli & Coussot (2009) probabilistic rebar filtration hazard model paired with a pure-NumPy 2D Cundall & Strack (1979) Velocity-Verlet soft-sphere DEM kernel resolving multi-grain frictional arch jamming across steel rebar cages.
+  - **Chapter 22 (`pipeline_network.py`, `ch22_pipeline_networks_and_transients.ipynb`):** Composable boom-pump circuit hydraulics (`StraightPipeSegment`, `TaperedReducerSegment`, `ElbowBendSegment` with curvature lubrication-thinning and equivalent straight length $L_{\text{eq}}$) coupled with Wood's air-entrained mixture wave speed and a fixed-grid 1D Method-of-Characteristics (Wylie, Streeter & Suo, 1993) dual-piston S-valve transient solver.
+  - **Chapter 23 (`upper_bound_fela.py`, `ch23_upper_bound_fela_and_duality.ipynb`):** Sloan & Kleeman (1995) 2D discontinuous-velocity kinematic Upper-Bound FELA with circumscribed outer yield polygons and exact anisotropic directional edge cohesion $c_{\text{edge}}(\mathbf{n}_f; c_{\text{int}}/c_u)$, paired with Chapter 20's Lower-Bound solver in `bracket_2d_fela_punch` to certify $N_c^{\text{LB}} \le N_c^* \le N_c^{\text{UB}}$ across isotropic Prandtl ($2 + \pi$) and weak-interlayer 3DCP regimes.
+- **Expanded Verification & Documentation (`tests/test_part5_extensions.py`, `scripts/validate.py`, `docs/validation.md`, `docs/notation.md`, `docs/references.md`):** Added `17` atomic Part V falsifiability tests (`171` total `pytest -W error` checks), expanded `docs/validation.md` to `37` stratified checks across `Chapters 00–23`, added Section 5 to `docs/notation.md`, and expanded `docs/references.md` to `93` primary references.
+
 ## [1.2.0] - 2027-01-01
 
 ### Added

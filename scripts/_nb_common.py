@@ -1,4 +1,4 @@
-"""Shared deterministic notebook-builder utilities for Parts I-IV (Chapters 00-20).
+"""Shared deterministic notebook-builder utilities for Parts I-V (Chapters 00-23).
 
 Provides Google-Colab-compatible bootstrap headers, Markdown/code cell constructors
 that enforce zero prose exclamation marks and zero trailing whitespace, and an
@@ -94,6 +94,9 @@ SOL_STEM_MAP: dict[str, str] = {
     "ch18_curing_offearth_3dp_and_wall_buckling": "ch18_offearth_buckling_solutions",
     "ch19_reinforced_3dcp_beams_and_interlayers": "ch19_reinforced_beams_solutions",
     "ch20_minimass_graphic_statics_and_convex_fela": "ch20_minimass_fela_solutions",
+    "ch21_aggregate_jamming_and_rebar_dem": "ch21_aggregate_dem_solutions",
+    "ch22_pipeline_networks_and_transients": "ch22_pipeline_network_solutions",
+    "ch23_upper_bound_fela_and_duality": "ch23_upper_bound_fela_solutions",
 }
 
 

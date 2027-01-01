@@ -1,14 +1,16 @@
-cff-version: 1.2.0
+cff-version: 1.3.0
 title: "engrheoconcrete: Computational Rheology and Mechanics of Concrete — Flowability Tests, Pipeline Pumping, and 3D Printing"
 message: "If you use this open textbook or software package, please cite it using the metadata below."
 type: software
 abstract: >-
-  A 21-chapter executable MyST Book (42 executed chapter and worked-solution
-  notebooks, 63 computational exercises, including a zero-prerequisite Chapter 00
-  Foundations Primer and three guided reading tracks) and minimal-core Python
-  package (numpy + scipy) covering cementitious suspension rheology, Couette
-  inverse viscometry, slump and flowability lubrication PDEs, two-fluid pipeline
-  concrete pumping, 3D concrete printing extrusion and buildability, and convex
+  A 24-chapter executable MyST Book (48 executed chapter and worked-solution
+  notebooks, 72 computational exercises, including a zero-prerequisite Chapter 00
+  Foundations Primer, four zero-server interactive browser virtual labs, and
+  three guided reading tracks) and minimal-core Python package (numpy + scipy)
+  covering cementitious suspension rheology, Couette inverse viscometry, slump
+  and flowability lubrication PDEs, discrete coarse-aggregate rebar jamming DEM,
+  two-fluid pipeline concrete pumping networks and transients, 3D concrete
+  printing extrusion and buildability, and dual Upper/Lower-Bound convex
   finite-element limit analysis.
 authors:
   - given-names: Yanwei
@@ -16,7 +18,7 @@ authors:
     email: wangyanwei@gmail.com
     affiliation: "School of Engineering, Nazarbayev University, Astana, Kazakhstan"
     orcid: "https://orcid.org/0000-0002-8488-9833"
-version: 1.2.0
+version: 1.3.0
 date-released: "2027-01-01"
 license:
   - MIT

@@ -76,4 +76,17 @@ Consistent SI base units ($\text{Pa}$, $\text{Pa}\cdot\text{s}$, $\text{m}$, $\t
 | $G_{\text{el}}, K_{\text{bulk}}, \eta_{\text{vp}}$ | $\text{Pa}, \text{Pa}, \text{Pa}\cdot\text{s}$ | Elastic shear modulus, bulk modulus, and Perzyna overstress viscoplastic viscosity in `B-bar` multi-layer deposition | 17, 18 |
 | $H_{\text{buck}}, H_{\text{plast}}$ | $\text{m}$ | Critical self-weight elastic wall-buckling height ($\lambda_{\text{Gr}} \approx 7.83735$) versus bottom-layer plastic collapse height | 18 |
 | $f_{tx}, f_{ty}, G_{f,I}, G_{f,II}$ | $\text{Pa}, \text{J}\cdot\text{m}^{-2}$ | Orthotropic filament/interlayer tensile strengths and Mode-I / Mode-II cohesive fracture energies | 19 |
-| $c_u, \eta_{\text{int}}, N_c$ | $\text{Pa}, -, -$ | Undrained/effective cohesion, weak-interlayer shear strength ratio $c_{\text{int}}/c_u$, and dimensionless bearing-capacity factor ($\le 2 + \pi$) | 20 |
+| $c_u, \eta_{\text{int}}, N_c$ | $\text{Pa}, -, -$ | Undrained/effective cohesion, weak-interlayer shear strength ratio $c_{\text{int}}/c_u$, and dimensionless bearing-capacity factor ($\le 2 + \pi$) | 20, 23 |
+
+---
+
+## 5. Discrete Jamming, Pipeline Networks & Dual Limit Analysis (Part V · Chapters 21–23)
+
+| Symbol | Units | Meaning | Chapters |
+|---|---|---|---|
+| $b = d_{\text{clear}}, b / D_{\max}$ | $\text{m}, -$ | Clear spacing between adjacent reinforcing bars and clear-gap-to-maximum-aggregate ratio | 21 |
+| $P_{\text{block}}(V), \Lambda_{\text{haz}}, V_{50}$ | $-, \text{m}^{-3}, \text{m}^3$ | Cumulative rebar-cage blocking probability at pour volume $V$, filtration hazard per $\text{m}^3$, and median unblocked volume | 21 |
+| $k_n, k_t, \gamma_n, \mu_{\text{fric}}, e_n$ | $\text{N}\cdot\text{m}^{-1}, \text{kg}\cdot\text{s}^{-1}, -$ | Soft-sphere DEM normal/tangential stiffnesses, normal dashpot, Coulomb friction coefficient, and restitution factor | 21 |
+| $R_b / R, L_{\text{eq}}$ | $-, \text{m}$ | Pipeline elbow bend-to-bore radius ratio and equivalent straight-pipe friction length | 22 |
+| $\alpha_{\text{air}}, K_{\text{eff}}, c_{\text{wave}}, B$ | $-, \text{Pa}, \text{m}\cdot\text{s}^{-1}, \text{Pa}\cdot\text{s}\cdot\text{m}^{-3}$ | Entrapped air volume fraction, Wood mixture bulk modulus, pressure wave speed $\sqrt{K_{\text{eff}}/\rho}$, and surge impedance $\rho c_{\text{wave}}/A$ | 22 |
+| $N_c^{\text{LB}}, N_c^{\text{UB}}, \Delta_{\text{dual}}$ | $-$ | Certified lower-bound and upper-bound bearing factors ($N_c^{\text{LB}} \le N_c^* \le N_c^{\text{UB}}$) and relative duality gap | 20, 23 |

@@ -34,7 +34,7 @@ def _quad_mesh_area(coords: np.ndarray, elems: np.ndarray) -> float:
 
 
 def run_stratified_checks() -> list[dict[str, str]]:
-    """Run stratified Tier 1, Tier 2, and Tier 3 checks across all 21 chapters (Chapters 00-20)."""
+    """Run stratified Tier 1, Tier 2, and Tier 3 checks across all 24 chapters (Chapters 00-23)."""
     rows: list[dict[str, str]] = []
 
     def add(ch: str, tier: str, observable: str, computed: float, reference: float, tol: float, unit: str = "-") -> None:
@@ -369,6 +369,55 @@ def run_stratified_checks() -> list[dict[str, str]]:
         "$-$",
     )
 
+    # Ch 21: 2D Velocity-Verlet soft-sphere DEM normal restitution vs analytical spring-dashpot formula
+    m_disk = 2650.0 * np.pi * (0.010**2) * 0.015
+    e_an = erc.analytical_spring_dashpot_restitution(3.0e4, 2.2, 0.5 * m_disk)
+    dem_col = erc.simulate_2d_dem_particles(
+        np.array([[-0.012, 0.0], [0.012, 0.0]]),
+        np.array([[0.40, 0.0], [-0.40, 0.0]]),
+        np.array([0.010, 0.010]),
+        contact=erc.DEMContactParams(3.0e4, 2.2, 0.0, 0.0, 2650.0, 0.015),
+        dt_s=5.0e-6,
+        n_steps=4500,
+    )
+    vf_col = np.asarray(dem_col["velocities_m_s"], dtype=float)
+    e_dem = float((vf_col[1, 0] - vf_col[0, 0]) / 0.80)
+    add("Ch 21", "Tier 1", r"2D Velocity-Verlet DEM damped collision restitution $e_n$", e_dem, e_an, 1.5e-2, "$-$")
+
+    # Ch 22: 1D MOC weakly compressible transient pipeline convergence to Zhaidarbek-Wang steady pressure
+    cfg_moc = erc.TwoFluidPipeConfig(
+        erc.UnifiedYieldStressFluid.bingham(180.0, 32.0),
+        erc.UnifiedYieldStressFluid.bingham(18.0, 2.2),
+        0.0625,
+        0.0020,
+    )
+    p_steady_ref = 60.0 * erc.solve_pressure_gradient_for_flow_rate(cfg_moc, 0.012) + 2350.0 * 9.81 * 10.0
+    moc_st = erc.simulate_1d_moc_piston_pumping(
+        cfg_moc, 60.0, 18.0, lambda t: 0.012 * min(1.0, t / 0.4), c_wave_m_s=180.0, delta_elevation_m=10.0, nx=20
+    )
+    add(
+        "Ch 22",
+        "Tier 1",
+        r"1D MOC transient pipeline steady inlet pressure vs exact two-fluid drop",
+        float(moc_st["p_inlet_pa"][-1]),
+        p_steady_ref,
+        3e-3,
+        r"$\text{Pa}$",
+    )
+
+    # Ch 23: Certified Sloan LB + Sloan-Kleeman UB FELA dual midpoint vs exact Prandtl 2 + pi at 1 MPa
+    br_23 = erc.bracket_2d_fela_punch(cohesion_cu=1.0e6, interlayer_shear_ratio=1.0, nx_punch=6, nx_free=8, ny=8, n_yield_planes=32)
+    assert float(br_23["nc_lower_bound"]) <= erc.PRANDTL_EXACT_NC <= float(br_23["nc_upper_bound"])
+    add(
+        "Ch 23",
+        "Tier 1",
+        r"Certified LB/UB FELA dual midpoint $\frac{1}{2}(N_c^{\text{LB}}+N_c^{\text{UB}})$ vs $2+\pi$",
+        float(br_23["nc_midpoint"]),
+        erc.PRANDTL_EXACT_NC,
+        8e-3,
+        "$-$",
+    )
+
     return rows
 
 
@@ -413,7 +462,7 @@ def main() -> int:
         if strip_nums(stored) != strip_nums(fresh):
             print("docs/validation.md structure is out of sync with scripts/validate.py", file=sys.stderr)
             return 1
-        print(f"Verified {len(rows)} stratified validation checks across Chapters 00-20.")
+        print(f"Verified {len(rows)} stratified validation checks across Chapters 00-23.")
         return 0
 
     DOC_PATH.write_text(fresh, encoding="utf-8")

@@ -1,4 +1,4 @@
-"""Automated structural, academic-tone, bibliography, and stored-output audit across all 42 notebooks."""
+"""Automated structural, academic-tone, bibliography, and stored-output audit across all 48 notebooks."""
 
 from __future__ import annotations
 
@@ -42,11 +42,11 @@ def test_version_and_metadata_sync() -> None:
     assert "0000-0002-8488-9833" in cff
 
 
-def test_all_42_notebooks_structure_tone_and_stored_outputs() -> None:
+def test_all_48_notebooks_structure_tone_and_stored_outputs() -> None:
     ch_files = sorted(NOTEBOOKS_DIR.glob("ch[0-2][0-9]_*.ipynb"))
     sol_files = sorted(SOLUTIONS_DIR.glob("ch[0-2][0-9]_*_solutions.ipynb"))
-    assert len(ch_files) == 21, f"Expected 21 chapter notebooks, found {len(ch_files)}"
-    assert len(sol_files) == 21, f"Expected 21 solution notebooks, found {len(sol_files)}"
+    assert len(ch_files) == 24, f"Expected 24 chapter notebooks, found {len(ch_files)}"
+    assert len(sol_files) == 24, f"Expected 24 solution notebooks, found {len(sol_files)}"
 
     for nb_path in [*ch_files, *sol_files]:
         is_sol = "solutions" in nb_path.parts
@@ -99,14 +99,16 @@ def test_stored_notebooks_match_generator_cell_sources() -> None:
     import build_part2_notebooks as b2
     import build_part3_notebooks as b3
     import build_part4_notebooks as b4
+    import build_part5_notebooks as b5
 
     all_specs = [
         *[(s, fn) for s, fn, _fig in b1.CHAPTER_SPECS],
         *[(s, fn) for s, fn, _fig in b2.PART2_SPECS],
         *[(s, fn) for s, _fig, fn in b3.CHAPTER_SPECS],
         *[(s, fn) for s, _fig, fn in b4.CHAPTER_SPECS],
+        *[(s, fn) for s, _fig, fn in b5.CHAPTER_SPECS],
     ]
-    assert len(all_specs) == 21
+    assert len(all_specs) == 24
 
     for stem, builder in all_specs:
         ch_cells, sol_cells = builder()

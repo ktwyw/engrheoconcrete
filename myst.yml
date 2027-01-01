@@ -4,7 +4,7 @@ project:
   id: engrheoconcrete-2027
   title: "Computational Rheology and Mechanics of Concrete"
   subtitle: "Flowability Tests, Pipeline Pumping, and 3D Printing — A Learning-by-Computing Approach"
-  description: "21 executed chapter notebooks (including Chapter 00 Foundations Primer) and 21 worked-solution notebooks (63 exercises) covering cementitious suspension rheology, Couette inverse viscometry, slump and flowability PDEs, two-fluid pipeline concrete pumping, 3D concrete printing buildability, and convex limit analysis."
+  description: "24 executed chapter notebooks (including Chapter 00 Foundations Primer and Part V Capstone Extensions), 24 worked-solution notebooks (72 exercises), and 4 zero-server interactive browser virtual labs covering cementitious suspension rheology, Couette inverse viscometry, slump and flowability PDEs, discrete rebar jamming DEM, two-fluid pipeline concrete pumping networks and transients, 3D concrete printing buildability, and dual UB/LB convex limit analysis."
   keywords:
     - concrete rheology
     - yield-stress fluids
@@ -90,7 +90,15 @@ project:
           title: "19 · Reinforced 3DCP beams & interlayers"
         - file: notebooks/ch20_minimass_graphic_statics_and_convex_fela.ipynb
           title: "20 · Minimass trusses & convex FELA"
-    - title: "Worked Solutions (63 Exercises)"
+    - title: "Part V — Discrete Jamming, Pipeline Networks & Dual FELA"
+      children:
+        - file: notebooks/ch21_aggregate_jamming_and_rebar_dem.ipynb
+          title: "21 · Rebar blocking & soft-sphere DEM"
+        - file: notebooks/ch22_pipeline_networks_and_transients.ipynb
+          title: "22 · Boom-pump networks & MOC transients"
+        - file: notebooks/ch23_upper_bound_fela_and_duality.ipynb
+          title: "23 · Upper-bound FELA & dual bracketing"
+    - title: "Worked Solutions (72 Exercises)"
       children:
         - file: solutions/ch00_foundations_solutions.ipynb
           title: "Sol 00 · Foundations primer"
@@ -134,6 +142,12 @@ project:
           title: "Sol 19 · Reinforced 3DCP beams"
         - file: solutions/ch20_minimass_fela_solutions.ipynb
           title: "Sol 20 · Minimass trusses & FELA"
+        - file: solutions/ch21_aggregate_dem_solutions.ipynb
+          title: "Sol 21 · Rebar blocking & DEM"
+        - file: solutions/ch22_pipeline_network_solutions.ipynb
+          title: "Sol 22 · Boom networks & transients"
+        - file: solutions/ch23_upper_bound_fela_solutions.ipynb
+          title: "Sol 23 · Upper-bound FELA & duality"
     - title: "Appendices"
       children:
         - file: docs/notation.md

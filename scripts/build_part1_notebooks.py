@@ -60,7 +60,7 @@ This primer builds every physical concept and every Python/NumPy/SciPy tool need
 
 ### Learning Objectives
 By the end of this notebook, you will be able to:
-- **Conceptual & Mathematical:** Define shear stress $\tau$, shear rate $\dot{\gamma}$, dynamic yield stress $\tau_0$, plastic viscosity $\mu_p$, and apparent viscosity $\eta_{\text{app}}(\dot{\gamma})$, and interpret the four dimensionless numbers ($Bn, \tau_0^*, Re, \Lambda_{\text{thix}}$) that recur across Chapters 01–20.
+- **Conceptual & Mathematical:** Define shear stress $\tau$, shear rate $\dot{\gamma}$, dynamic yield stress $\tau_0$, plastic viscosity $\mu_p$, and apparent viscosity $\eta_{\text{app}}(\dot{\gamma})$, and interpret the four dimensionless numbers ($Bn, \tau_0^*, Re, \Lambda_{\text{thix}}$) that recur across Chapters 01–23.
 - **Algorithmic:** Use the three core scientific-Python building blocks of this textbook — vectorized array masks (`np.where`), Gauss–Legendre quadrature (`leggauss`), and bracketed root-finding (`scipy.optimize.brentq`) — to solve 1D planar plug flow from scratch.
 - **Verification:** Verify numerical planar-channel discharge to machine precision (`< 1e-14`) against the exact analytical plug-flow formula (Tier 1) and invert nozzle extrusion pressure drops cleanly.
 """),
@@ -83,7 +83,7 @@ $$\eta_{\text{app}}(\dot{\gamma}) \equiv \frac{\tau(\dot{\gamma})}{\dot{\gamma}}
 Unlike water ($\eta_{\text{app}} \equiv 10^{-3}\,\text{Pa}\cdot\text{s}$), fresh concrete does **not** have a single viscosity number: as flow slows toward rest ($\dot{\gamma} \to 0^+$), $\eta_{\text{app}}(\dot{\gamma}) \to \infty$ because $\tau$ stays pinned at $\tau_0$ while $\dot{\gamma}$ vanishes, whereas at high shear rates ($\dot{\gamma} \gg \tau_0/\mu_p$), $\eta_{\text{app}}(\dot{\gamma})$ flattens onto $\mu_p$. That is why at least **two** numbers ($\tau_0$ and $\mu_p$, extended to four in Chapter 01; Zhaidarbek et al., 2023) are needed to characterize any concrete mix.
 
 ### 2.2 Four Dimensionless Force Ratios That Organize This Book
-Across rheometers (Part I), site slump tests (Part II), pipelines (Part III), and 3D printers (Part IV), four simple force ratios tell you immediately which physical mechanism dominates:
+Across rheometers (Part I), site slump tests (Part II), pipelines (Part III), 3D printers (Part IV), and multi-scale capstones (Part V), four simple force ratios tell you immediately which physical mechanism dominates:
 
 | Dimensionless Group | Formula | Plain-Language Force Ratio | Where It Governs |
 | :--- | :--- | :--- | :--- |
@@ -113,7 +113,7 @@ $$\frac{Q}{Q_{\text{Newt}}} = 1 - \frac{3}{2}\xi_p + \frac{1}{2}\xi_p^3 \quad (\
         md_cell(r"""
 ## 3. Inside the Algorithm — Your 10-Minute NumPy & SciPy Survival Kit
 
-You do not need advanced software engineering to read or write every solver in `engrheoconcrete`. Nearly every numerical method in Chapters 01–20 is built by combining **three transparent patterns**:
+You do not need advanced software engineering to read or write every solver in `engrheoconcrete`. Nearly every numerical method in Chapters 01–23 is built by combining **three transparent patterns**:
 
 1. **Vectorized piecewise physics (`np.where` & `np.maximum`):** Instead of slow Python `for`-loops with `if/else` branches over grid points, evaluate unyielded ($|y| \le y_p$) and sheared ($|y| > y_p$) formulas across an entire NumPy array in one readable expression.
 2. **Gauss–Legendre numerical integration (`np.polynomial.legendre.leggauss`):** Mapping $N_q$ optimal quadrature nodes $(\xi_q, w_q)$ from $[-1, 1]$ onto $[a, b]$ via $y_q = \frac{1}{2}(a + b) + \frac{1}{2}(b - a)\xi_q$ integrates any smooth polynomial of degree $\le 2N_q - 1$ **to machine precision** — so even 8 nodes integrate our quadratic velocity profile exactly.

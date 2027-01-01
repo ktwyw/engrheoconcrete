@@ -2,12 +2,12 @@
 
 # Computational Rheology and Mechanics of Concrete
 
-**Flowability Tests, Pipeline Pumping, and 3D Printing — Learned by Computing in 42 Executed Jupyter Notebooks**
+**Flowability Tests, Pipeline Pumping, and 3D Printing — Learned by Computing in 48 Executed Jupyter Notebooks**
 
 [![tests](https://github.com/ktwyw/engrheoconcrete/actions/workflows/tests.yml/badge.svg)](https://github.com/ktwyw/engrheoconcrete/actions/workflows/tests.yml)
 [![book](https://github.com/ktwyw/engrheoconcrete/actions/workflows/book.yml/badge.svg)](https://ktwyw.github.io/engrheoconcrete/)
 [![Python](https://img.shields.io/badge/python-3.10%20%7C%203.11%20%7C%203.12%20%7C%203.13-blue)](pyproject.toml)
-[![executed notebooks](https://img.shields.io/badge/executed%20notebooks-42-orange)](#whats-inside)
+[![executed notebooks](https://img.shields.io/badge/executed%20notebooks-48-orange)](#whats-inside)
 [![code: MIT](https://img.shields.io/badge/code-MIT-green)](LICENSE)
 [![text: CC BY 4.0](https://img.shields.io/badge/text-CC%20BY%204.0-lightgrey)](DATA_LICENSE.md)
 
@@ -21,7 +21,7 @@
 
 </div>
 
-Fresh cementitious materials traverse four coupled mechanical regimes between mixing and structural service: **multiscale suspension rheology and inverse viscometry**, **free-surface and confined flowability tests**, **two-fluid pipeline concrete pumping**, and **3D concrete printing extrusion, buildability, and hardened limit analysis**. This open textbook builds the governing mechanics of all four regimes from first principles and computes each transparently with **`engrheoconcrete`** — a minimal-core Python package requiring **only NumPy and SciPy** (with Matplotlib lazy-loaded via PEP 562). All **21 chapter notebooks** (starting with a zero-prerequisite **Chapter 00 Foundations Primer**) and **21 worked-solution notebooks** (63 graded computational exercises) are stored pre-executed and paired with [Notation](docs/notation.md), [Independent Validation Checks](docs/validation.md), and an 89-entry [Primary Bibliography](docs/references.md).
+Fresh cementitious materials traverse five coupled mechanical regimes between mixing and structural service: **multiscale suspension rheology and inverse viscometry**, **free-surface and confined flowability tests**, **two-fluid pipeline concrete pumping**, **3D concrete printing extrusion, buildability, and hardened mechanics**, and **discrete coarse-aggregate jamming, boom-pump network transients, and dual Upper/Lower-Bound limit analysis**. This open textbook builds the governing mechanics of all five regimes from first principles and computes each transparently with **`engrheoconcrete`** — a minimal-core Python package requiring **only NumPy and SciPy** (with Matplotlib lazy-loaded via PEP 562). All **24 chapter notebooks** (starting with a zero-prerequisite **Chapter 00 Foundations Primer**) and **24 worked-solution notebooks** (72 graded computational exercises) are stored pre-executed and paired with [Interactive Virtual Labs](https://ktwyw.github.io/engrheoconcrete/interactive-labs/), [Notation](docs/notation.md), [Independent Validation Checks](docs/validation.md), and a 93-entry [Primary Bibliography](docs/references.md).
 
 ## Start in 60 seconds
 
@@ -32,19 +32,19 @@ pip install -e ".[notebooks]"
 jupyter lab notebooks/ch00_foundations_primer.ipynb
 ```
 
-Or read all 42 pre-executed chapter and solution notebooks and experiment with the **four zero-server browser physics sliders** ([Interactive Virtual Labs](https://ktwyw.github.io/engrheoconcrete/interactive-labs/)) directly on the [live MyST Book site](https://ktwyw.github.io/engrheoconcrete/), or open any notebook standalone in Google Colab (each notebook's first code cell auto-installs `engrheoconcrete` when opened outside a local checkout).
+Or read all 48 pre-executed chapter and solution notebooks and experiment with the **four zero-server browser physics sliders** ([Interactive Virtual Labs](https://ktwyw.github.io/engrheoconcrete/interactive-labs/)) directly on the [live MyST Book site](https://ktwyw.github.io/engrheoconcrete/), or open any notebook standalone in Google Colab (each notebook's first code cell auto-installs `engrheoconcrete` when opened outside a local checkout).
 
 ## How to read this book — Three guided reading tracks
 
 Every chapter begins with a plain-English **"Physical Picture First — Everyday Intuition"** opener using tangible numbers (`Pa`, `mm`, `L/s`), while specialized mathematical proofs and PDE discretizations are modularized inside **"Advanced Deep Dive"** subsections so students and researchers can study the same book at their chosen depth:
 
 - **Track A — Undergraduate & Beginner Core (~8–10 h, no prior rheology required):** [`Ch 00`](notebooks/ch00_foundations_primer.ipynb) (Foundations Primer) → [`Ch 01`](notebooks/ch01_suspensions_and_unified_viscoplasticity.ipynb) → [`Ch 02`](notebooks/ch02_thixotropy_and_evp_kinetics.ipynb) → [`Ch 06`](notebooks/ch06_tall_cone_slump_mechanics.ipynb) → [`Ch 07`](notebooks/ch07_slump_flow_spreading_and_t500.ipynb) → [`Ch 11`](notebooks/ch11_single_fluid_pipe_and_tozzi_hartt.ipynb) → [`Ch 12`](notebooks/ch12_twofluid_pumping_unification_and_field.ipynb) → [`Ch 17`](notebooks/ch17_multilayer_evp_and_coreshell_printability.ipynb) → [`Ch 18`](notebooks/ch18_curing_offearth_3dp_and_wall_buckling.ipynb) *(skim `Advanced Deep Dive` subsections on first pass; solve `[Warm-Up]` and `[Core]` exercises)*.
-- **Track B — Concrete Lab, Pumping & 3DCP Engineer:** `Ch 00–05` (viscometry, hysteresis avoidance & tribometry) → `Ch 06–10` (slump, `LCPC-Box`, formwork pressure, V-funnel, L-box, squeeze & `BTRHEOM`) → `Ch 12 & 14` (two-fluid field pumping & 2-pipe lubrication-layer calibration) → `Ch 15, 17 & 18` (nozzles, core–shell pumping memory & printability maps).
-- **Track C — Graduate Computational Mechanics & Research:** Complete `Ch 00–20` including all **`Advanced Deep Dive`** derivations and **`[Advanced]`** exercises.
+- **Track B — Concrete Lab, Pumping & 3DCP Engineer:** `Ch 00–05` (viscometry, hysteresis avoidance & tribometry) → `Ch 06–10 & 21` (slump, `LCPC-Box`, formwork pressure, V-funnel, L-box, squeeze, `BTRHEOM` & discrete rebar blocking risk) → `Ch 12, 14 & 22` (two-fluid field pumping, 2-pipe lubrication-layer calibration, boom elbows/reducers & S-valve transients) → `Ch 15, 17, 18 & 23` (nozzles, core–shell pumping memory, printability maps & certified UB/LB collapse brackets).
+- **Track C — Graduate Computational Mechanics & Research:** Complete `Ch 00–23` including all **`Advanced Deep Dive`** derivations and **`[Advanced]`** exercises.
 
 ## Status
 
-Complete (release `1.2.0`): all 21 chapter notebooks, 21 worked-solution notebooks (63 exercises), and 4 zero-server interactive browser virtual labs are verified against independent analytical solutions, multi-grid convergence studies ($O(h^2)$, $O(h^4)$, $O(\Delta t^4)$), $SO(2)$ rotation and $10^{\pm 6}$ unit-scale invariance checks, and primary laboratory and field benchmarks.
+Complete (release `1.3.0`): all 24 chapter notebooks, 24 worked-solution notebooks (72 exercises), and 4 zero-server interactive browser virtual labs are verified against independent analytical solutions, multi-grid convergence studies ($O(h^2)$, $O(h^4)$, $O(\Delta t^4)$), $SO(2)$ rotation and $10^{\pm 6}$ unit-scale invariance checks, and primary laboratory and field benchmarks.
 
 ## What the checks show
 
@@ -73,10 +73,13 @@ Every model and numerical solver in `engrheoconcrete` is verified against indepe
 | Off-Earth curing & buckling (Ch. 18) | $C^1$ cubic Hermite `solve_suiker_wall_stability` | exact Bessel $J_{-1/3}$ Greenhill factor $7.83735$; Mollah (2026) lunar curing | order $4.00$ |
 | Reinforced 3DCP beams (Ch. 19) | `CM-2D` & cohesive-frictional `IFM-2D` `solve_beam_fem` | $SO(2)$ Rankine–Hill rotation invariance; van den Heever (2022) `C1–C3` | $10^{-14}$ |
 | Minimass trusses & convex FELA (Ch. 20) | `solve_cft_graphic_statics`, HiGHS LP `solve_2d_lower_bound_fela_punch` | Maxwell nodal equilibrium; strict lower bound $N_c \le 2 + \pi$ at $1\,\text{MPa}$ | $10^{-13}$; $96.9\%$ LB |
+| Rebar blocking & soft-sphere DEM (Ch. 21) | `roussel_2009_blocking_probability`, Velocity-Verlet `simulate_2d_dem_particles` | linear momentum ($10^{-14}$), elastic energy ($10^{-4}$), and analytical restitution $e_n(\zeta)$ | $< 1.2\%$ |
+| Boom networks & MOC transients (Ch. 22) | `evaluate_boom_pipeline_circuit`, 1D MOC `simulate_1d_moc_piston_pumping` | exact steady collapse onto Zhaidarbek–Wang drop; S-valve ripple damping & scale invariance | $< 0.2\%$; $10^{-10}$ |
+| Upper-Bound FELA & dual bracket (Ch. 23) | Sloan–Kleeman `solve_2d_upper_bound_fela_punch`, `bracket_2d_fela_punch` | certified $N_c^{\text{LB}} \le 2+\pi \le N_c^{\text{UB}}$ & frictionless-sheet limit $N_c^* \to 4.0$ | $0.45\%$ midpoint |
 
 ## Gallery
 
-All 21 chapter verification figures are generated directly by executing the chapter notebooks (`180–240` DPI; click any panel for full resolution):
+All 24 chapter verification figures are generated directly by executing the chapter notebooks (`180–240` DPI; click any panel for full resolution):
 
 <p align="center">
   <a href="docs/images/ch00_foundations_primer.png"><img src="docs/images/ch00_foundations_primer.png" width="760" alt="Chapter 00 foundations primer"></a><br>
@@ -125,8 +128,17 @@ All 21 chapter verification figures are generated directly by executing the chap
   <td align="center"><a href="docs/images/ch19_reinforced_3dcp_beams.png"><img src="docs/images/ch19_reinforced_3dcp_beams.png" width="400" alt="Chapter 19 reinforced 3DCP beams"></a><br><sub>Ch. 19: orthotropic Rankine–Hill CM-2D vs discrete cohesive-interlayer IFM-2D 3DCP beams</sub></td>
   <td align="center"><a href="docs/images/ch20_minimass_and_fela.png"><img src="docs/images/ch20_minimass_and_fela.png" width="400" alt="Chapter 20 Minimass graphic statics and FELA"></a><br><sub>Ch. 20: Minimass Constant Force Truss graphic statics &amp; Sloan 2D Lower-Bound convex FELA</sub></td>
 </tr>
+<tr>
+  <td align="center"><a href="docs/images/ch21_aggregate_jamming_dem.png"><img src="docs/images/ch21_aggregate_jamming_dem.png" width="400" alt="Chapter 21 aggregate jamming and rebar DEM"></a><br><sub>Ch. 21: Roussel (2009) probabilistic rebar filtration &amp; 2D soft-sphere DEM multi-grain arch jamming</sub></td>
+  <td align="center"><a href="docs/images/ch22_pipeline_networks_transients.png"><img src="docs/images/ch22_pipeline_networks_transients.png" width="400" alt="Chapter 22 boom pipeline networks and MOC transients"></a><br><sub>Ch. 22: boom-pump reducers/elbows, air-entrained wave speed &amp; 1D MOC dual-piston ripple damping</sub></td>
+</tr>
 </tbody>
 </table>
+
+<p align="center">
+  <a href="docs/images/ch23_fela_duality_bracketing.png"><img src="docs/images/ch23_fela_duality_bracketing.png" width="760" alt="Chapter 23 Upper-Bound FELA and dual plasticity bracketing"></a><br>
+  <sub>Ch. 23: Sloan–Kleeman 2D discontinuous-velocity Upper-Bound FELA &amp; certified two-sided 3DCP collapse bracket [N<sub>c</sub><sup>LB</sup>, N<sub>c</sub><sup>UB</sup>]</sub>
+</p>
 
 ## Installation
 
@@ -213,12 +225,20 @@ print(f"Required modified pressure gradient at 12 L/s: G = {g_req / 1e3:.3f} kPa
 | [19. Reinforced 3DCP beams & discrete interlayers](notebooks/ch19_reinforced_3dcp_beams_and_interlayers.ipynb) | orthotropic Rankine–Hill smeared continuum (`CM-2D`) vs discrete cohesive-frictional zero-thickness interlayer (`IFM-2D`) + bonded rebar deep-beam FEM | $SO(2)$ arbitrary-angle frame-rotation invariance, van den Heever et al. (2022) `C1–C3` deep beams |
 | [20. Minimass graphic statics & convex FELA](notebooks/ch20_minimass_graphic_statics_and_convex_fela.ipynb) | Constant Force Truss form-finding & Maxwell reciprocal diagram, Eurocode 2 stepped-chord capacity, Sloan 2D discontinuous-stress Lower-Bound HiGHS LP FELA | nodal force closure to $10^{-13}$, Coward & Sørensen (2023) `Beams 1–3`, strict lower bound $N_c \le 2 + \pi$ |
 
-Executed worked solutions (63 exercises with difficulty tags, mathematical strategy notes, and `assert` checks):
-[00](solutions/ch00_foundations_solutions.ipynb) · [01](solutions/ch01_suspensions_solutions.ipynb) · [02](solutions/ch02_thixotropy_evp_solutions.ipynb) · [03](solutions/ch03_couette_inverse_solutions.ipynb) · [04](solutions/ch04_tikhonov_plug_solutions.ipynb) · [05](solutions/ch05_ribbed_tribometry_solutions.ipynb) · [06](solutions/ch06_tall_cone_slump_solutions.ipynb) · [07](solutions/ch07_slump_flow_t500_solutions.ipynb) · [08](solutions/ch08_lcpc_formwork_solutions.ipynb) · [09](solutions/ch09_vfunnel_lbox_solutions.ipynb) · [10](solutions/ch10_squeeze_btrheom_solutions.ipynb) · [11](solutions/ch11_single_fluid_pipe_solutions.ipynb) · [12](solutions/ch12_twofluid_pumping_solutions.ipynb) · [13](solutions/ch13_particle_migration_solutions.ipynb) · [14](solutions/ch14_ll_identifiability_solutions.ipynb) · [15](solutions/ch15_nozzles_dies_annular_solutions.ipynb) · [16](solutions/ch16_extrudate_swell_solutions.ipynb) · [17](solutions/ch17_multilayer_evp_3dcp_solutions.ipynb) · [18](solutions/ch18_offearth_buckling_solutions.ipynb) · [19](solutions/ch19_reinforced_beams_solutions.ipynb) · [20](solutions/ch20_minimass_fela_solutions.ipynb).
+**Part V — Discrete Jamming, Pipeline Networks & Dual Limit Analysis (Chapters 21–23)**
+
+| Chapter | Topics | Independent Checks |
+|---|---|---|
+| [21. Discrete aggregate jamming & rebar DEM](notebooks/ch21_aggregate_jamming_and_rebar_dem.ipynb) | Fuller–Thompson coarse grading, Roussel et al. (2009) volume-dependent Poisson rebar filtration, 2D Velocity-Verlet soft-sphere DEM with Coulomb friction & mortar drag | momentum ($10^{-14}$), symplectic energy ($10^{-4}$), analytical restitution $e_n(\zeta)$, multi-grain arch jamming ($D_{\max} < b$) |
+| [22. Boom-pump networks & 1D MOC piston transients](notebooks/ch22_pipeline_networks_and_transients.ipynb) | serial boom-pump hydraulics (`DN150/DN125` pipes, conical reducers, $90^\circ$ elbows & $L_{\text{eq}}$), Wood air-entrained wave speed, 1D MOC dual-piston S-valve transient solver | exact steady collapse onto Zhaidarbek–Wang drop, outlet ripple attenuation, $10^{\pm 6}$ unit-scale invariance |
+| [23. Kinematic Upper-Bound FELA & dual bracketing](notebooks/ch23_upper_bound_fela_and_duality.ipynb) | Sloan & Kleeman (1995) 2D discontinuous-velocity UB-FELA, circumscribed outer yield polygon duality, anisotropic directional edge cohesion, coupled `[LB, UB]` bracket | certified $N_c^{\text{LB}} \le 2+\pi \le N_c^{\text{UB}}$, monotone two-sided pinch, Hill 2-wedge hierarchy ($4\sqrt{2}$), laminate $N_c^* \to 4.0$ |
+
+Executed worked solutions (72 exercises with difficulty tags, mathematical strategy notes, and `assert` checks):
+[00](solutions/ch00_foundations_solutions.ipynb) · [01](solutions/ch01_suspensions_solutions.ipynb) · [02](solutions/ch02_thixotropy_evp_solutions.ipynb) · [03](solutions/ch03_couette_inverse_solutions.ipynb) · [04](solutions/ch04_tikhonov_plug_solutions.ipynb) · [05](solutions/ch05_ribbed_tribometry_solutions.ipynb) · [06](solutions/ch06_tall_cone_slump_solutions.ipynb) · [07](solutions/ch07_slump_flow_t500_solutions.ipynb) · [08](solutions/ch08_lcpc_formwork_solutions.ipynb) · [09](solutions/ch09_vfunnel_lbox_solutions.ipynb) · [10](solutions/ch10_squeeze_btrheom_solutions.ipynb) · [11](solutions/ch11_single_fluid_pipe_solutions.ipynb) · [12](solutions/ch12_twofluid_pumping_solutions.ipynb) · [13](solutions/ch13_particle_migration_solutions.ipynb) · [14](solutions/ch14_ll_identifiability_solutions.ipynb) · [15](solutions/ch15_nozzles_dies_annular_solutions.ipynb) · [16](solutions/ch16_extrudate_swell_solutions.ipynb) · [17](solutions/ch17_multilayer_evp_3dcp_solutions.ipynb) · [18](solutions/ch18_offearth_buckling_solutions.ipynb) · [19](solutions/ch19_reinforced_beams_solutions.ipynb) · [20](solutions/ch20_minimass_fela_solutions.ipynb) · [21](solutions/ch21_aggregate_dem_solutions.ipynb) · [22](solutions/ch22_pipeline_network_solutions.ipynb) · [23](solutions/ch23_upper_bound_fela_solutions.ipynb).
 
 ## The package (`engrheoconcrete`)
 
-All 20 physics modules depend solely on **NumPy and SciPy** (verified in CI by an isolated minimal-wheel job from `/tmp`); Matplotlib is lazy-loaded only when `engrheoconcrete.plotting` helpers are accessed.
+All 23 physics modules depend solely on **NumPy and SciPy** (verified in CI by an isolated minimal-wheel job from `/tmp`); Matplotlib is lazy-loaded only when `engrheoconcrete.plotting` helpers are accessed.
 
 | Module | Chapter | Purpose |
 |---|---|---|
@@ -242,6 +262,9 @@ All 20 physics modules depend solely on **NumPy and SciPy** (verified in CI by a
 | `engrheoconcrete.curing_buckling` | 18 | Bessel $J_{-1/3}$ Greenhill self-weight factor, $C^1$ cubic Hermite Suiker wall buckling vs plastic collapse solver, altered-gravity lunar regolith curing (Mollah, 2026) |
 | `engrheoconcrete.reinforced_beams` | 19 | frame-invariant orthotropic Rankine–Hill continuum (`CM-2D`) and discrete cohesive-frictional interlayer (`IFM-2D`) + rebar FEM for 3DCP beams (van den Heever, 2022) |
 | `engrheoconcrete.truss_fela` | 20 | Constant Force Truss graphic statics, Eurocode 2 Minimass stepped-chord analysis (Coward & Sørensen, 2023), nondimensionalized Sloan 2D Lower-Bound HiGHS LP FELA |
+| `engrheoconcrete.aggregate_jamming` | 21 | Fuller–Thompson grading, Roussel et al. (2009) probabilistic rebar filtration, pure-NumPy 2D Velocity-Verlet soft-sphere DEM rebar-gate kernel |
+| `engrheoconcrete.pipeline_network` | 22 | serial boom-pump networks (`StraightPipeSegment`, `TaperedReducerSegment`, `ElbowBendSegment`), Wood air-entrained wave speed, 1D MOC dual-piston transient solver |
+| `engrheoconcrete.upper_bound_fela` | 23 | Sloan & Kleeman (1995) 2D discontinuous-velocity Upper-Bound FELA, anisotropic directional edge cohesion, coupled `[LB, UB]` duality bracket `bracket_2d_fela_punch` |
 | `engrheoconcrete.plotting` | all | lazy-loaded publication Matplotlib styling, Okabe–Ito palette, `panel_label`, and sign-aware `slope_triangle` |
 
 ## Companion books
@@ -256,7 +279,7 @@ All 20 physics modules depend solely on **NumPy and SciPy** (verified in CI by a
 | [rheology-constitutive-laws](https://github.com/ktwyw/rheology-constitutive-laws) | Stress, finite deformation, elastic solids, viscous & yield-stress liquids, and linear & nonlinear viscoelastic constitutive laws across 16 chapters |
 | [rheometry-by-computing](https://github.com/ktwyw/rheometry-by-computing) | Rheological measurement, working equations, end/slip/inertia corrections, and signal analysis across 18 chapters |
 | [rheology-complex-fluids](https://github.com/ktwyw/rheology-complex-fluids) | Microstructural rheology of dilute & concentrated suspensions, emulsions, colloids, fractal gels, polymer solutions, and entangled melts across 16 chapters |
-| **`engrheoconcrete`** *(this repo)* | Foundations primer plus multiscale cementitious suspension rheology, Couette inverse viscometry, slump/flowability lubrication PDEs, two-fluid pipeline concrete pumping, 3D concrete printing buildability, and hardened convex limit analysis across 21 chapters |
+| **`engrheoconcrete`** *(this repo)* | Foundations primer plus multiscale cementitious suspension rheology, Couette inverse viscometry, slump/flowability lubrication PDEs, discrete rebar jamming DEM, two-fluid pipeline concrete pumping networks & transients, 3D concrete printing buildability, and dual Upper/Lower-Bound convex limit analysis across 24 chapters |
 
 **Related yield-stress & processing companions**
 
@@ -265,9 +288,9 @@ All 20 physics modules depend solely on **NumPy and SciPy** (verified in CI by a
 
 ## Scope and limitations
 
-- **Part I–II (Viscometry & Flowability, Ch. 01–10):** Continuum suspension laws assume macroscopically homogeneous shear without discrete coarse-aggregate jamming (`D_max` comparable to narrow gaps); `LCPC-Box`, slump-flow, and L-box solvers employ depth-integrated shallow viscoplastic lubrication (`H/R << 1`), with L-box rebar resistance represented via a calibrated 1D localized porous-screen drag proxy rather than 3D discrete-element contact.
-- **Part III (Pipeline Pumping & Dies, Ch. 11–15):** Two-fluid pipeline equations assume steady, isothermal, fully developed coaxial laminar flow with an established mortar lubrication layer; transient piston stroke compressibility, bend secondary flows, and coarse-aggregate bridging blockages require 3D multiphase CFD-DEM.
-- **Part IV (3DCP & Hardened Mechanics, Ch. 16–20):** Planar extrudate swell, `B-bar` multi-layer EVP deposition, and 2D reinforced beam / Lower-Bound FELA solvers operate in 2D plane-strain or plane-stress cross-sections designed to run in seconds on a laptop CPU so every matrix operator and yield constraint remains inspectable.
+- **Part I–II & Ch. 21 (Viscometry, Flowability & Rebar Jamming):** `LCPC-Box`, slump-flow, and L-box continuum solvers employ depth-integrated shallow viscoplastic lubrication (`H/R << 1`), complemented in Chapter 21 by Roussel et al. (2009) probabilistic filtration and 2D soft-sphere DEM arch-jamming mechanics; full 3D non-spherical polyhedral aggregate interlocking coupled two-way to free-surface VOF mortar requires dedicated 3D CFD-DEM.
+- **Part III & Ch. 22 (Pipeline Pumping Networks & Transients):** Chapters 11–15 and 22 cover steady coaxial two-fluid pumping, radial Phillips particle migration, conical reducers, curved $90^\circ$ elbows, and 1D weakly compressible Method-of-Characteristics dual-piston S-valve transients; 3D secondary Dean vortices inside elbows and water-filtration consolidation blockages in unsaturated porous aggregates remain active 3D multiphase research problems.
+- **Part IV & Ch. 23 (3DCP & Certified Dual Limit Analysis):** Planar extrudate swell, `B-bar` multi-layer EVP deposition, 2D reinforced deep-beam FEM, and coupled Sloan Lower-Bound + Sloan–Kleeman Upper-Bound FELA (`bracket_2d_fela_punch`) operate in 2D plane-strain or plane-stress cross-sections designed to execute in seconds on a laptop CPU so every matrix operator and convex duality constraint remains inspectable.
 
 ---
 
@@ -283,7 +306,7 @@ If you use this open textbook or `engrheoconcrete` in teaching or research, plea
 @software{Wang2027engrheoconcrete,
   author  = {Wang, Yanwei},
   title   = {engrheoconcrete: Computational Rheology and Mechanics of Concrete — Flowability Tests, Pipeline Pumping, and 3D Printing},
-  version = {1.2.0},
+  version = {1.3.0},
   year    = {2027},
   url     = {https://github.com/ktwyw/engrheoconcrete}
 }
