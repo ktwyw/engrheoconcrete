@@ -14,10 +14,11 @@
 
 ## Scope and Philosophy
 
-Fresh cementitious materials traverse four coupled mechanical regimes between mixing and structural service. This 20-chapter executable book and minimal-core Python package (`engrheoconcrete`, requiring only `numpy` and `scipy` in its physics core) develops each regime from governing conservation and constitutive equations, implements every numerical operator transparently from scratch, and verifies every prediction against independent analytical limits, multi-grid convergence rates, and primary experimental datasets:
+Fresh cementitious materials traverse four coupled mechanical regimes between mixing and structural service. This 21-chapter executable book (an onboarding **Chapter 00 Foundations Primer** plus four 5-chapter parts) and minimal-core Python package (`engrheoconcrete`, requiring only `numpy` and `scipy` in its physics core) develops each regime from everyday physical intuition and governing conservation equations, implements every numerical operator transparently from scratch, and verifies every prediction against independent analytical limits, multi-grid convergence rates, and primary experimental datasets:
 
 | Part | Chapters | Governing Physics & Numerical Solvers |
 | :--- | :--- | :--- |
+| **Foundations Primer** | **Ch 00** | Everyday intuition for yield stress $\tau_0$ in Pascals, sliding-trowel stress vs apparent viscosity $\eta_{\text{app}}(\dot{\gamma})$, the four governing dimensionless numbers ($Bn, \tau_0^*, Re, \Lambda_{\text{thix}}$), 1D planar slit plug flow, and a 10-minute NumPy/SciPy survival kit (`np.where`, `leggauss`, `brentq`) |
 | **Part I — Constitutive Rheology & Inverse Viscometry** | **Ch 01–05** | Krieger–Dougherty & Chateau–Ovarlez–Trung suspension packing, signed 4-parameter yield-stress law, Roussel/Perrot thixotropy & Perzyna EVP, exact Krieger–Elrod Couette inverse & 3-branch Modified Bingham ($A \gtrless 0$), monotone Yeow–Ko–Tang Tikhonov recovery, 2D polar ribbed-rotor PDE, and two-fluid rotational tribometry |
 | **Part II — Physics & Simulation of Flowability Tests** | **Ch 06–10** | Tall-cone & Pashias cylindrical slump quadrature, 1D axisymmetric viscoplastic lubrication slump-flow/$T_{500}$ PDE + paste capillarity, planar LCPC-Box channel arrest & Ovarlez–Roussel passive thixotropic formwork pressure, V-funnel efflux & L-box rebar passing ability, and Stefan/Scott squeeze + BTRHEOM plastometry |
 | **Part III — Pipeline Concrete Pumping & Printhead Delivery** | **Ch 11–15** | Power-mapped 32-point Tozzi–Hartt single-fluid pipe quadrature & Weissenberg–Rabinowitsch reconstruction, Zhaidarbek & Wang (2023) exact two-fluid coaxial superposition (23 Kwon 350/548 m tests & 576 m vertical Burj Khalifa test), Phillips radial shear-induced particle migration, multi-diameter Fisher/profile-likelihood identifiability, and 2D rectangular dies + helical rotating-shaft printheads |
@@ -52,7 +53,21 @@ print(f"Required modified pressure gradient at 12 L/s: G = {g_req / 1e3:.3f} kPa
 
 ---
 
+## How to Read This Book: Three Guided Reading Tracks
+
+Every chapter opens with a plain-language **"Physical Picture First — Everyday Intuition"** section anchored in tangible physical numbers (`Pa`, `mm`, `L/s`), while heavy mathematical proofs and numerical discretizations are framed inside **"Advanced Deep Dive"** subsections so beginners and researchers can read the same book at their own depth:
+
+1. **Track A — Undergraduate & Beginner Core (~8–10 hours, no prior rheology required):**
+   - **Path:** `Ch 00` (Foundations Primer) → `Ch 01` (yield stress & suspensions) → `Ch 02` (thixotropy at rest) → `Ch 06` (Abrams slump cone) → `Ch 07` (slump-flow spreading & $T_{500}$) → `Ch 11` (single-fluid pipe plug flow) → `Ch 12` (lubrication-layer pipeline pumping) → `Ch 17` (multi-layer 3D concrete printing) → `Ch 18` (wall buckling vs plastic collapse).
+   - *Study tip:* Focus on the **Physical Picture First** openers, core force balances, figures, and `[Warm-Up]` / `[Core]` exercises; feel free to skim the **Advanced Deep Dive** subsections on your first pass.
+2. **Track B — Concrete Laboratory, Pumping & 3DCP Engineer:**
+   - **Path:** `Ch 00–05` (rotational viscometry, hysteresis avoidance, partial-plug inversion, and tribometry) → `Ch 06–10` (converting site slump, `LCPC-Box`, formwork pressure, V-funnel, L-box, squeeze, and `BTRHEOM` tests into physical `Pa` parameters) → `Ch 12 & 14` (two-fluid field pumping circuits and 2-pipe lubrication-layer calibration) → `Ch 15, 17 & 18` (nozzle pressure drops, core–shell pumping memory, and printable buildability maps).
+3. **Track C — Graduate Computational Mechanics & Research (Full Rigor):**
+   - **Path:** Sequential study of `Ch 00–20` including every **Advanced Deep Dive** derivation and `[Advanced]` exercise — covering endpoint-desingularized Krieger–Elrod and Tozzi–Hartt quadrature, Yeow–Ko–Tang monotone Tikhonov deconvolution, 2D polar ribbed-rotor and rectangular-die finite-volume PDEs, Phillips radial particle migration, `Q2-Q1` Taylor–Hood viscoelastic extrudate swell with SPD Lie-group conformation marching, Updated-Lagrangian `B-bar Q1` Perzyna EVP, $C^1$ Hermite self-weight wall buckling, Rankine–Hill / cohesive-interlayer deep-beam FEM, and Sloan 2D discontinuous-stress Lower-Bound convex FELA.
+
+---
+
 ## How to Use This Book
 
-- **Browse online:** Every chapter (`Ch 01`–`Ch 20`) and every worked-solution notebook (`Sol 01`–`Sol 20`, 60 solved exercises with mathematical derivations and passing `assert` checks) is pre-executed in the left navigation bar, alongside [Notation & Dimensionless Groups](notation.md), [Independent Validation Checks](validation.md), and the 89-entry [Primary Bibliography](references.md).
+- **Browse online:** Every chapter (`Ch 00`–`Ch 20`) and every worked-solution notebook (`Sol 00`–`Sol 20`, 63 solved exercises with difficulty tags, mathematical derivations, and passing `assert` checks) is pre-executed in the left navigation bar, alongside [Notation & Dimensionless Groups](notation.md), [Independent Validation Checks](validation.md), and the 89-entry [Primary Bibliography](references.md).
 - **Launch in 1 click in Google Colab or run locally:** Every chapter and worked-solution page includes a direct **Open in Google Colab** link at the top of the notebook and a self-bootstrapping import cell that automatically installs `engrheoconcrete` when opened standalone outside a local clone.

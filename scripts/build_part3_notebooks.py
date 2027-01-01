@@ -37,13 +37,17 @@ def build_ch11() -> tuple[list[dict], list[dict]]:
 # Chapter 11 · Single-Fluid Viscoplastic Pipe Flow and the Unified Tozzi–Hartt Integral Operator
 
 **Companion Book:** *Computational Rheology and Mechanics of Concrete* (Part III, §11.1–11.4)<br>
-**Prerequisites:** Part I (Chapters 01, 03), cylindrical momentum balance, integration by parts<br>
+**Prerequisites:** Chapters 00–01, cylindrical force balance<br>
 **Estimated Study Time:** 65 minutes
 
 ---
 
 ## 1. Context, Motivation & Learning Objectives
 
+### Physical Picture First — Everyday Intuition
+Squeeze a tube of stiff caulk through a long cylindrical nozzle: just as we saw in the flat planar gap of Chapter 00, shear stress inside a round pipe of radius $R$ starts at **zero along the centerline** and climbs linearly to $\tau_w = \frac{1}{2} G R$ at the pipe wall. That means the core inside $r \le r_{\text{plug}} = 2\tau_0 / G$ never yields — it glides down the pipe like a solid cylindrical dowel. What if the pipe points straight up a skyscraper? During the `576 m` vertical concrete pump up the Burj Khalifa, the pump header delivered $17.1\,\text{MPa}$ (`171 bar`): $13.56\,\text{MPa}$ (`79%`) simply balanced the dead weight $\rho g \Delta h$ of the concrete column, while the remaining $3.54\,\text{MPa}$ (`21%`, or $G = 5.38\,\text{kPa/m}$) overcame pipe shear friction. Subtracting gravity head upfront via **modified pressure** $\mathcal{P} = p + \rho g h$ lets a single formula handle horizontal, inclined, and vertical pipelines identically.
+
+### Mathematical Role in Pipeline Unification
 Before analyzing coaxial lubrication-layer concrete pumping in Chapter 12, we establish the exact single-fluid Hagen–Poiseuille operator $Q_{\text{HP}}(\eta, R, G)$ because Zhaidarbek, Tleubek, Berdibek, and Wang (2023) proved that *every* coaxial multi-shell concrete pipeline flow is an algebraic linear combination of single-fluid operators evaluated at consecutive shell radii. Moreover, single-fluid viscoplastic pipe mechanics governs paste delivery hoses, inline pipe viscometers, and the high-shear limiting behavior of mortar priming slurries.
 
 In this chapter we formulate modified pressure $\mathcal{P} = p + \rho g h$ unifying horizontal and ultra-high-rise vertical pipelines (Eq. 8 of Zhaidarbek & Wang, 2023), derive the closed-form Buckingham–Reiner, Herschel–Bulkley, and Feys–Zhaidarbek Modified Bingham pipe equations (Eqs. 14–18), implement the 32-point Gauss–Legendre Tozzi–Hartt shear-rate quadrature (Eqs. 19–20) for arbitrary 4-parameter yield-stress fluids, and invert pipe-viscometer $(G, Q)$ data via the Weissenberg–Rabinowitsch wall-shear transformation.
@@ -63,6 +67,10 @@ For steady, axisymmetric, incompressible, fully developed flow along a circular 
 $$\tau(r) = \frac{1}{2} G r, \qquad \tau_w = \tau(R) = \frac{1}{2} G R, \qquad r_{\text{plug}} = \min\!\left(R, \frac{2\tau_0}{G}\right).$$
 
 ### 2.2 The Tozzi–Hartt Shear-Rate Integral Operator
+
+#### Advanced Deep Dive — Double Integration by Parts into Shear-Rate Space & Rabinowitsch Inversion
+*(Note for Track A beginners: you may skim the two integration-by-parts steps below on first reading; physically, $Q_{\text{HP}}(\eta, R, G)$ simply integrates the plug-and-shear velocity profile of Figure 11a for any yield-stress fluid.)*
+
 Integrating volumetric discharge $Q = 2\pi\int_0^R u_z(r) r\,dr$ by parts with no-slip $u_z(R) = 0$ and $-du_z/dr = \dot{\gamma}(\tau(r))$ gives $Q = \frac{\pi R^3}{\tau_w^3}\int_{\tau_0}^{\tau_w} \tau^2 \dot{\gamma}(\tau)\,d\tau$. Applying a second integration by parts in shear-rate space $\tau = f(\dot{\gamma})$ over $\dot{\gamma} \in [0, \dot{\gamma}_w]$ where $\dot{\gamma}_w = f^{-1}(\tau_w)$ yields the Tozzi and Hartt (2021) / Zhaidarbek and Wang (2023, Eqs. 19–20) operator:
 
 $$Q_{\text{HP}}(\eta, R, G) = \frac{\pi \dot{\gamma}_w R^3}{3}\left[1 - \int_0^1 \left(\frac{f(u\,\dot{\gamma}_w)}{\tau_w}\right)^3 du\right], \qquad \tau_w > \tau_0.$$
@@ -197,9 +205,9 @@ plt.show()
 
 ## 6. Exercises ("Implement It Yourself")
 
-1. **Exercise 1 (Smooth Asymptotic Continuity of Modified Bingham as $c \to 0$):** Evaluate `q_hp_single_fluid` for Modified Bingham ($\tau_0 = 120\,\text{Pa}, \mu_p = 30\,\text{Pa}\cdot\text{s}$) across $c \in \{10^{-1}, 10^{-3}, 10^{-6}, 10^{-9}\}\,\text{Pa}\cdot\text{s}^2$ at $R = 0.0625\,\text{m}, G = 20\,\text{kPa/m}$ and verify monotonic $O(c)$ convergence to the exact Bingham Buckingham–Reiner value without floating-point noise.
-2. **Exercise 2 (Plug-Radius Ratio Identity $r_{\text{plug}} / R = \tau_0 / \tau_w$):** Using `single_fluid_radial_profile`, verify that `gdot_s` vanishes identically for all radial nodes $r \le r_{\text{plug}}$ and is strictly positive for all $r > r_{\text{plug}}$ across three pressure gradients $G \in \{6, 12, 24\}\,\text{kPa/m}$.
-3. **Exercise 3 (Casson Pipe Flow via Exact Closed-Form vs Tozzi–Hartt):** Derive the closed-form Casson pipe-flow equation $\frac{Q}{\pi R^3 (\tau_w / \eta_\infty)} = \frac{1}{4} - \frac{4}{7}\sqrt{\xi} + \frac{1}{3}\xi - \frac{1}{84}\xi^4$ ($\xi = \tau_0 / \tau_w$) and verify machine-precision agreement (`< 1e-13`) with `q_hp_tozzi_hartt(UnifiedYieldStressFluid.casson(tau_0, eta_inf), R, G)`.
+1. **Exercise 1 `[Core]` (Smooth Asymptotic Continuity of Modified Bingham as $c \to 0$):** Evaluate `q_hp_single_fluid` for Modified Bingham ($\tau_0 = 120\,\text{Pa}, \mu_p = 30\,\text{Pa}\cdot\text{s}$) across $c \in \{10^{-1}, 10^{-3}, 10^{-6}, 10^{-9}\}\,\text{Pa}\cdot\text{s}^2$ at $R = 0.0625\,\text{m}, G = 20\,\text{kPa/m}$ and verify monotonic $O(c)$ convergence to the exact Bingham Buckingham–Reiner value without floating-point noise.
+2. **Exercise 2 `[Warm-Up]` (Plug-Radius Ratio Identity $r_{\text{plug}} / R = \tau_0 / \tau_w$):** Using `single_fluid_radial_profile`, verify that `gdot_s` vanishes identically for all radial nodes $r \le r_{\text{plug}}$ and is strictly positive for all $r > r_{\text{plug}}$ across three pressure gradients $G \in \{6, 12, 24\}\,\text{kPa/m}$.
+3. **Exercise 3 `[Advanced]` (Casson Pipe Flow via Exact Closed-Form vs Tozzi–Hartt):** Derive the closed-form Casson pipe-flow equation $\frac{Q}{\pi R^3 (\tau_w / \eta_\infty)} = \frac{1}{4} - \frac{4}{7}\sqrt{\xi} + \frac{1}{3}\xi - \frac{1}{84}\xi^4$ ($\xi = \tau_0 / \tau_w$) and verify machine-precision agreement (`< 1e-13`) with `q_hp_tozzi_hartt(UnifiedYieldStressFluid.casson(tau_0, eta_inf), R, G)`.
 """),
     ]
 
@@ -275,13 +283,17 @@ def build_ch12() -> tuple[list[dict], list[dict]]:
 # Chapter 12 · Two-Fluid Concrete Pumping with a Lubrication Layer: Unification and Field Pipelines
 
 **Companion Book:** *Computational Rheology and Mechanics of Concrete* (Part III, §12.1–12.5)<br>
-**Prerequisites:** Chapters 01, 05, and 11, coaxial boundary-value continuity<br>
+**Prerequisites:** Chapters 00, 01, and 11<br>
 **Estimated Study Time:** 75 minutes
 
 ---
 
 ## 1. Context, Motivation & Learning Objectives
 
+### Physical Picture First — Everyday Intuition
+How can a concrete pump push heavy gravel concrete (`30–50 m^3/h`) half a kilometer down a `125 mm` (`DN125`) steel pipeline without needing impossible pressures? Picture sliding a firm sausage down a narrow tube lined with a `2 mm` film of warm butter: the coarse gravel concrete in the middle (`96%` of the pipe radius) barely shears at all — instead, **over `70%` of the forward speed happens across a `1–3 mm` stone-free mortar lubrication layer (`LL`)** hugging the steel wall, whose viscosity ($\mu_{\text{LL}} \approx 1.5\text{–}3\,\text{Pa}\cdot\text{s}$) is ten to twenty times lower than the bulk concrete ($\mu_{\text{bulk}} \approx 28\text{–}40\,\text{Pa}\cdot\text{s}$). In stiff vibrated concrete (`Case I`), the entire bulk core rides undisturbed on that mortar film; in fluid SCC (`Case II`), the outer rim of the bulk core shears gently atop the fast wall slip.
+
+### Two-Decade Literature Unification
 During concrete pumping, wall exclusion and shear-induced particle migration (Chapter 13) deplete coarse aggregates from a thin $1\text{–}3\,\text{mm}$ annulus adjacent to the steel pipe wall, creating a low-viscosity mortar **lubrication layer (`LL`)** surrounding the bulk concrete core. Over two decades, separate analytical equations were published for plug-core conventional vibrated concrete (`CVC`, Kaplan et al., 2001, 2005), dual-Bingham self-compacting concrete (`SCC`, Kwon et al., 2013; Khatib & Khayat, 2021), and sliding-pipe (`SLIPER`, Mechtcherine et al., 2014) predictions.
 
 Zhaidarbek, Tleubek, Berdibek, and Wang (2023, *Cement and Concrete Research* 163, 107035) proved that **all** coaxial two-fluid concrete pumping regimes — whether `CVC` or `SCC`, Bingham, Herschel–Bulkley, Modified Bingham, or mixed constitutive pairs — collapse into a single three-term algebraic superposition of Chapter 11's single-fluid Hagen–Poiseuille operator $Q_{\text{HP}}$.
@@ -304,6 +316,10 @@ $$Q = \underbrace{Q_{\text{HP}}(\eta_{\text{LL}}, R, G) - Q_{\text{HP}}(\eta_{\t
 - **Case II (`SCC` plug + sheared bulk zone, $r_{\text{plug}} < R - \ell$):** $Q_{\text{HP}}(\eta_{\text{bulk}}, R - \ell, G) > 0$ adds internal core shearing seamlessly with $C^1$ continuity across the transition $G^* = 2\tau_{0,\text{bulk}} / (R - \ell)$ (Eq. 12).
 
 ### 2.2 Two-Step Asymptotic Reduction to Kaplan (2001, 2005) and SLIPER
+
+#### Advanced Deep Dive — Thin-Layer Taylor Perturbation & Quartic Plug-Term Truncation
+*(Note for Track A beginners: you may skim the $\partial_R Q_{\text{HP}}$ perturbation steps below on first reading; focus on Equation 2.1's 3-term coaxial superposition $Q = Q_{\text{LL}}(R) - Q_{\text{LL}}(R-\ell) + Q_{\text{bulk}}(R-\ell)$, which is exact for every thickness $\ell$.)*
+
 Expanding $Q_{\text{HP}}(\eta_{\text{LL}}, R, G) - Q_{\text{HP}}(\eta_{\text{LL}}, R - \ell, G)$ to first order in $\ell / R \ll 1$ via $\frac{\partial}{\partial R} Q_{\text{HP}}(\eta, R, G) = \pi R^2 f^{-1}(\tau_w)$ gives the **Extended Kaplan** formula (Zhaidarbek & Wang, 2023, Eqs. 21–23):
 
 $$Q_{\text{Kaplan}} = \pi R^2 \ell\,f_{\text{LL}}^{-1}(\tau_w) + Q_{\text{HP}}(\eta_{\text{bulk}}, R, G).$$
@@ -485,9 +501,9 @@ plt.show()
 
 ## 6. Exercises ("Implement It Yourself")
 
-1. **Exercise 1 ($C^1$ Smoothness Across the Case I / Case II Transition $G^*$):** For `cfg_kap` ($R = 0.0625\,\text{m}, \ell = 0.003\,\text{m}, \tau_{0,\text{bulk}} = 80\,\text{Pa}$), compute the exact critical pressure gradient $G^* = 2\tau_{0,\text{bulk}} / (R - \ell)$ separating Case I and Case II, and verify numerically that both $Q(G)$ and $dQ/dG$ are continuous across $G^*$ (`|dQ/dG(G*+) - dQ/dG(G*-)| / (dQ/dG) < 1e-4`).
-2. **Exercise 2 (N-Shell Coaxial Generalization — Appendix A of Zhaidarbek & Wang, 2023):** Implement a 3-shell telescoping superposition $Q_3 = [Q_{\text{HP}}(\eta_3, R_3) - Q_{\text{HP}}(\eta_3, R_2)] + [Q_{\text{HP}}(\eta_2, R_2) - Q_{\text{HP}}(\eta_2, R_1)] + Q_{\text{HP}}(\eta_1, R_1)$ and verify that setting $\eta_2 = \eta_1$ collapses identically (`< 1e-14`) to the 2-fluid formula with interface $R_2$.
-3. **Exercise 3 (Sensitivity of Pumping Pressure to Lubrication-Layer Thickness Depletion):** Compute the percentage jump in required pumping pressure gradient $G$ at $Q = 12\,\text{L/s}$ when lubrication-layer thickness thins from $\ell = 2.5\,\text{mm}$ to $\ell = 0.8\,\text{mm}$ due to water loss or poor paste volume.
+1. **Exercise 1 `[Core]` ($C^1$ Smoothness Across the Case I / Case II Transition $G^*$):** For `cfg_kap` ($R = 0.0625\,\text{m}, \ell = 0.003\,\text{m}, \tau_{0,\text{bulk}} = 80\,\text{Pa}$), compute the exact critical pressure gradient $G^* = 2\tau_{0,\text{bulk}} / (R - \ell)$ separating Case I and Case II, and verify numerically that both $Q(G)$ and $dQ/dG$ are continuous across $G^*$ (`|dQ/dG(G*+) - dQ/dG(G*-)| / (dQ/dG) < 1e-4`).
+2. **Exercise 2 `[Advanced]` (N-Shell Coaxial Generalization — Appendix A of Zhaidarbek & Wang, 2023):** Implement a 3-shell telescoping superposition $Q_3 = [Q_{\text{HP}}(\eta_3, R_3) - Q_{\text{HP}}(\eta_3, R_2)] + [Q_{\text{HP}}(\eta_2, R_2) - Q_{\text{HP}}(\eta_2, R_1)] + Q_{\text{HP}}(\eta_1, R_1)$ and verify that setting $\eta_2 = \eta_1$ collapses identically (`< 1e-14`) to the 2-fluid formula with interface $R_2$.
+3. **Exercise 3 `[Warm-Up]` (Sensitivity of Pumping Pressure to Lubrication-Layer Thickness Depletion):** Compute the percentage jump in required pumping pressure gradient $G$ at $Q = 12\,\text{L/s}$ when lubrication-layer thickness thins from $\ell = 2.5\,\text{mm}$ to $\ell = 0.8\,\text{mm}$ due to water loss or poor paste volume.
 """),
     ]
 
@@ -567,6 +583,10 @@ def build_ch13() -> tuple[list[dict], list[dict]]:
 
 ## 1. Context, Motivation & Learning Objectives
 
+### Physical Picture First — Everyday Intuition
+Where does that slippery `2 mm` mortar lubrication layer in Chapter 12 come from in the first place — nobody paints mortar onto the inside of a `500 m` steel pipe before pumping. Picture bumper cars jostling down a multi-lane highway where the outer wall lane has violent speed differences (high shear rate $\dot{\gamma}_w$) while the middle lane moves together smoothly ($\dot{\gamma} \approx 0$): gravel stones colliding near the high-shear pipe wall get knocked inward far more often than stones in the quiet center get knocked outward, until central crowding pushes back just enough to balance the inward collisions. Within the first few meters after the pump hopper, stones vacate the pipe wall and self-assemble the mortar lubrication layer automatically.
+
+### Particulate Continuum Physics
 In Chapter 12, lubrication-layer thickness $\ell \approx 1\text{–}3\,\text{mm}$ entered as an empirical input parameter. Physically, $\ell$ emerges from two particulate mechanisms operating on coarse aggregates of radius $a$ suspended in mortar: (1) geometric steric wall exclusion within distance $\sim a/2$ of the steel pipe wall, and (2) **shear-induced particle migration (`SIPM`)** (Leighton & Acrivos, 1987; Phillips et al., 1992; Spangenberg et al., 2012), whereby irreversible multi-body aggregate collisions down radial shear-rate gradients drive coarse particles away from the high-shear pipe wall toward the low-shear pipe axis.
 
 In this chapter we solve both the exact steady-state nonlocal Phillips radial BVP and the conservative transient 1D cylindrical migration PDE $\partial_t\phi + \frac{1}{r}\partial_r[r(J_c + J_\eta)] = 0$, couple radial aggregate concentration $\phi(r)$ to local Chateau–Ovarlez yield stress and Krieger–Dougherty viscosity, and extract the self-consistent effective lubrication-layer thickness $\ell_{\text{eff}}$ linking continuum particle migration directly to Chapter 12's sharp two-fluid superposition.
@@ -581,6 +601,10 @@ By the end of this notebook, you will be able to:
 ## 2. Physical Principles & Step-by-Step Derivations
 
 ### 2.1 Phillips Diffusive Particle-Flux Balance & Exact Steady Radial Invariant
+
+#### Advanced Deep Dive — Nonlocal Axis Shear Regularization & Separable Radial Invariant
+*(Note for Track A beginners: you may skim the partial differential flux algebra below on first reading; Figure 13a–b captures the physical outcome directly — inward stone migration depletes $\phi_w$ at the wall and boosts pipe flow by `~30%`.)*
+
 Following Phillips, Armstrong, Brown, Graham, and Abbott (1992), radial particle migration flux $J_r = J_c + J_\eta$ combines shear-collision frequency gradients ($K_c \approx 0.41$) and viscosity-resistance gradients ($K_\eta \approx 0.62$):
 
 $$J_c = -K_c a^2 \phi \frac{\partial(\dot{\gamma}_{\text{eff}}\phi)}{\partial r}, \qquad J_\eta = -K_\eta a^2 \dot{\gamma}_{\text{eff}}\phi^2 \frac{1}{\eta(\phi)}\frac{\partial\eta(\phi)}{\partial r}, \qquad \frac{\partial\phi}{\partial t} + \frac{1}{r}\frac{\partial(r J_r)}{\partial r} = 0.$$
@@ -743,9 +767,9 @@ plt.show()
 
 ## 6. Exercises ("Implement It Yourself")
 
-1. **Exercise 1 (Exact Ring-Volume Conservation Across Migration Time):** Verify that `simulate_phillips_sipm_transient_pde` conserves cross-sectional aggregate fraction $2\int_0^1 \phi(\xi, \tau_{\text{mig}})\,\xi\,d\xi = \bar{\phi}$ to `< 1e-12` across three different aggregate loadings $\bar{\phi} \in \{0.25, 0.40, 0.52\}$.
-2. **Exercise 2 (Spatial Grid Convergence of Transient SIPM PDE to Steady BVP):** Compare steady-state BVP and transient PDE profiles at `nr` $\in \{20, 40, 80\}$ (`strain_end=350`) against a fine reference BVP (`nr=384`) and verify monotonic reduction of $\|\phi_{\text{PDE}} - \phi_{\text{BVP}}\|_{L_2} / \|\phi_{\text{BVP}}\|_{L_2}$.
-3. **Exercise 3 (Pipe-Diameter Scaling of $\ell_{\text{eff}}$ at Fixed Aggregate Size $a = 5\,\text{mm}$):** Hold aggregate radius fixed at $a = 5\,\text{mm}$ and compare $\ell_{\text{eff}}$ across pipe radii $R \in \{25, 50, 75\}\,\text{mm}$ ($a/R = 0.20, 0.10, 0.067$) at matched wall shear stress $\tau_w = 500\,\text{Pa}$, testing whether $\ell_{\text{eff}} / R$ is constant or varies systematically with $a / R$.
+1. **Exercise 1 `[Warm-Up]` (Exact Ring-Volume Conservation Across Migration Time):** Verify that `simulate_phillips_sipm_transient_pde` conserves cross-sectional aggregate fraction $2\int_0^1 \phi(\xi, \tau_{\text{mig}})\,\xi\,d\xi = \bar{\phi}$ to `< 1e-12` across three different aggregate loadings $\bar{\phi} \in \{0.25, 0.40, 0.52\}$.
+2. **Exercise 2 `[Advanced]` (Spatial Grid Convergence of Transient SIPM PDE to Steady BVP):** Compare steady-state BVP and transient PDE profiles at `nr` $\in \{20, 40, 80\}$ (`strain_end=350`) against a fine reference BVP (`nr=384`) and verify monotonic reduction of $\|\phi_{\text{PDE}} - \phi_{\text{BVP}}\|_{L_2} / \|\phi_{\text{BVP}}\|_{L_2}$.
+3. **Exercise 3 `[Core]` (Pipe-Diameter Scaling of $\ell_{\text{eff}}$ at Fixed Aggregate Size $a = 5\,\text{mm}$):** Hold aggregate radius fixed at $a = 5\,\text{mm}$ and compare $\ell_{\text{eff}}$ across pipe radii $R \in \{25, 50, 75\}\,\text{mm}$ ($a/R = 0.20, 0.10, 0.067$) at matched wall shear stress $\tau_w = 500\,\text{Pa}$, testing whether $\ell_{\text{eff}} / R$ is constant or varies systematically with $a / R$.
 """),
     ]
 
@@ -815,6 +839,10 @@ def build_ch14() -> tuple[list[dict], list[dict]]:
 
 ## 1. Context, Motivation & Learning Objectives
 
+### Physical Picture First — Everyday Intuition
+Suppose you slide a heavy sled over an oil film and only measure how fast the sled glides for a given push: a `1 mm` film of thin oil ($\mu = 1\,\text{Pa}\cdot\text{s}$) gives the **exact same sliding speed** as a `2 mm` film of twice-thicker oil ($\mu = 2\,\text{Pa}\cdot\text{s}$), because only their ratio $\ell / \mu_{\text{LL}}$ controls wall slip. Trying to fit both $\ell$ and $\mu_{\text{LL}}$ separately from a **single large concrete pipe** runs straight into that ambiguity — infinite pairs along the line $\ell / \mu_{\text{LL}} = \text{const}$ fit the data almost identically. How do you break the tie? Pump the same concrete through **two different pipe diameters** (say `DN150` stepping down into a `DN100` reducer or narrow 3DCP hose), where pipe-wall curvature $\ell / R$ weighs thickness and viscosity differently and locks down both numbers uniquely.
+
+### The Open Inverse Problem
 In Section 5 of Zhaidarbek and Wang (2023, p. 13), the authors posed a central open inverse problem: *given known bulk concrete rheology from a rotational rheometer and measured pressure-versus-flow curves $Q(G)$ from a pumping circuit, can we simultaneously identify unknown lubrication-layer yield stress $\tau_{0,\text{LL}}$, viscosity $K_{\text{LL}}$, and thickness $\ell$?*
 
 In this chapter we prove mathematically why a **single large-diameter pipeline** suffers severe structural collinearity along the thin-layer slip hyperbola $\Lambda_{\text{slip}} = \ell / K_{\text{LL}}^{1/n_{\text{LL}}}$, demonstrate how **multi-diameter pipe/nozzle circuits** (`DN100 + DN150` or pipe + reducer hose) restore full Fisher rank and collapse parameter standard errors, and propagate Stage-0 Couette viscometer covariance (Chapters 04–05) directly into 95% engineering confidence bands on required pumping pressure $G(Q)$.
@@ -849,6 +877,9 @@ $$\sigma_G^2(Q) \approx \left(\nabla_{\boldsymbol{\psi}} G\right)^\top \boldsymb
 """),
         md_cell(r"""
 ## 3. Inside the Algorithm
+
+#### Advanced Deep Dive — Dimensionless Log-Parameter Fisher Information Matrix & Nullspace Diagnostics
+*(Note for Track A beginners: you may skim the matrix inner product $\mathbf{D}_\theta\mathbf{J}^\top\boldsymbol{\Sigma}_Q^{-1}\mathbf{J}\mathbf{D}_\theta$ below on first reading and inspect Figure 14a–b visually: a flat bowl means non-identifiable; a sharp V-shaped bowl means uniquely identifiable.)*
 
 For parameter vector $\boldsymbol{\theta} = (\ell, \mu_{\text{LL}}, \tau_{0,\text{LL}})^\top$ and flow-rate covariance $\boldsymbol{\Sigma}_Q = \operatorname{diag}((\sigma_{Q,\text{rel}} Q_i)^2)$ ($\sigma_{Q,\text{rel}} = 0.01$), central finite differences give the raw sensitivity Jacobian $J_{ij} = \partial Q_i / \partial \theta_j$ and raw Fisher matrix $\mathbf{F}_{\text{raw}} = \mathbf{J}^\top \boldsymbol{\Sigma}_Q^{-1} \mathbf{J}$. Scaling columns by $\mathbf{D}_\theta = \operatorname{diag}(\boldsymbol{\theta})$ yields the unit-invariant log-parameter Fisher Information Matrix $\mathbf{F} = \mathbf{D}_\theta \mathbf{J}^\top \boldsymbol{\Sigma}_Q^{-1} \mathbf{J} \mathbf{D}_\theta$ whose inverse diagonal gives squared relative standard errors $(\text{SE}(\theta_j)/\theta_j)^2$.
 
@@ -1015,9 +1046,9 @@ plt.show()
 
 ## 6. Exercises ("Implement It Yourself")
 
-1. **Exercise 1 (Variance Decomposition Between Bulk and Lubrication-Layer Uncertainty):** Using `sensitivity_dg_dpsi` from `propagate_rheology_covariance_to_pumping` on `cfg_scc_unc` at $Q = 14\,\text{L/s}$, compute the percentage of $\operatorname{Var}(G)$ contributed by bulk concrete parameters $(\tau_{0,\text{bulk}}, \mu_{p,\text{bulk}})$ versus lubrication-layer parameters $(\tau_{0,\text{LL}}, \mu_{p,\text{LL}})$.
-2. **Exercise 2 (Effect of Neglecting Negative Slope–Intercept Covariance):** Compare `ci95_halfwidth_pa_m` with `cov_stage0` (including negative off-diagonal covariances) versus `np.diag(np.diag(cov_stage0))` (ignoring off-diagonal correlations) and verify that ignoring negative correlation overestimates the 95% confidence width.
-3. **Exercise 3 (Optimal Auxiliary Pipe Radius Under Fixed Flowmeter Noise $\sigma_Q = 2.0\times 10^{-4}\,\text{m}^3/\text{s}$):** Under constant absolute flowmeter noise $\sigma_Q = 2.0\times 10^{-4}\,\text{m}^3/\text{s}$ at matched wall shear stress $\tau_w \in [350, 1100]\,\text{Pa}$ (`CVC` $\tau_{0,\text{bulk}} = 950\,\text{Pa}$, $R_2 = 62.5\,\text{mm}$), sweep auxiliary pipe radius $R_1 \in \{62.5, 35.0, 10.0\}\,\text{mm}$ and verify the U-shaped experimental-design trade-off $\operatorname{cond}(35\,\text{mm}) < \operatorname{cond}(62.5\,\text{mm})$ (curvature contrast) and $\operatorname{cond}(35\,\text{mm}) < \operatorname{cond}(10\,\text{mm})$ ($Q \propto R_1^2$ signal-to-noise loss).
+1. **Exercise 1 `[Warm-Up]` (Variance Decomposition Between Bulk and Lubrication-Layer Uncertainty):** Using `sensitivity_dg_dpsi` from `propagate_rheology_covariance_to_pumping` on `cfg_scc_unc` at $Q = 14\,\text{L/s}$, compute the percentage of $\operatorname{Var}(G)$ contributed by bulk concrete parameters $(\tau_{0,\text{bulk}}, \mu_{p,\text{bulk}})$ versus lubrication-layer parameters $(\tau_{0,\text{LL}}, \mu_{p,\text{LL}})$.
+2. **Exercise 2 `[Core]` (Effect of Neglecting Negative Slope–Intercept Covariance):** Compare `ci95_halfwidth_pa_m` with `cov_stage0` (including negative off-diagonal covariances) versus `np.diag(np.diag(cov_stage0))` (ignoring off-diagonal correlations) and verify that ignoring negative correlation overestimates the 95% confidence width.
+3. **Exercise 3 `[Advanced]` (Optimal Auxiliary Pipe Radius Under Fixed Flowmeter Noise $\sigma_Q = 2.0\times 10^{-4}\,\text{m}^3/\text{s}$):** Under constant absolute flowmeter noise $\sigma_Q = 2.0\times 10^{-4}\,\text{m}^3/\text{s}$ at matched wall shear stress $\tau_w \in [350, 1100]\,\text{Pa}$ (`CVC` $\tau_{0,\text{bulk}} = 950\,\text{Pa}$, $R_2 = 62.5\,\text{mm}$), sweep auxiliary pipe radius $R_1 \in \{62.5, 35.0, 10.0\}\,\text{mm}$ and verify the U-shaped experimental-design trade-off $\operatorname{cond}(35\,\text{mm}) < \operatorname{cond}(62.5\,\text{mm})$ (curvature contrast) and $\operatorname{cond}(35\,\text{mm}) < \operatorname{cond}(10\,\text{mm})$ ($Q \propto R_1^2$ signal-to-noise loss).
 """),
     ]
 
@@ -1101,6 +1132,12 @@ def build_ch15() -> tuple[list[dict], list[dict]]:
 
 ## 1. Context, Motivation & Learning Objectives
 
+### Physical Picture First — Everyday Intuition
+Two everyday hardware observations explain what happens inside a 3D concrete printer's printhead:
+1. **Why square nozzle corners clog (`Mosolov dead zones`):** Sweep a floor with a round brush and every edge gets wiped; push stiff mortar down a sharp $90^\circ$ rectangular die ($40 \times 25\,\text{mm}$) and the two walls meeting at each corner pinch local shear stress toward zero, trapping four unyielded triangular pockets of stagnant mortar that can harden in place while the center flows past.
+2. **Why twisting a tight cork makes it slide out effortlessly (`rotational yield unblocking`):** Pulling a tight wine cork straight up takes a huge axial pull, yet **twisting the cork while pulling gently** slides it right out because friction/yield resistance cannot fight in two perpendicular directions independently — once rotational spinning uses up the paste's `500 Pa` yield threshold, even a gentle axial push extrudes mortar smoothly.
+
+### Printhead Delivery Geometries
 Between the delivery hose and the deposited filament (Part IV), fresh 3D-printable concrete traverses three specialized printhead geometries that break circular straight-pipe symmetry:
 1. **Tapering conical reducers** contracting from hose radius $R_{\text{in}} = 25\text{–}35\,\text{mm}$ down to nozzle exit $R_{\text{out}} = 10\text{–}15\,\text{mm}$, generating both amplified wall-shear lubrication drop and uniaxial Hencky extensional entry stress (Cogswell, 1972; Basterfield et al., 2005).
 2. **Square and rectangular 3DCP trowel dies** ($W \times H$), where non-axisymmetric corners harbor stagnant **Mosolov corner dead zones** even when the central core flows smoothly (Mosolov & Miasnikov, 1965).
@@ -1134,6 +1171,9 @@ In an inline mixer printhead ($R_i \le r \le R_o$) with inner shaft speed $\Omeg
 """),
         md_cell(r"""
 ## 3. Inside the Algorithm
+
+#### Advanced Deep Dive — Coupled Helical Picard Fixed-Point Iteration & Harmonic-Face 2D Finite Volumes
+*(Note for Track A beginners: you may skim the tridiagonal Picard matrix assembly below on first reading and focus on Figure 15a–b showing the four red-outlined corner dead zones and the dramatic RPM unblocking curve.)*
 
 In the coupled helical annular printhead, each Picard step evaluates $\eta_{\text{eff}}(\dot{\gamma}^{(k)})$ at radial cell midpoints, solves a tridiagonal finite-volume system for interior axial velocities $u_z(r_j)$ under $u_z(R_i) = u_z(R_o) = 0$, updates angular velocity $w(r) = u_\theta(r)/r$ from exact radial torque conservation $r^3 \eta_{\text{eff}}\,dw/dr = \text{const}$, and refreshes $\dot{\gamma}^{(k+1)} = \sqrt{(du_z/dr)^2 + (r\,dw/dr)^2}$. For 2D rectangular dies, fourfold quadrant symmetry on $[0, W/2]\times[0, H/2]$ with harmonic face averaging $\eta_{i+1/2} = 2\eta_i\eta_{i+1}/(\eta_i + \eta_{i+1})$ quadruples effective spatial resolution.
 
@@ -1289,9 +1329,9 @@ plt.show()
 
 ## 6. Exercises ("Implement It Yourself")
 
-1. **Exercise 1 (Wide-Slit Limit of the 2D Rectangular Die Solver):** Compare `solve_2d_rectangular_die_viscoplastic` on a high-aspect-ratio Newtonian slit ($W = 0.40\,\text{m}, H = 0.010\,\text{m}, W/H = 40$) against the 1D parallel-plate Poiseuille formula $Q_{\text{slit}} = G W H^3 / (12\mu)$ and verify agreement with the exact Navier end-wall factor $1 - 0.6302 H/W = 0.9842$.
-2. **Exercise 2 (Peripheral Lubrication Layer in a Square 3DCP Die):** Run `solve_2d_rectangular_die_viscoplastic` on a $30\times 30\,\text{mm}$ square die ($\tau_{0,\text{bulk}} = 500\,\text{Pa}, \mu_{p,\text{bulk}} = 25\,\text{Pa}\cdot\text{s}, G = 80\,\text{kPa/m}$) with versus without a $1.5\,\text{mm}$ peripheral mortar lubrication layer ($\tau_{0,\text{LL}} = 20\,\text{Pa}, \mu_{p,\text{LL}} = 2.0\,\text{Pa}\cdot\text{s}$) and quantify the discharge amplification factor.
-3. **Exercise 3 (Opposite Shear-Thickening Couette–Poiseuille Coupling):** Verify Self-Check Question 2 computationally by running `solve_helical_annular_printhead` for a pure shear-thickening power-law fluid ($\tau_0 = 0, K = 15\,\text{Pa}\cdot\text{s}^{1.4}, n = 1.40$) at $\Omega_i = 0$ versus $\Omega_i = 30\,\text{rad/s}$ and confirming $Q_z(\Omega_i = 30) < Q_z(\Omega_i = 0)$.
+1. **Exercise 1 `[Warm-Up]` (Wide-Slit Limit of the 2D Rectangular Die Solver):** Compare `solve_2d_rectangular_die_viscoplastic` on a high-aspect-ratio Newtonian slit ($W = 0.40\,\text{m}, H = 0.010\,\text{m}, W/H = 40$) against the 1D parallel-plate Poiseuille formula $Q_{\text{slit}} = G W H^3 / (12\mu)$ and verify agreement with the exact Navier end-wall factor $1 - 0.6302 H/W = 0.9842$.
+2. **Exercise 2 `[Core]` (Peripheral Lubrication Layer in a Square 3DCP Die):** Run `solve_2d_rectangular_die_viscoplastic` on a $30\times 30\,\text{mm}$ square die ($\tau_{0,\text{bulk}} = 500\,\text{Pa}, \mu_{p,\text{bulk}} = 25\,\text{Pa}\cdot\text{s}, G = 80\,\text{kPa/m}$) with versus without a $1.5\,\text{mm}$ peripheral mortar lubrication layer ($\tau_{0,\text{LL}} = 20\,\text{Pa}, \mu_{p,\text{LL}} = 2.0\,\text{Pa}\cdot\text{s}$) and quantify the discharge amplification factor.
+3. **Exercise 3 `[Advanced]` (Opposite Shear-Thickening Couette–Poiseuille Coupling):** Verify Self-Check Question 2 computationally by running `solve_helical_annular_printhead` for a pure shear-thickening power-law fluid ($\tau_0 = 0, K = 15\,\text{Pa}\cdot\text{s}^{1.4}, n = 1.40$) at $\Omega_i = 0$ versus $\Omega_i = 30\,\text{rad/s}$ and confirming $Q_z(\Omega_i = 30) < Q_z(\Omega_i = 0)$.
 """),
     ]
 

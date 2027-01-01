@@ -1,4 +1,4 @@
-"""Shared deterministic notebook-builder utilities for Parts I-IV (Chapters 01-20).
+"""Shared deterministic notebook-builder utilities for Parts I-IV (Chapters 00-20).
 
 Provides Google-Colab-compatible bootstrap headers, Markdown/code cell constructors
 that enforce zero prose exclamation marks and zero trailing whitespace, and an
@@ -73,6 +73,7 @@ def md_cell(text: str) -> dict:
 COLAB_BASE = "https://colab.research.google.com/github/ktwyw/engrheoconcrete/blob/main"
 
 SOL_STEM_MAP: dict[str, str] = {
+    "ch00_foundations_primer": "ch00_foundations_solutions",
     "ch01_suspensions_and_unified_viscoplasticity": "ch01_suspensions_solutions",
     "ch02_thixotropy_and_evp_kinetics": "ch02_thixotropy_evp_solutions",
     "ch03_couette_inverse_and_asymptotics": "ch03_couette_inverse_solutions",

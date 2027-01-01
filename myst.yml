@@ -4,7 +4,7 @@ project:
   id: engrheoconcrete-2027
   title: "Computational Rheology and Mechanics of Concrete"
   subtitle: "Flowability Tests, Pipeline Pumping, and 3D Printing — A Learning-by-Computing Approach"
-  description: "20 executed chapter notebooks and 20 worked-solution notebooks (60 exercises) covering cementitious suspension rheology, Couette inverse viscometry, slump and flowability PDEs, two-fluid pipeline concrete pumping, 3D concrete printing buildability, and convex limit analysis."
+  description: "21 executed chapter notebooks (including Chapter 00 Foundations Primer) and 21 worked-solution notebooks (63 exercises) covering cementitious suspension rheology, Couette inverse viscometry, slump and flowability PDEs, two-fluid pipeline concrete pumping, 3D concrete printing buildability, and convex limit analysis."
   keywords:
     - concrete rheology
     - yield-stress fluids
@@ -36,6 +36,8 @@ project:
   toc:
     - file: docs/index.md
       title: "Welcome & Overview"
+    - file: notebooks/ch00_foundations_primer.ipynb
+      title: "00 · Foundations primer: stress, flow & Python"
     - title: "Part I — Constitutive Rheology & Inverse Viscometry"
       children:
         - file: notebooks/ch01_suspensions_and_unified_viscoplasticity.ipynb
@@ -84,8 +86,10 @@ project:
           title: "19 · Reinforced 3DCP beams & interlayers"
         - file: notebooks/ch20_minimass_graphic_statics_and_convex_fela.ipynb
           title: "20 · Minimass trusses & convex FELA"
-    - title: "Worked Solutions (60 Exercises)"
+    - title: "Worked Solutions (63 Exercises)"
       children:
+        - file: solutions/ch00_foundations_solutions.ipynb
+          title: "Sol 00 · Foundations primer"
         - file: solutions/ch01_suspensions_solutions.ipynb
           title: "Sol 01 · Suspensions & viscoplasticity"
         - file: solutions/ch02_thixotropy_evp_solutions.ipynb

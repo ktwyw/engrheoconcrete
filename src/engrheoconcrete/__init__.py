@@ -1,6 +1,7 @@
 """engrheoconcrete: Computational Rheology and Mechanics of Concrete.
 
-A 20-chapter Learning-by-Computing Python library and MyST open textbook covering:
+A 21-chapter Learning-by-Computing Python library and MyST open textbook covering:
+    - Chapter 00: Foundations primer (fresh concrete stress, plug flow, and NumPy/SciPy from zero)
     - Part I   (Ch 01-05): Constitutive rheology, thixotropy, and Couette inverse viscometry
     - Part II  (Ch 06-10): Physics and simulation of concrete flowability tests
     - Part III (Ch 11-15): Single- and two-fluid pipeline concrete pumping and dies
@@ -195,7 +196,7 @@ from .truss_fela import (
     solve_cft_graphic_statics,
 )
 
-__version__ = "1.0.1"
+__version__ = "1.1.0"
 
 _PLOTTING_EXPORTS = {
     "PALETTE",

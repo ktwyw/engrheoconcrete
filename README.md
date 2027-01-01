@@ -2,12 +2,12 @@
 
 # Computational Rheology and Mechanics of Concrete
 
-**Flowability Tests, Pipeline Pumping, and 3D Printing — Learned by Computing in 40 Executed Jupyter Notebooks**
+**Flowability Tests, Pipeline Pumping, and 3D Printing — Learned by Computing in 42 Executed Jupyter Notebooks**
 
 [![tests](https://github.com/ktwyw/engrheoconcrete/actions/workflows/tests.yml/badge.svg)](https://github.com/ktwyw/engrheoconcrete/actions/workflows/tests.yml)
 [![book](https://github.com/ktwyw/engrheoconcrete/actions/workflows/book.yml/badge.svg)](https://ktwyw.github.io/engrheoconcrete/)
 [![Python](https://img.shields.io/badge/python-3.10%20%7C%203.11%20%7C%203.12%20%7C%203.13-blue)](pyproject.toml)
-[![executed notebooks](https://img.shields.io/badge/executed%20notebooks-40-orange)](#whats-inside)
+[![executed notebooks](https://img.shields.io/badge/executed%20notebooks-42-orange)](#whats-inside)
 [![code: MIT](https://img.shields.io/badge/code-MIT-green)](LICENSE)
 [![text: CC BY 4.0](https://img.shields.io/badge/text-CC%20BY%204.0-lightgrey)](DATA_LICENSE.md)
 
@@ -17,7 +17,7 @@
 
 </div>
 
-Fresh cementitious materials traverse four coupled mechanical regimes between mixing and structural service: **multiscale suspension rheology and inverse viscometry**, **free-surface and confined flowability tests**, **two-fluid pipeline concrete pumping**, and **3D concrete printing extrusion, buildability, and hardened limit analysis**. This open textbook builds the governing mechanics of all four regimes from first principles and computes each transparently with **`engrheoconcrete`** — a minimal-core Python package requiring **only NumPy and SciPy** (with Matplotlib lazy-loaded via PEP 562). All **20 chapter notebooks** and **20 worked-solution notebooks** (60 graded computational exercises) are stored pre-executed and paired with [Notation](docs/notation.md), [Independent Validation Checks](docs/validation.md), and an 89-entry [Primary Bibliography](docs/references.md).
+Fresh cementitious materials traverse four coupled mechanical regimes between mixing and structural service: **multiscale suspension rheology and inverse viscometry**, **free-surface and confined flowability tests**, **two-fluid pipeline concrete pumping**, and **3D concrete printing extrusion, buildability, and hardened limit analysis**. This open textbook builds the governing mechanics of all four regimes from first principles and computes each transparently with **`engrheoconcrete`** — a minimal-core Python package requiring **only NumPy and SciPy** (with Matplotlib lazy-loaded via PEP 562). All **21 chapter notebooks** (starting with a zero-prerequisite **Chapter 00 Foundations Primer**) and **21 worked-solution notebooks** (63 graded computational exercises) are stored pre-executed and paired with [Notation](docs/notation.md), [Independent Validation Checks](docs/validation.md), and an 89-entry [Primary Bibliography](docs/references.md).
 
 ## Start in 60 seconds
 
@@ -25,14 +25,22 @@ Fresh cementitious materials traverse four coupled mechanical regimes between mi
 git clone https://github.com/ktwyw/engrheoconcrete.git
 cd engrheoconcrete
 pip install -e ".[notebooks]"
-jupyter lab notebooks/ch01_suspensions_and_unified_viscoplasticity.ipynb
+jupyter lab notebooks/ch00_foundations_primer.ipynb
 ```
 
-Or read all 40 pre-executed chapter and solution notebooks directly on the [live MyST Book site](https://ktwyw.github.io/engrheoconcrete/), or open any notebook standalone in Google Colab (each notebook's first code cell auto-installs `engrheoconcrete` when opened outside a local checkout).
+Or read all 42 pre-executed chapter and solution notebooks directly on the [live MyST Book site](https://ktwyw.github.io/engrheoconcrete/), or open any notebook standalone in Google Colab (each notebook's first code cell auto-installs `engrheoconcrete` when opened outside a local checkout).
+
+## How to read this book — Three guided reading tracks
+
+Every chapter begins with a plain-English **"Physical Picture First — Everyday Intuition"** opener using tangible numbers (`Pa`, `mm`, `L/s`), while specialized mathematical proofs and PDE discretizations are modularized inside **"Advanced Deep Dive"** subsections so students and researchers can study the same book at their chosen depth:
+
+- **Track A — Undergraduate & Beginner Core (~8–10 h, no prior rheology required):** [`Ch 00`](notebooks/ch00_foundations_primer.ipynb) (Foundations Primer) → [`Ch 01`](notebooks/ch01_suspensions_and_unified_viscoplasticity.ipynb) → [`Ch 02`](notebooks/ch02_thixotropy_and_evp_kinetics.ipynb) → [`Ch 06`](notebooks/ch06_tall_cone_slump_mechanics.ipynb) → [`Ch 07`](notebooks/ch07_slump_flow_spreading_and_t500.ipynb) → [`Ch 11`](notebooks/ch11_single_fluid_pipe_and_tozzi_hartt.ipynb) → [`Ch 12`](notebooks/ch12_twofluid_pumping_unification_and_field.ipynb) → [`Ch 17`](notebooks/ch17_multilayer_evp_and_coreshell_printability.ipynb) → [`Ch 18`](notebooks/ch18_curing_offearth_3dp_and_wall_buckling.ipynb) *(skim `Advanced Deep Dive` subsections on first pass; solve `[Warm-Up]` and `[Core]` exercises)*.
+- **Track B — Concrete Lab, Pumping & 3DCP Engineer:** `Ch 00–05` (viscometry, hysteresis avoidance & tribometry) → `Ch 06–10` (slump, `LCPC-Box`, formwork pressure, V-funnel, L-box, squeeze & `BTRHEOM`) → `Ch 12 & 14` (two-fluid field pumping & 2-pipe lubrication-layer calibration) → `Ch 15, 17 & 18` (nozzles, core–shell pumping memory & printability maps).
+- **Track C — Graduate Computational Mechanics & Research:** Complete `Ch 00–20` including all **`Advanced Deep Dive`** derivations and **`[Advanced]`** exercises.
 
 ## Status
 
-Complete (release `1.0.1`): all 20 chapter notebooks and 20 worked-solution notebooks (60 exercises) are executed in fresh kernels, verified against independent analytical solutions, multi-grid convergence studies ($O(h^2)$, $O(h^4)$, $O(\Delta t^4)$), $SO(2)$ rotation and $10^{\pm 6}$ unit-scale invariance checks, and primary laboratory and field benchmarks.
+Complete (release `1.1.0`): all 21 chapter notebooks and 21 worked-solution notebooks (63 exercises) are executed in fresh kernels, verified against independent analytical solutions, multi-grid convergence studies ($O(h^2)$, $O(h^4)$, $O(\Delta t^4)$), $SO(2)$ rotation and $10^{\pm 6}$ unit-scale invariance checks, and primary laboratory and field benchmarks.
 
 ## What the checks show
 
@@ -40,6 +48,7 @@ Every model and numerical solver in `engrheoconcrete` is verified against indepe
 
 | Check | Model / Solver | Independent Reference | Agreement |
 |---|---|---|---|
+| Planar slit plug primer (Ch. 00) | split Gauss–Legendre planar Bingham quadrature & `brentq` inverter | exact Buckingham planar slit law $1 - \tfrac{3}{2}\xi_p + \tfrac{1}{2}\xi_p^3$ | $< 10^{-14}$ |
 | Multiscale packing & parity (Ch. 01) | `UnifiedYieldStressFluid`, Krieger–Dougherty, Chateau–Ovarlez | signed parity $\tau(-\dot{\gamma})=-\tau(\dot{\gamma})$; dilute Einstein slope $2.5$ | $10^{-15}$; $10^{-5}$ |
 | Thixotropy & Perzyna EVP (Ch. 02) | `simulate_roussel_thixotropy` (RK4), `perzyna_evp_step_response` | closed constant-rate $\lambda(t)$ & viscoplastic step plateau | order $4.00$; $10^{-12}$ |
 | 3-branch Modified Bingham Couette (Ch. 03) | `couette_speed_rps` (desingularized Krieger–Elrod quadrature) | closed forms across $A > 0$, $A = 0$, $A < 0$ & $G_\infty(n,\kappa)$ | $< 10^{-13}$ |
@@ -63,7 +72,12 @@ Every model and numerical solver in `engrheoconcrete` is verified against indepe
 
 ## Gallery
 
-All 20 chapter verification figures are generated directly by executing the chapter notebooks (`180–240` DPI; click any panel for full resolution):
+All 21 chapter verification figures are generated directly by executing the chapter notebooks (`180–240` DPI; click any panel for full resolution):
+
+<p align="center">
+  <a href="docs/images/ch00_foundations_primer.png"><img src="docs/images/ch00_foundations_primer.png" width="760" alt="Chapter 00 foundations primer"></a><br>
+  <sub>Ch. 00 (Foundations Primer): everyday liquids vs concrete mixes, apparent viscosity divergence near rest, and planar slit plug-core velocity profiles</sub>
+</p>
 
 <table align="center">
 <tbody>
@@ -149,6 +163,12 @@ print(f"Required modified pressure gradient at 12 L/s: G = {g_req / 1e3:.3f} kPa
 
 ## What's inside
 
+**Foundations Primer (Chapter 00)**
+
+| Chapter | Topics | Independent Checks |
+|---|---|---|
+| [00. Foundations primer: stress, flow & Python from zero](notebooks/ch00_foundations_primer.ipynb) | physical intuition for Pascals in concrete, sliding-trowel stress vs apparent viscosity $\eta_{\text{app}}(\dot{\gamma})$, 4 dimensionless force ratios ($Bn, \tau_0^*, Re, \Lambda_{\text{thix}}$), planar slit plug core, 10-min NumPy/SciPy kit | split Gauss–Legendre planar discharge vs exact $1 - \tfrac{3}{2}\xi_p + \tfrac{1}{2}\xi_p^3$ ($< 10^{-14}$) and `brentq` nozzle pressure inversion |
+
 **Part I — Constitutive Rheology & Inverse Viscometry (Chapters 01–05)**
 
 | Chapter | Topics | Independent Checks |
@@ -189,8 +209,8 @@ print(f"Required modified pressure gradient at 12 L/s: G = {g_req / 1e3:.3f} kPa
 | [19. Reinforced 3DCP beams & discrete interlayers](notebooks/ch19_reinforced_3dcp_beams_and_interlayers.ipynb) | orthotropic Rankine–Hill smeared continuum (`CM-2D`) vs discrete cohesive-frictional zero-thickness interlayer (`IFM-2D`) + bonded rebar deep-beam FEM | $SO(2)$ arbitrary-angle frame-rotation invariance, van den Heever et al. (2022) `C1–C3` deep beams |
 | [20. Minimass graphic statics & convex FELA](notebooks/ch20_minimass_graphic_statics_and_convex_fela.ipynb) | Constant Force Truss form-finding & Maxwell reciprocal diagram, Eurocode 2 stepped-chord capacity, Sloan 2D discontinuous-stress Lower-Bound HiGHS LP FELA | nodal force closure to $10^{-13}$, Coward & Sørensen (2023) `Beams 1–3`, strict lower bound $N_c \le 2 + \pi$ |
 
-Executed worked solutions (60 exercises with mathematical strategy notes and `assert` checks):
-[01](solutions/ch01_suspensions_solutions.ipynb) · [02](solutions/ch02_thixotropy_evp_solutions.ipynb) · [03](solutions/ch03_couette_inverse_solutions.ipynb) · [04](solutions/ch04_tikhonov_plug_solutions.ipynb) · [05](solutions/ch05_ribbed_tribometry_solutions.ipynb) · [06](solutions/ch06_tall_cone_slump_solutions.ipynb) · [07](solutions/ch07_slump_flow_t500_solutions.ipynb) · [08](solutions/ch08_lcpc_formwork_solutions.ipynb) · [09](solutions/ch09_vfunnel_lbox_solutions.ipynb) · [10](solutions/ch10_squeeze_btrheom_solutions.ipynb) · [11](solutions/ch11_single_fluid_pipe_solutions.ipynb) · [12](solutions/ch12_twofluid_pumping_solutions.ipynb) · [13](solutions/ch13_particle_migration_solutions.ipynb) · [14](solutions/ch14_ll_identifiability_solutions.ipynb) · [15](solutions/ch15_nozzles_dies_annular_solutions.ipynb) · [16](solutions/ch16_extrudate_swell_solutions.ipynb) · [17](solutions/ch17_multilayer_evp_3dcp_solutions.ipynb) · [18](solutions/ch18_offearth_buckling_solutions.ipynb) · [19](solutions/ch19_reinforced_beams_solutions.ipynb) · [20](solutions/ch20_minimass_fela_solutions.ipynb).
+Executed worked solutions (63 exercises with difficulty tags, mathematical strategy notes, and `assert` checks):
+[00](solutions/ch00_foundations_solutions.ipynb) · [01](solutions/ch01_suspensions_solutions.ipynb) · [02](solutions/ch02_thixotropy_evp_solutions.ipynb) · [03](solutions/ch03_couette_inverse_solutions.ipynb) · [04](solutions/ch04_tikhonov_plug_solutions.ipynb) · [05](solutions/ch05_ribbed_tribometry_solutions.ipynb) · [06](solutions/ch06_tall_cone_slump_solutions.ipynb) · [07](solutions/ch07_slump_flow_t500_solutions.ipynb) · [08](solutions/ch08_lcpc_formwork_solutions.ipynb) · [09](solutions/ch09_vfunnel_lbox_solutions.ipynb) · [10](solutions/ch10_squeeze_btrheom_solutions.ipynb) · [11](solutions/ch11_single_fluid_pipe_solutions.ipynb) · [12](solutions/ch12_twofluid_pumping_solutions.ipynb) · [13](solutions/ch13_particle_migration_solutions.ipynb) · [14](solutions/ch14_ll_identifiability_solutions.ipynb) · [15](solutions/ch15_nozzles_dies_annular_solutions.ipynb) · [16](solutions/ch16_extrudate_swell_solutions.ipynb) · [17](solutions/ch17_multilayer_evp_3dcp_solutions.ipynb) · [18](solutions/ch18_offearth_buckling_solutions.ipynb) · [19](solutions/ch19_reinforced_beams_solutions.ipynb) · [20](solutions/ch20_minimass_fela_solutions.ipynb).
 
 ## The package (`engrheoconcrete`)
 
@@ -232,7 +252,7 @@ All 20 physics modules depend solely on **NumPy and SciPy** (verified in CI by a
 | [rheology-constitutive-laws](https://github.com/ktwyw/rheology-constitutive-laws) | Stress, finite deformation, elastic solids, viscous & yield-stress liquids, and linear & nonlinear viscoelastic constitutive laws across 16 chapters |
 | [rheometry-by-computing](https://github.com/ktwyw/rheometry-by-computing) | Rheological measurement, working equations, end/slip/inertia corrections, and signal analysis across 18 chapters |
 | [rheology-complex-fluids](https://github.com/ktwyw/rheology-complex-fluids) | Microstructural rheology of dilute & concentrated suspensions, emulsions, colloids, fractal gels, polymer solutions, and entangled melts across 16 chapters |
-| **`engrheoconcrete`** *(this repo)* | Multiscale cementitious suspension rheology, Couette inverse viscometry, slump/flowability lubrication PDEs, two-fluid pipeline concrete pumping, 3D concrete printing buildability, and hardened convex limit analysis across 20 chapters |
+| **`engrheoconcrete`** *(this repo)* | Foundations primer plus multiscale cementitious suspension rheology, Couette inverse viscometry, slump/flowability lubrication PDEs, two-fluid pipeline concrete pumping, 3D concrete printing buildability, and hardened convex limit analysis across 21 chapters |
 
 **Related yield-stress & processing companions**
 
@@ -259,7 +279,7 @@ If you use this open textbook or `engrheoconcrete` in teaching or research, plea
 @software{Wang2027engrheoconcrete,
   author  = {Wang, Yanwei},
   title   = {engrheoconcrete: Computational Rheology and Mechanics of Concrete — Flowability Tests, Pipeline Pumping, and 3D Printing},
-  version = {1.0.1},
+  version = {1.1.0},
   year    = {2027},
   url     = {https://github.com/ktwyw/engrheoconcrete}
 }

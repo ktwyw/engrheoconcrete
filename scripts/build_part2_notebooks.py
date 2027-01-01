@@ -37,13 +37,17 @@ def build_ch06() -> tuple[list[dict], list[dict]]:
 # Chapter 06 · Tall-Cone Gravitational Slump Mechanics
 
 **Companion Book:** *Computational Rheology and Mechanics of Concrete* (Part II, §6.1–6.4)<br>
-**Prerequisites:** Part I (Chapters 01–05), hydrostatic stress equilibrium, yield criteria<br>
+**Prerequisites:** Chapters 00–01, hydrostatic stress equilibrium<br>
 **Estimated Study Time:** 65 minutes
 
 ---
 
 ## 1. Context, Motivation & Learning Objectives
 
+### Physical Picture First — Everyday Intuition
+Think of unmolding a tall bucket sandcastle on the beach: if the wet sand is firm, the whole $300\,\text{mm}$ tower stands intact; if the sand is wetter and softer, the top half of the castle rides straight down **undisturbed like an elevator** while the bottom half — crushed under the weight of everything above it — bulges outward like a barrel until its footprint grows wide enough to hold up that weight again. That simple battle between **self-weight pressure** ($\rho g H_0 \approx 2350 \times 9.81 \times 0.30 \approx 6900\,\text{Pa}$) and **yield stress** $\tau_0$ is why a \$20 steel Abrams slump cone acts as an on-site yield-stress meter on virtually every construction site in the world: zero slump means $\tau_0 \gtrsim 2000\,\text{Pa}$, a $100\,\text{mm}$ structural slump corresponds to $\tau_0 \approx 1000\text{–}1400\,\text{Pa}$, and a $250\,\text{mm}$ collapse signals $\tau_0 \lesssim 250\,\text{Pa}$.
+
+### Engineering & Theoretical Context
 The Abrams slump cone ($H_0 = 300\,\text{mm}, R_t = 50\,\text{mm}, R_b = 100\,\text{mm}$) and paste mini-cone ($H_0 = 60\,\text{mm}, R_t = 18\,\text{mm}, R_b = 30\,\text{mm}$) are the most widely performed quality-control tests in concrete engineering. Lifting the mold removes lateral confinement so self-weight $\rho g$ competes directly against the material's yield stress $\tau_0$: an upper plug zone where shear stress remains below $\tau_0$ descends intact without internal deformation, while the over-stressed lower zone yields and spreads radially until widening cross-sectional area reduces local shear stress back to $\tau_0$.
 
 In this chapter we derive the closed-form cylindrical slump relation of Pashias et al. (1996) and Roussel and Coussot (2005), generalize the hydrostatic overburden integral to tapered frustum cones (Murata, 1984; Christensen, 1991), and compare one-dimensional elastoplastic slump asymptotics against empirical three-dimensional slump correlations (`*_fit`).
@@ -79,6 +83,9 @@ $$\frac{s}{H_0} = 1 - 2\tau_0^*\left[1 - \ln(2\tau_0^*)\right], \qquad 0 < \tau_
 """),
         md_cell(r"""
 ## 3. Inside the Algorithm
+
+#### Advanced Deep Dive — Domain-Split Gauss–Legendre Quadrature Across the Yield Interface $z_y$
+*(Note for Track A beginners: you may skim the quadrature splitting details on first reading; remember from Chapter 00 that splitting an integral right at the plug boundary $z_y$ avoids integrating blindly across a slope kink.)*
 
 When $R_t < R_b$, the Tresca overburden shear stress $\tau(z) = \frac{\rho g}{2 A(z)} V_{\text{above}}(z)$ is nonlinear in $z$ because cross-sectional area $A(z) = \pi r_0(z)^2$ grows quadratically with depth. Below we implement the core domain-split slump operator from scratch in pure NumPy/SciPy: we locate the yield interface $z_y \in [0, H_0]$ via `scipy.optimize.brentq` and apply 32-point Gauss–Legendre quadrature (`np.polynomial.legendre.leggauss(32)`) exclusively over the yielded interval $[z_y, H_0]$.
 
@@ -215,9 +222,9 @@ plt.show()
 
 ## 6. Exercises ("Implement It Yourself")
 
-1. **Exercise 1 (Incipient Yield Threshold of a Frustum):** Derive the exact critical yield stress $\tau_{0,\text{crit}} = \gamma_Y \rho g H_0 \frac{1 + R_t/R_b + (R_t/R_b)^2}{3}$ above which an Abrams cone exhibits zero slump ($s = 0$), and verify numerically against `invert_yield_stress_from_slump_1d(abrams, 0.0, rho, g)`.
-2. **Exercise 2 (Planetary Gravity Scaling of Slump):** Verify that scaling gravity from Earth ($9.81\,\text{m/s}^2$) to the Moon ($1.62\,\text{m/s}^2$) and Mars ($3.72\,\text{m/s}^2$) while scaling $\tau_0$ proportionally leaves dimensionless slump $s/H_0$ invariant to $10^{-14}$.
-3. **Exercise 3 (Domain-Split vs Unsplit Quadrature Convergence):** Compare the quadrature error of integrating $\min(1, \tau_0/\tau(z))$ across $[0, H_0]$ without splitting at $z_y$ versus splitting at $z_y$ for $N_q \in \{8, 16, 32, 64\}$ Gauss–Legendre points on a cylindrical mold, confirming spectral machine precision for the split integral versus $O(N_q^{-2})$ stagnation for the unsplit integral.
+1. **Exercise 1 `[Warm-Up]` (Incipient Yield Threshold of a Frustum):** Derive the exact critical yield stress $\tau_{0,\text{crit}} = \gamma_Y \rho g H_0 \frac{1 + R_t/R_b + (R_t/R_b)^2}{3}$ above which an Abrams cone exhibits zero slump ($s = 0$), and verify numerically against `invert_yield_stress_from_slump_1d(abrams, 0.0, rho, g)`.
+2. **Exercise 2 `[Core]` (Planetary Gravity Scaling of Slump):** Verify that scaling gravity from Earth ($9.81\,\text{m/s}^2$) to the Moon ($1.62\,\text{m/s}^2$) and Mars ($3.72\,\text{m/s}^2$) while scaling $\tau_0$ proportionally leaves dimensionless slump $s/H_0$ invariant to $10^{-14}$.
+3. **Exercise 3 `[Advanced]` (Domain-Split vs Unsplit Quadrature Convergence):** Compare the quadrature error of integrating $\min(1, \tau_0/\tau(z))$ across $[0, H_0]$ without splitting at $z_y$ versus splitting at $z_y$ for $N_q \in \{8, 16, 32, 64\}$ Gauss–Legendre points on a cylindrical mold, confirming spectral machine precision for the split integral versus $O(N_q^{-2})$ stagnation for the unsplit integral.
 """),
     ]
 
@@ -312,13 +319,19 @@ def build_ch07() -> tuple[list[dict], list[dict]]:
 # Chapter 07 · Slump-Flow Spreading, Capillary Surface Tension and Transient T500 Lubrication Dynamics
 
 **Companion Book:** *Computational Rheology and Mechanics of Concrete* (Part II, §7.1–7.4)<br>
-**Prerequisites:** Chapter 06, thin-film lubrication theory, finite-volume conservation laws<br>
+**Prerequisites:** Chapters 00 and 06, thin-film mass balance<br>
 **Estimated Study Time:** 75 minutes
 
 ---
 
 ## 1. Context, Motivation & Learning Objectives
 
+### Physical Picture First — Everyday Intuition
+Pour a ladle of thick pancake batter onto a flat griddle: at first the mound spreads briskly outward, then slows as it thins, and finally freezes into a gentle circular dome a few millimeters thick. Notice **two separate clues** hidden in that single pour:
+1. **How wide the final pancake stops ($SF = 2 R_\infty$, typically $600\text{–}750\,\text{mm}$ for SCC)** depends **only on yield stress** $\tau_0$ (`25–60 Pa`) — once motion stops, viscosity does zero work.
+2. **How many seconds it takes to cross the $500\,\text{mm}$ circle ($T_{500}$, typically $2\text{–}7\,\text{s}$)** is directly proportional to **plastic viscosity** $\mu_p$: double the viscosity of the batter and it takes twice as long to get there, yet it still stops at the exact same final diameter.
+
+### Shallow-Spreading Mechanics
 For self-compacting concretes (slump-flow diameter $SF = 550\text{–}850\,\text{mm}$) and flowable cement pastes (mini-cone spread $150\text{–}240\,\text{mm}$), final thickness $h \sim 5\text{–}25\,\text{mm}$ is much smaller than final radius $R \sim 80\text{–}425\,\text{mm}$. In this shallow spreading regime, basal shear stress $\tau_{rz}$ dominates axial stress $\sigma_{zz}$, yielding Roussel and Coussot (2005)'s "fifty-cent rheometer" analytical law $\tau_0 \propto \rho g V^2 / R^5$ (augmented by capillary surface tension for paste mini-cones in Roussel, Stéfani & Leroy, 2005 and Peng et al., 2021). Furthermore, recording the transient time $T_{500}$ ($T_{50}$) required for the concrete front to reach $2R = 500\,\text{mm}$ probes viscous resistance $(\mu_p, K, n)$.
 
 In this chapter we implement a conservative 1D axisymmetric viscoplastic lubrication finite-volume PDE solver and verify it against two independent analytical solutions: Huppert (1982)'s $t^{1/8}$ viscous gravity-current similarity law at $\tau_0 = 0$, and Roussel and Coussot (2005)'s static arrest profile $h_\infty(r)$ as $t \to \infty$.
@@ -334,6 +347,10 @@ By the end of this notebook, you will be able to:
 ## 2. Physical Principles & Step-by-Step Derivations
 
 ### 2.1 Axisymmetric Viscoplastic Lubrication Equation
+
+#### Advanced Deep Dive — Balmforth–Craster Shallow Viscoplastic Lubrication Flux Derivation
+*(Note for Track A beginners: you may skim the double vertical integration of $\partial_z u_r$ below on first reading and focus on Section 2.2's Roussel–Coussot arrest-dome law $\tau_0 \propto \rho g V^2 / R_\infty^5$.)*
+
 Under shallow-layer hydrostatic pressure $p(r, z, t) = \rho g (h(r, t) - z)$ with radial free-surface slope $S = -\partial h/\partial r$, horizontal momentum balance gives $\tau_{rz}(z) = \rho g S (h - z)$. For a Herschel–Bulkley fluid ($\tau = \tau_0 + K\dot{\gamma}^n$), shearing occurs in the basal layer $0 \le z \le z_y = \max(0, h - \tau_0/(\rho g |S|))$ while an unyielded pseudo-plug rides above $z > z_y$. Integrating $\partial_z u_r$ twice over $[0, h]$ yields the Balmforth–Craster radial volume flux per unit circumference:
 
 $$q_r(h, S) = \operatorname{sign}(S)\,\frac{n}{n + 1}\left(\frac{\rho g |S|}{K}\right)^{1/n} z_y^{\frac{n+1}{n}}\left(h - \frac{n}{2n + 1} z_y\right), \qquad \frac{\partial h}{\partial t} + \frac{1}{r}\frac{\partial(r q_r)}{\partial r} = 0.$$
@@ -513,9 +530,9 @@ plt.show()
 
 ## 6. Exercises ("Implement It Yourself")
 
-1. **Exercise 1 (Huppert $t^{1/8}$ Power-Law Slope Extraction):** Extract $R(t)$ over $t \in [1.0, 8.0]\,\text{s}$ from `simulate_axisymmetric_slump_flow_pde` at $\tau_0 = 0, n = 1$, fit $\ln R = a + \beta\ln t$ via linear regression, and verify that the numerical similarity exponent $\beta$ matches $1/8 = 0.125$ within `0.006`.
-2. **Exercise 2 (Shear-Thickening Impact & Characteristic Shear Rate of $T_{500}$):** At fixed $\tau_0 = 38\,\text{Pa}$, compare $T_{500}$ across $n \in \{0.80, 1.00, 1.45\}$ both at fixed $K = 30\,\text{Pa}\cdot\text{s}^n$ (matched at $\dot{\gamma} = 1\,\text{s}^{-1}$) and at matched $\dot{\gamma} = 5\,\text{s}^{-1}$ secant viscosity ($\tau(5) - \tau_0 = 150\,\text{Pa}$), identifying the characteristic shear rate $\dot{\gamma}_{\text{eff}} \approx 4.6\,\text{s}^{-1}$ governing $T_{500}$.
-3. **Exercise 3 (Radial Grid Refinement of Final Arrest Spread Radius):** Run `simulate_axisymmetric_slump_flow_pde` ($\tau_0 = 50\,\text{Pa}, \mu_p = 12\,\text{Pa}\cdot\text{s}, t_{\text{end}} = 24\,\text{s}$) at `nr` $\in \{30, 60, 120\}$ and verify monotonic reduction of $|R_{\text{PDE}} - R_\infty| / R_\infty$ against `roussel_coussot_arrest_radius`.
+1. **Exercise 1 `[Warm-Up]` (Huppert $t^{1/8}$ Power-Law Slope Extraction):** Extract $R(t)$ over $t \in [1.0, 8.0]\,\text{s}$ from `simulate_axisymmetric_slump_flow_pde` at $\tau_0 = 0, n = 1$, fit $\ln R = a + \beta\ln t$ via linear regression, and verify that the numerical similarity exponent $\beta$ matches $1/8 = 0.125$ within `0.006`.
+2. **Exercise 2 `[Core]` (Shear-Thickening Impact & Characteristic Shear Rate of $T_{500}$):** At fixed $\tau_0 = 38\,\text{Pa}$, compare $T_{500}$ across $n \in \{0.80, 1.00, 1.45\}$ both at fixed $K = 30\,\text{Pa}\cdot\text{s}^n$ (matched at $\dot{\gamma} = 1\,\text{s}^{-1}$) and at matched $\dot{\gamma} = 5\,\text{s}^{-1}$ secant viscosity ($\tau(5) - \tau_0 = 150\,\text{Pa}$), identifying the characteristic shear rate $\dot{\gamma}_{\text{eff}} \approx 4.6\,\text{s}^{-1}$ governing $T_{500}$.
+3. **Exercise 3 `[Advanced]` (Radial Grid Refinement of Final Arrest Spread Radius):** Run `simulate_axisymmetric_slump_flow_pde` ($\tau_0 = 50\,\text{Pa}, \mu_p = 12\,\text{Pa}\cdot\text{s}, t_{\text{end}} = 24\,\text{s}$) at `nr` $\in \{30, 60, 120\}$ and verify monotonic reduction of $|R_{\text{PDE}} - R_\infty| / R_\infty$ against `roussel_coussot_arrest_radius`.
 """),
     ]
 
@@ -613,6 +630,10 @@ def build_ch08() -> tuple[list[dict], list[dict]]:
 
 ## 1. Context, Motivation & Learning Objectives
 
+### Physical Picture First — Everyday Intuition
+Why does a rock climber wedged inside a narrow vertical chimney stay suspended without falling, and why don't tall timber concrete forms explode under $100\,\text{kPa}$ ($10\,\text{tonnes/m}^2$) of liquid-concrete weight during a $4.5\,\text{m}$ wall pour? **Wall shear friction carries part of the weight.** As fresh SCC rises slowly up a $250\,\text{mm}$-thick wall form at $V_{\text{cast}} = 1.5\,\text{m/h}$, concrete $3\,\text{m}$ below the surface has already rested for two hours, stiffening via thixotropy ($A_{\text{thix}} \approx 0.4\,\text{Pa/s}$) so strongly that it grips the two plywood faces and holds up its own weight — capping lateral formwork pressure near $34\,\text{kPa}$ (one-third of hydrostatic water-like pressure). The exact same side-wall grip acts horizontally when $6\,\text{L}$ of SCC spreads down a $200\,\text{mm}$-wide `LCPC-Box` channel.
+
+### Two Wall-Bounded Yield-Stress Problems
 Two complementary problems in self-compacting concrete casting share the mechanics of confined wall-bounded yield stress:
 1. **The `LCPC-Box` channel flow test** (Roussel, 2007; RILEM multi-solver benchmark of Roussel et al., 2016, *CCR* 79, 265–271; highlighted in Fig. 1 of Roussel et al., 2020): pouring $6\,\text{L}$ of SCC at one end of a $200\,\text{mm}$-wide rectangular trough produces a long, gently sloping arrest tongue (`400–1000 mm`) that avoids the $R^{-5}$ diameter-amplification sensitivity of axisymmetric slump flow while requiring an exact side-wall shear correction.
 2. **Lateral formwork pressure during vertical wall casting** (Ovarlez & Roussel, 2006): as fresh concrete rises at casting speed $V_{\text{cast}}$ inside narrow formwork of thickness $e$, thixotropic rest build-up $\tau_0(t) = \tau_{0,0} + A_{\text{thix}} t$ transfers vertical weight onto the formwork walls via Janssen shear, substantially reducing lateral pressure below hydrostatic $\rho g z$.
@@ -649,6 +670,9 @@ Whereas classical granular Janssen silos ($\tau_w = \mu_w K_J \sigma_z$) approac
 """),
         md_cell(r"""
 ## 3. Inside the Algorithm
+
+#### Advanced Deep Dive — Logarithmic Sidewall Antiderivative & Granular vs Cohesive Janssen ODEs
+*(Note for Track A beginners: you may skim the $u = W + 2h$ integration substitution below on first reading and focus on why neglecting sidewalls biases inferred yield stress by `40%–70%`.)*
 
 Below we integrate both static equilibrium ODEs directly using `scipy.integrate.solve_ivp`: (i) Roussel's `LCPC-Box` free-surface ODE $dh/dx = -(\tau_0/(\rho g))(1/h + 2/W)$ starting from $h(0) = h_0$, and (ii) Ovarlez and Roussel's vertical Janssen balance $dP_{\text{lat}}/dz = \max(\rho g - (2/e)(\tau_{0,0} + A_{\text{thix}} z / V_{\text{cast}}), 0)$, contrasting the latter against granular Janssen exponential decay $\sigma_h(z) = K_J \rho g z_{\max}(1 - e^{-z/z_{\max}})$ and hydrostatic pressure $\rho g z$. In `lcpc_box_analytical_profile`, substituting $u = W + 2 h$ reduces $\int_0^{h_0} \frac{h^2}{W + 2 h}\,dh$ to an exact closed-form logarithmic antiderivative for 15-digit `brentq` inversion of $h_0$.
 
@@ -788,9 +812,9 @@ plt.show()
 
 ## 6. Exercises ("Implement It Yourself")
 
-1. **Exercise 1 (Wide-Channel Asymptotic Convergence as $W \to \infty$):** Holding cross-sectional area $A = V / W = 0.030\,\text{m}^2$ constant, evaluate `lcpc_box_analytical_profile` for $W \in \{0.20, 1.0, 5.0, 25.0\}\,\text{m}$ and verify $O(1/W)$ convergence of $L_\infty(W)$ to the exact 2D formula $(9\rho g A^2 / (8\tau_0))^{1/3}$.
-2. **Exercise 2 (Self-Supporting Formwork Plateau Analytical Formula):** Derive the exact self-supporting plateau lateral pressure $P_{\max} = \frac{(\rho g - 2\tau_{0,0}/e)^2 e V_{\text{cast}}}{4 A_{\text{thix}}}$ of the Ovarlez–Roussel model (reducing to $\rho g z^* / 2 = \frac{(\rho g)^2 e V_{\text{cast}}}{4 A_{\text{thix}}}$ when $\tau_{0,0} = 0$) and verify against `ovarlez_roussel_formwork_pressure` at $V_{\text{cast}} = 1.5\,\text{m/h}$ ($34.0\,\text{kPa}$) and $2.4\,\text{m/h}$.
-3. **Exercise 3 (Planar Dam-Break Grid Refinement):** Run `simulate_planar_channel_dambreak_pde` (`include_sidewalls=False`, `k_cons=5.0`, `t_end_s=30.0`) at `nx` $\in \{30, 60, 120\}$ and verify monotonic reduction in relative error of $L_\infty$ against $(9\rho g A^2 / (8\tau_0))^{1/3}$.
+1. **Exercise 1 `[Core]` (Wide-Channel Asymptotic Convergence as $W \to \infty$):** Holding cross-sectional area $A = V / W = 0.030\,\text{m}^2$ constant, evaluate `lcpc_box_analytical_profile` for $W \in \{0.20, 1.0, 5.0, 25.0\}\,\text{m}$ and verify $O(1/W)$ convergence of $L_\infty(W)$ to the exact 2D formula $(9\rho g A^2 / (8\tau_0))^{1/3}$.
+2. **Exercise 2 `[Warm-Up]` (Self-Supporting Formwork Plateau Analytical Formula):** Derive the exact self-supporting plateau lateral pressure $P_{\max} = \frac{(\rho g - 2\tau_{0,0}/e)^2 e V_{\text{cast}}}{4 A_{\text{thix}}}$ of the Ovarlez–Roussel model (reducing to $\rho g z^* / 2 = \frac{(\rho g)^2 e V_{\text{cast}}}{4 A_{\text{thix}}}$ when $\tau_{0,0} = 0$) and verify against `ovarlez_roussel_formwork_pressure` at $V_{\text{cast}} = 1.5\,\text{m/h}$ ($34.0\,\text{kPa}$) and $2.4\,\text{m/h}$.
+3. **Exercise 3 `[Advanced]` (Planar Dam-Break Grid Refinement):** Run `simulate_planar_channel_dambreak_pde` (`include_sidewalls=False`, `k_cons=5.0`, `t_end_s=30.0`) at `nx` $\in \{30, 60, 120\}$ and verify monotonic reduction in relative error of $L_\infty$ against $(9\rho g A^2 / (8\tau_0))^{1/3}$.
 """),
     ]
 
@@ -878,6 +902,10 @@ def build_ch09() -> tuple[list[dict], list[dict]]:
 
 ## 1. Context, Motivation & Learning Objectives
 
+### Physical Picture First — Everyday Intuition
+Two people can walk leisurely side by side down an open hallway, yet if you force a crowd to sprint through a single $65\,\text{mm}$ stadium turnstile or squeeze between closely spaced security bollards, bottlenecks appear immediately. The **V-funnel** ($515\,\text{mm}$ top narrowing into a $65 \times 75\,\text{mm}$ chute) is that stadium turnstile for fresh SCC: even if a mix spreads wide on a flat table (low $\tau_0$), high plastic viscosity or shear thickening makes it choke and drain sluggishly ($T_V = 15\text{–}27\,\text{s}$ instead of $6\text{–}10\,\text{s}$). Meanwhile, the **L-box** sends concrete rushing through 2 or 3 vertical steel rebars (`35–59 mm` clear gap) like security bollards: if yield drag across the bars steals too much head, the concrete piles up behind the cage and fails to level downstream ($H_2 / H_1 < 0.80$).
+
+### Standard Confined SCC Qualification Tests
 Unconfined slump-flow tests predominantly measure yield stress $\tau_0$, leaving two critical SCC performance criteria under-constrained (Heirman et al., 2008, 2009):
 1. **Confined filling rate under high shear (`V-Funnel`, EN 12350-9):** Emptying a $600\,\text{mm}$-tall wedge funnel narrowing from $515\times 75\,\text{mm}$ down to a $65\times 75\,\text{mm}$ outlet chute subjects concrete to intense elongational and wall-shear stresses where plastic viscosity $\mu_p$ and shear thickening ($n > 1$) strongly govern efflux time $T_V$.
 2. **Reinforcement passing ability (`L-Box`, EN 12350-10):** Releasing a $600\,\text{mm}$ vertical column of concrete through 2 or 3 steel reinforcing bars into a horizontal trough tests whether yield arching and localized rebar-screen resistance (Vasilic, Meng, Kühne & Roussel, 2011) reduce the downstream leveling ratio $PA = H_2 / H_1$ below the EFNARC threshold of `0.80`.
@@ -900,6 +928,10 @@ $$\rho g H = \frac{1}{2} K_{\text{exit}}\rho\,v_{\text{out}}(H)^2 + \int_0^H G_{
 where $A(H) = W(H) B$ and $G_{\text{duct}} = 2\tau_w / r_{\text{hyd}}(z)$ is the local equivalent hydraulic-radius ($r_{\text{hyd}}(z) = W(z)B / (W(z) + B)$) pressure gradient evaluated via Tozzi–Hartt shear-rate quadrature. If $\rho g H \le \int_0^H (2\tau_0 / r_{\text{hyd}}(z))\,dz$, yield arching blocks discharge.
 
 ### 2.2 1D Localized Porous-Obstruction Drag Proxy for Rebar Passing Ability
+
+#### Advanced Deep Dive — Grid-Invariant Distributed Porous-Screen Regularization
+*(Note for Track A beginners: you may skim the $\delta_s$ regularization bandwidth below on first reading; physically, the rebar gate simply acts like a localized yield pressure step $\Delta P_{y,\text{bar}} \propto N_b \tau_0 d_b / s_c$.)*
+
 In three dimensions, flow around J-ring or L-box reinforcing bars generates localized stagnation zones and wake shear planes (Vasilic et al., 2011, 2016). In our one-dimensional shallow-layer L-box model, we explicitly represent this rebar-screen step drop via a **1D localized porous-obstruction yield-threshold drag proxy**: an array of $N_b$ vertical rebars of diameter $d_b$ and clear spacing $s_c = (W - N_b d_b)/(N_b + 1)$ imposes an effective yield pressure drop $\Delta P_{y,\text{bar}} \propto N_b \tau_0 (d_b / s_c)$ distributed over screen influence width $2\delta_s$, augmenting the shallow-layer yield threshold inside $|x - x_{\text{gate}}| \le \delta_s$.
 
 | Symbol | Physical Meaning | SI Unit |
@@ -1037,9 +1069,9 @@ plt.show()
 
 ## 6. Exercises ("Implement It Yourself")
 
-1. **Exercise 1 (Complete-Emptying Yield Arching Threshold in the V-Funnel Chute):** Because hydraulic radius $r_{\text{hyd}}(z)$ is smallest inside the lower rectangular chute ($z \le H_{\text{chute}}$, $r_{\text{hyd,neck}} = W_{\text{neck}} B / (W_{\text{neck}} + B)$), derive the exact complete-emptying threshold $\tau_{0,\text{neck}} = \frac{1}{2}\rho g r_{\text{hyd,neck}}$ and verify that `simulate_vfunnel_efflux` empties completely at $0.95\,\tau_{0,\text{neck}}$ and blocks by yield arching at $1.05\,\tau_{0,\text{neck}}$.
-2. **Exercise 2 (Grid-Independence of Distributed Rebar-Screen Head Drop):** Run `simulate_lbox_rebar_passing_pde` (`n_rebars=3`, `rebar_diam_m=0.012`) at `nx` $\in \{70, 140\}$ and verify that final passing ratio $H_2 / H_1$ agrees within `4%`.
-3. **Exercise 3 (Joint Two-Test Identification of $(\tau_0, \mu_p)$ from $(SF, T_V)$):** Given synthetic target observables $SF = 720\,\text{mm}$ and $T_V = 11.5\,\text{s}$ ($\rho = 2360\,\text{kg/m}^3$), recover $\tau_0$ analytically from Roussel–Coussot spread and invert $T_V(\mu_p)$ via `brentq` to recover $\mu_p$ to `< 1e-4`.
+1. **Exercise 1 `[Warm-Up]` (Complete-Emptying Yield Arching Threshold in the V-Funnel Chute):** Because hydraulic radius $r_{\text{hyd}}(z)$ is smallest inside the lower rectangular chute ($z \le H_{\text{chute}}$, $r_{\text{hyd,neck}} = W_{\text{neck}} B / (W_{\text{neck}} + B)$), derive the exact complete-emptying threshold $\tau_{0,\text{neck}} = \frac{1}{2}\rho g r_{\text{hyd,neck}}$ and verify that `simulate_vfunnel_efflux` empties completely at $0.95\,\tau_{0,\text{neck}}$ and blocks by yield arching at $1.05\,\tau_{0,\text{neck}}$.
+2. **Exercise 2 `[Core]` (Grid-Independence of Distributed Rebar-Screen Head Drop):** Run `simulate_lbox_rebar_passing_pde` (`n_rebars=3`, `rebar_diam_m=0.012`) at `nx` $\in \{70, 140\}$ and verify that final passing ratio $H_2 / H_1$ agrees within `4%`.
+3. **Exercise 3 `[Advanced]` (Joint Two-Test Identification of $(\tau_0, \mu_p)$ from $(SF, T_V)$):** Given synthetic target observables $SF = 720\,\text{mm}$ and $T_V = 11.5\,\text{s}$ ($\rho = 2360\,\text{kg/m}^3$), recover $\tau_0$ analytically from Roussel–Coussot spread and invert $T_V(\mu_p)$ via `brentq` to recover $\mu_p$ to `< 1e-4`.
 """),
     ]
 
@@ -1133,6 +1165,12 @@ def build_ch10() -> tuple[list[dict], list[dict]]:
 
 ## 1. Context, Motivation & Learning Objectives
 
+### Physical Picture First — Everyday Intuition
+Press down with a flat burger press on a ball of stiff modeling clay or pizza dough:
+- If the press and counter are **oiled (`perfect slip`)**, the puck flattens uniformly like an accordion without sticking, requiring a modest pressure of only $\sqrt{3}\tau_0 \approx 1.73\,\tau_0$.
+- If the press and counter are **sandpaper-rough (`no-slip`)**, the clay stuck to the top and bottom plates cannot slide easily; squeezing the gap $h$ thinner and thinner forces the interior clay to squirt radially through a narrowing slot, driving the required pressing force skyrocketing as $(R / h)$ (plastic regime) or $(R / h)^3$ (viscous Stefan regime). That rough-plate squeeze multiplication is why pressing a $25\,\text{mm}$-wide 3D-printed concrete bead onto a $10\,\text{mm}$ layer below can accidentally squash and buckle the wall beneath the nozzle.
+
+### Plate-Based Rheometry & Plastometry
 Stiff 3D-printable mortars ($\tau_0 = 500\text{–}2500\,\text{Pa}$) neither spread into shallow pancakes nor drain through V-funnels, and often fracture or cavitate around rotating vanes. Two plate-based characterization geometries bridge fluid concrete rheometry and stiff 3DCP paste plastometry:
 1. **Torsional parallel-plate rheometry (`BTRHEOM`, Hu, de Larrard et al., 1996):** Shearing concrete between horizontal disks of gap $H$ creates a known linear radial shear-rate profile $\dot{\gamma}(r) = \Omega r / H$ that admits an exact closed-form torque formula for the entire 4-parameter yield-stress model.
 2. **Compressive squeeze-flow plastometry** (Roussel, Lanos & Toutlemonde, 2006): Compressing a cylindrical disk of radius $R$ and thickness $h \ll R$ at speed $V = -\dot{h}$ probes pure biaxial extension under lubricated plates and intense radial shear lubrication under rough no-slip plates — directly replicating the vertical squeeze load exerted by a 3DCP printhead onto freshly deposited concrete layers (Chapter 17).
@@ -1153,6 +1191,10 @@ For coaxial disks ($R_1 \le r \le R_2$, gap $H$, relative angular speed $\Omega 
 $$T(\Omega) = \operatorname{sign}(\Omega)\,2\pi\left[\frac{\tau_0}{3}\left(R_2^3 - R_1^3\right) + \frac{\mu_p|\Omega|}{4 H}\left(R_2^4 - R_1^4\right) + \frac{K}{n + 3}\left(\frac{|\Omega|}{H}\right)^n\left(R_2^{n+3} - R_1^{n+3}\right)\right].$$
 
 ### 2.2 No-Slip vs Perfect-Slip Axisymmetric Squeeze Flow
+
+#### Advanced Deep Dive — Planar-Slit Integration by Parts for General No-Slip Squeeze Force
+*(Note for Track A beginners: you may skim the slit integration-by-parts formula $q_r(G)$ below on first reading and compare the two physical bounds in Figure 10b: $\sqrt{3}\tau_0$ for oiled plates vs $\frac{2}{3}(R/h)\tau_0$ for rough plates.)*
+
 Between frictionless plates (`perfect slip`), uniform biaxial extension ($\dot{\gamma}_{\text{eq}} = \sqrt{3} V / h$) produces $F_{\text{slip}} = \pi R^2 \sqrt{3}\,\tau(\sqrt{3} V / h)$. Between rough `no-slip` plates at $h \ll R$, incompressibility requires radial slit flux $q_r(r) = \frac{1}{2} V r$, while integration by parts across the symmetric half-gap $[0, h/2]$ with $G(r) = -dp/dr$ gives
 
 $$q_r(G) = \frac{1}{G^2}\left[\tau_w^2\dot{\gamma}_w - \int_0^{\dot{\gamma}_w} f(\dot{\gamma})^2\,d\dot{\gamma}\right], \quad \tau_w = \frac{G h}{2}, \qquad F_N = 2\pi\int_0^R p(r) r\,dr = \pi\int_0^R r^2 G(r)\,dr.$$
@@ -1295,9 +1337,9 @@ plt.show()
 
 ## 6. Exercises ("Implement It Yourself")
 
-1. **Exercise 1 (Constant-Volume vs Constant-Radius Squeeze Scaling):** For a Newtonian paste ($\mu = 30\,\text{Pa}\cdot\text{s}, V_{\text{vol}} = 20\,\text{cm}^3, V = 1\,\text{mm/s}$), verify numerically across $h \in \{10, 5\}\,\text{mm}$ ($R(h) = \sqrt{V_{\text{vol}}/(\pi h)}$) that `squeeze_force_noslip_lubrication` increases by an exact factor of $2^5 = 32$.
-2. **Exercise 2 (Solid-Disk vs Hollow-Annulus `BTRHEOM` Yield Sensitivity):** Show that removing the central core $r \in [0, R_1]$ with $R_1 / R_2 = 0.20$ reduces `BTRHEOM` zero-speed yield torque by only $0.20^3 = 0.8\%$ while eliminating near-axis stagnant aggregate jamming.
-3. **Exercise 3 (Joint Identification of $(\tau_0, \mu_p)$ from Dual-Speed Squeeze Plastometry):** From two no-slip squeeze force measurements at $h = 8\,\text{mm}, R = 50\,\text{mm}$ under $V_1 = 0.2\,\text{mm/s}$ and $V_2 = 5.0\,\text{mm/s}$, invert `squeeze_force_noslip_lubrication` via nonlinear least squares to recover $(\tau_0, \mu_p)$ of a Bingham mortar to `< 1e-6`.
+1. **Exercise 1 `[Core]` (Constant-Volume vs Constant-Radius Squeeze Scaling):** For a Newtonian paste ($\mu = 30\,\text{Pa}\cdot\text{s}, V_{\text{vol}} = 20\,\text{cm}^3, V = 1\,\text{mm/s}$), verify numerically across $h \in \{10, 5\}\,\text{mm}$ ($R(h) = \sqrt{V_{\text{vol}}/(\pi h)}$) that `squeeze_force_noslip_lubrication` increases by an exact factor of $2^5 = 32$.
+2. **Exercise 2 `[Warm-Up]` (Solid-Disk vs Hollow-Annulus `BTRHEOM` Yield Sensitivity):** Show that removing the central core $r \in [0, R_1]$ with $R_1 / R_2 = 0.20$ reduces `BTRHEOM` zero-speed yield torque by only $0.20^3 = 0.8\%$ while eliminating near-axis stagnant aggregate jamming.
+3. **Exercise 3 `[Advanced]` (Joint Identification of $(\tau_0, \mu_p)$ from Dual-Speed Squeeze Plastometry):** From two no-slip squeeze force measurements at $h = 8\,\text{mm}, R = 50\,\text{mm}$ under $V_1 = 0.2\,\text{mm/s}$ and $V_2 = 5.0\,\text{mm/s}$, invert `squeeze_force_noslip_lubrication` via nonlinear least squares to recover $(\tau_0, \mu_p)$ of a Bingham mortar to `< 1e-6`.
 """),
     ]
 

@@ -25,7 +25,7 @@ jobs:
           python -c "import sys, engrheoconcrete as erc; fl = erc.UnifiedYieldStressFluid.modified_bingham(100.0, 30.0, 0.3); assert abs(fl.shear_stress(2.0) - 161.2) < 1e-12; assert erc.cylindrical_slump_pashias_exact(0.15) > 0.0; cfg = erc.TwoFluidPipeConfig(fl, erc.UnifiedYieldStressFluid.bingham(15.0, 2.5), 0.0625, 0.002); assert erc.two_fluid_flow_rate(cfg, 12000.0) > 0.0; assert erc.greenhill_uniform_wall_critical_height(2e5, 0.04, 2150.0) > 0.0; assert 'matplotlib' not in sys.modules"
 
   test-and-execute:
-    name: Lint, atomic physics tests, validation table & 40-notebook execution
+    name: Lint, atomic physics tests, validation table & 42-notebook execution
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
@@ -39,14 +39,14 @@ jobs:
           python -m pip install -e ".[test]"
       - name: Run Ruff lint across all Python modules, scripts, tests, and notebooks
         run: python -m ruff check .
-      - name: Run atomic physics, reference, and 40-notebook audit suite under -W error
+      - name: Run atomic physics, reference, and 42-notebook audit suite under -W error
         env:
           MPLBACKEND: Agg
           OPENBLAS_NUM_THREADS: "1"
         run: python -m pytest -W error -v
       - name: Verify stratified validation report sync
         run: python scripts/validate.py --check
-      - name: Re-execute all 40 chapter and solution notebooks from scratch
+      - name: Re-execute all 42 chapter and solution notebooks from scratch
         env:
           MPLBACKEND: Agg
           OPENBLAS_NUM_THREADS: "1"

@@ -1,4 +1,4 @@
-"""Deterministic builder and executor for Part I (Chapters 01-05) notebooks and solutions.
+"""Deterministic builder and executor for Chapter 00 and Part I (Chapters 01-05) notebooks and solutions.
 
 Generates standalone Google-Colab-compatible Jupyter notebooks (.ipynb, nbformat 4.5)
 in ``notebooks/`` and ``solutions/``, executes every code cell cleanly to populate
@@ -30,6 +30,339 @@ from _nb_common import (  # noqa: E402, F401
 
 
 # ============================================================================
+# Chapter 00 + Solution 00 (Foundations Primer)
+# ============================================================================
+
+def build_ch00() -> tuple[list[dict], list[dict]]:
+    ch_cells = [
+        md_cell(r"""
+# Chapter 00 · Foundations Primer: Fresh Concrete, Stress, Flow, and Python from Zero
+
+**Companion Book:** *Computational Rheology and Mechanics of Concrete* (Foundations Primer, §0.1–0.4)<br>
+**Prerequisites:** Undergraduate statics and introductory fluid mechanics; no prior rheology or SciPy required<br>
+**Estimated Study Time:** 55 minutes
+
+---
+
+## 1. Context, Motivation & Learning Objectives
+
+### Physical Picture First — Everyday Intuition
+Tilt a glass of water by five degrees and the surface levels immediately. Tilt a jar of thick honey and the surface takes several seconds to level, yet it still flattens completely if you wait. Now place a scoop of fresh bricklayer's mortar on a flat trowel — or squeeze toothpaste onto a toothbrush — and tilt it by thirty degrees: **nothing happens**. The mortar holds its shape indefinitely like a soft solid until the push you apply exceeds an internal threshold called the **yield stress** $\tau_0$. Once pushed harder than $\tau_0$, the same mortar flows smoothly like a viscous liquid. Materials that behave as rigid or elastic solids below $\tau_0$ and as liquids above $\tau_0$ are called **viscoplastic** (or **yield-stress**) fluids (Reiner, 1949; Bird et al., 2006).
+
+Before writing a single differential equation, it helps to build a concrete physical feel for stress units (**Pascals**, $1\,\text{Pa} = 1\,\text{N/m}^2$) in fresh versus hardened concrete:
+- **Hardened structural concrete** is measured in **megapascals**: $f_c \approx 30\text{–}60\,\text{MPa} = 3\times 10^7\text{–}6\times 10^7\,\text{Pa}$.
+- **One millimeter of fresh concrete** ($\rho \approx 2350\,\text{kg/m}^3$, $g = 9.81\,\text{m/s}^2$) exerts a self-weight pressure of $\rho g h \approx 23\,\text{Pa}$ — roughly the weight of two sheets of office paper resting on your palm.
+- **Self-compacting concrete (SCC)** has $\tau_0 \approx 20\text{–}60\,\text{Pa}$ (only $1\text{–}3\,\text{mm}$ of concrete head), so gravity alone levels it around dense steel reinforcement without vibration.
+- **Conventional vibrated concrete** has $\tau_0 \approx 400\text{–}1500\,\text{Pa}$; poker vibration temporarily shakes inter-particle friction down near zero so the mix can consolidate.
+- **3D-printable mortar (3DCP)** leaves the nozzle at $\tau_0 \approx 600\text{–}2500\,\text{Pa}$ so each $10\text{–}20\,\text{mm}$ filament ($\rho g h_{\text{layer}} \approx 220\text{–}450\,\text{Pa}$) stands upright immediately without formwork (Roussel, 2018).
+
+This primer builds every physical concept and every Python/NumPy/SciPy tool needed to read the rest of the book comfortably from zero.
+
+### Learning Objectives
+By the end of this notebook, you will be able to:
+- **Conceptual & Mathematical:** Define shear stress $\tau$, shear rate $\dot{\gamma}$, dynamic yield stress $\tau_0$, plastic viscosity $\mu_p$, and apparent viscosity $\eta_{\text{app}}(\dot{\gamma})$, and interpret the four dimensionless numbers ($Bn, \tau_0^*, Re, \Lambda_{\text{thix}}$) that recur across Chapters 01–20.
+- **Algorithmic:** Use the three core scientific-Python building blocks of this textbook — vectorized array masks (`np.where`), Gauss–Legendre quadrature (`leggauss`), and bracketed root-finding (`scipy.optimize.brentq`) — to solve 1D planar plug flow from scratch.
+- **Verification:** Verify numerical planar-channel discharge to machine precision (`< 1e-14`) against the exact analytical plug-flow formula (Tier 1) and invert nozzle extrusion pressure drops cleanly.
+"""),
+        md_cell(r"""
+## 2. Physical Principles & Step-by-Step Derivations
+
+### 2.1 The Sliding-Trowel Experiment: Stress, Shear Rate, and Apparent Viscosity
+Imagine spreading a uniform layer of fresh mortar of thickness $H\,[\text{m}]$ over a stationary slab using a flat rectangular trowel of contact area $A\,[\text{m}^2]$ pulled horizontally at steady speed $U\,[\text{m/s}]$ with tangential force $F\,[\text{N}]$. Because the mortar sticks to both the slab ($u = 0$ at $y = 0$) and the trowel ($u = U$ at $y = H$), every horizontal lamina slides past its neighbor at a uniform **shear rate** $\dot{\gamma}$ under a uniform **shear stress** $\tau$:
+
+$$\tau = \frac{F}{A} \quad [\text{Pa}], \qquad \dot{\gamma} = \frac{du}{dy} = \frac{U}{H} \quad [\text{s}^{-1}].$$
+
+For a **Newtonian liquid** (water or honey), stress is proportional to shear rate: $\tau = \mu \dot{\gamma}$. For the simplest yield-stress model — the **Bingham plastic** (Buckingham, 1921; Reiner, 1949) — motion occurs only once $|\tau| > \tau_0$, after which stress grows linearly with slope $\mu_p$ (**plastic viscosity**):
+
+$$|\tau| \le \tau_0 \implies \dot{\gamma} = 0 \quad (\text{unyielded solid}), \qquad \dot{\gamma} > 0 \implies \tau(\dot{\gamma}) = \tau_0 + \mu_p\dot{\gamma}.$$
+
+Beginners often ask: *"What is the viscosity of fresh concrete?"* Dividing total stress by shear rate defines the **apparent viscosity**
+
+$$\eta_{\text{app}}(\dot{\gamma}) \equiv \frac{\tau(\dot{\gamma})}{\dot{\gamma}} = \mu_p + \frac{\tau_0}{\dot{\gamma}}.$$
+
+Unlike water ($\eta_{\text{app}} \equiv 10^{-3}\,\text{Pa}\cdot\text{s}$), fresh concrete does **not** have a single viscosity number: as flow slows toward rest ($\dot{\gamma} \to 0^+$), $\eta_{\text{app}}(\dot{\gamma}) \to \infty$ because $\tau$ stays pinned at $\tau_0$ while $\dot{\gamma}$ vanishes, whereas at high shear rates ($\dot{\gamma} \gg \tau_0/\mu_p$), $\eta_{\text{app}}(\dot{\gamma})$ flattens onto $\mu_p$. That is why at least **two** numbers ($\tau_0$ and $\mu_p$, extended to four in Chapter 01; Zhaidarbek et al., 2023) are needed to characterize any concrete mix.
+
+### 2.2 Four Dimensionless Force Ratios That Organize This Book
+Across rheometers (Part I), site slump tests (Part II), pipelines (Part III), and 3D printers (Part IV), four simple force ratios tell you immediately which physical mechanism dominates:
+
+| Dimensionless Group | Formula | Plain-Language Force Ratio | Where It Governs |
+| :--- | :--- | :--- | :--- |
+| **Bingham number** $Bn$ | $\dfrac{\tau_0 H}{\mu_p U}$ | Yield threshold $\div$ viscous drag | Width of solid plug cores in rheometers, pipes & dies (Ch 03–05, 11–15) |
+| **Gravity-yield number** $\tau_0^*$ | $\dfrac{\tau_0}{\rho g H}$ | Yield strength $\div$ self-weight pressure | Slump height, patty arrest dome & 3DCP wall collapse (Ch 06–09, 17–18) |
+| **Reynolds number** $Re$ | $\dfrac{\rho U H}{\eta_{\text{app}}}$ | Fluid inertia $\div$ internal shear resistance | Usually $10^{-3}\text{–}1$ in concrete: explains why creeping balance dominates |
+| **Thixotropic number** $\Lambda_{\text{thix}}$ | $\dfrac{A_{\text{thix}} t_{\text{rest}}}{\tau_0}$ | Resting structure gain $\div$ dynamic yield stress | Formwork pressure decay & 3DCP layer strength build-up (Ch 02, 08, 17–18; Roussel, 2006) |
+
+### 2.3 Your First Viscoplastic Flow: Birth of the Solid Plug in a Planar Slit
+Consider fresh mortar pumped along a wide planar gap $y \in [-H, +H]$ of half-height $H$ by a uniform pressure drop per unit length $G = -\Delta p / L > 0$. Horizontal force balance on an inner slab $[-y, +y]$ of unit length and width requires pressure push $G(2y)$ to balance the two shear tractions $2\tau(y)$ acting on its top and bottom faces:
+
+$$\tau(y) = G y, \qquad \tau_w \equiv \tau(H) = G H.$$
+
+Notice that shear stress is **zero at the centerline** ($y = 0$) and grows linearly toward the walls ($y = \pm H$). Consequently, inside the central band $|y| \le y_p = \tau_0 / G$, the local stress satisfies $|\tau(y)| \le \tau_0$: **the mortar in the center cannot shear at all**. Instead, it translates downstream as an undeformed solid **plug core** riding on two sheared lubricating layers near the walls ($y_p < |y| \le H$).
+
+#### Advanced Deep Dive — Exact Planar Buckingham Velocity and Discharge Integration
+*(Note for Track A beginners: you may skim the integration steps below on first reading and focus on the dimensionless plug fraction $\xi_p = \tau_0 / \tau_w$ and discharge ratio $Q / Q_{\text{Newt}}$.)*
+
+On the upper sheared layer $y \in [y_p, H]$, velocity decreases toward the stationary wall ($u(H) = 0$), so $du/dy = -\dot{\gamma}(y) = -(G y - \tau_0)/\mu_p$. Integrating from $y$ to $H$ with no-slip $u(H) = 0$ gives the piecewise velocity profile
+
+$$u(y) = \begin{cases} \dfrac{G}{2\mu_p}(H^2 - y^2) - \dfrac{\tau_0}{\mu_p}(H - |y|), & y_p < |y| \le H, \\[6pt] u_{\text{plug}} = \dfrac{G}{2\mu_p}(H - y_p)^2, & |y| \le y_p. \end{cases}$$
+
+Integrating $2\int_0^H u(y)\,dy = 2 y_p u_{\text{plug}} + 2\int_{y_p}^H u(y)\,dy$ and normalizing by the Newtonian Poiseuille discharge per unit width $Q_{\text{Newt}} = \frac{2 G H^3}{3\mu_p}$ yields the exact planar plug-flow law in terms of the dimensionless plug fraction $\xi_p \equiv \frac{y_p}{H} = \frac{\tau_0}{\tau_w} \in [0, 1]$:
+
+$$\frac{Q}{Q_{\text{Newt}}} = 1 - \frac{3}{2}\xi_p + \frac{1}{2}\xi_p^3 \quad (\tau_w > \tau_0), \qquad Q = 0 \quad (\tau_w \le \tau_0).$$
+"""),
+        md_cell(r"""
+## 3. Inside the Algorithm — Your 10-Minute NumPy & SciPy Survival Kit
+
+You do not need advanced software engineering to read or write every solver in `engrheoconcrete`. Nearly every numerical method in Chapters 01–20 is built by combining **three transparent patterns**:
+
+1. **Vectorized piecewise physics (`np.where` & `np.maximum`):** Instead of slow Python `for`-loops with `if/else` branches over grid points, evaluate unyielded ($|y| \le y_p$) and sheared ($|y| > y_p$) formulas across an entire NumPy array in one readable expression.
+2. **Gauss–Legendre numerical integration (`np.polynomial.legendre.leggauss`):** Mapping $N_q$ optimal quadrature nodes $(\xi_q, w_q)$ from $[-1, 1]$ onto $[a, b]$ via $y_q = \frac{1}{2}(a + b) + \frac{1}{2}(b - a)\xi_q$ integrates any smooth polynomial of degree $\le 2N_q - 1$ **to machine precision** — so even 8 nodes integrate our quadratic velocity profile exactly.
+3. **Bracketed root-finding (`scipy.optimize.brentq`):** Forward physics tells us discharge $Q(G)$ for a given pressure gradient $G$, whereas engineers usually specify target flow rate $Q_{\text{target}}$ and ask for the required pump pressure $G$. Passing `f(G) = Q(G) - Q_target` on a sign-changing bracket `[G_low, G_high]` to `brentq` guarantees convergence without derivatives.
+
+> **Numerical Watch-Outs:** When integrating piecewise viscoplastic profiles numerically, **split the integral at the yield surface $y_p$** (`[0, y_p]` plug rectangle plus `[y_p, H]` smooth sheared curve) rather than applying a single polynomial rule blindly across the slope kink at $y = y_p$. Splitting at $y_p$ turns a rough kinked integral into smooth machine-precision quadrature — a trick we reuse for Couette rheometers (Chapters 03 & 05) and circular concrete pipes (Chapters 11 & 12).
+"""),
+        code_cell(BOOTSTRAP_HEADER + r"""
+from scipy.optimize import brentq
+
+# Pattern 1: Vectorized piecewise velocity profile u(y) across y in [-H, H]
+def planar_bingham_velocity(y_m: np.ndarray, h_half_m: float, g_pa_m: float, tau_0: float, mu_p: float) -> np.ndarray:
+    '''Exact planar slit velocity profile u(y) [m/s] for a Bingham fluid.'''
+    y_abs = np.abs(np.asarray(y_m, dtype=float))
+    tau_w = g_pa_m * h_half_m
+    if tau_w <= tau_0:
+        return np.zeros_like(y_abs)
+    y_p = tau_0 / g_pa_m
+    u_plug = (g_pa_m / (2.0 * mu_p)) * ((h_half_m - y_p) ** 2)
+    u_shear = (g_pa_m / (2.0 * mu_p)) * (h_half_m**2 - y_abs**2) - (tau_0 / mu_p) * (h_half_m - y_abs)
+    return np.where(y_abs <= y_p, u_plug, np.maximum(u_shear, 0.0))
+
+# Pattern 2: Split Gauss-Legendre quadrature for discharge per unit width q [m^2/s]
+def planar_bingham_discharge_quad(h_half_m: float, g_pa_m: float, tau_0: float, mu_p: float, n_gl: int = 8) -> float:
+    '''Integrate 2 * int_0^H u(y) dy by splitting at the yield boundary y_p.'''
+    if g_pa_m * h_half_m <= tau_0:
+        return 0.0
+    y_p = tau_0 / g_pa_m
+    u_plug = float(planar_bingham_velocity(0.0, h_half_m, g_pa_m, tau_0, mu_p))
+    xi, w = np.polynomial.legendre.leggauss(n_gl)
+    half_span = 0.5 * (h_half_m - y_p)
+    y_nodes = 0.5 * (y_p + h_half_m) + half_span * xi
+    q_half = y_p * u_plug + half_span * float(np.sum(w * planar_bingham_velocity(y_nodes, h_half_m, g_pa_m, tau_0, mu_p)))
+    return 2.0 * q_half
+
+# Verify Pattern 1 & 2 against the analytical plug-flow formula (Tier 1)
+h_demo, g_demo, tau0_demo, mup_demo = 0.010, 1.6e5, 640.0, 20.0  # H=10 mm, tau_w=1600 Pa -> xi_p=0.40
+xi_p_demo = tau0_demo / (g_demo * h_demo)
+q_newt_demo = 2.0 * g_demo * (h_demo**3) / (3.0 * mup_demo)
+q_exact_demo = q_newt_demo * (1.0 - 1.5 * xi_p_demo + 0.5 * (xi_p_demo**3))
+q_quad_demo = planar_bingham_discharge_quad(h_demo, g_demo, tau0_demo, mup_demo)
+
+# Pattern 3: Invert target discharge Q_target -> required pressure gradient G via brentq
+g_min = tau0_demo / h_demo  # minimum threshold gradient just to yield the wall
+g_recovered = brentq(
+    lambda g_try: planar_bingham_discharge_quad(h_demo, g_try, tau0_demo, mup_demo) - q_exact_demo,
+    g_min,
+    10.0 * g_demo,
+    xtol=1e-14 * g_demo,
+)
+print(
+    f"Plug fraction xi_p = {xi_p_demo:.2f} | Quadrature vs exact rel err = {abs(q_quad_demo - q_exact_demo)/q_exact_demo:.2e} | "
+    f"Inverted G = {g_recovered:.2f} vs {g_demo:.2f} Pa/m"
+)
+assert np.isclose(q_quad_demo, q_exact_demo, rtol=1e-14)
+assert np.isclose(g_recovered, g_demo, rtol=1e-13)
+"""),
+        md_cell(r"""
+## 4. Simulation, Visualization & Benchmark Verification
+
+We now connect our package class `erc.UnifiedYieldStressFluid` (Chapter 01) to the physical intuition above by comparing four everyday and cementitious materials across three views:
+1. Shear stress $\tau(\dot{\gamma})$ showing the vertical yield-stress intercept $\tau_0$ at rest.
+2. Apparent viscosity $\eta_{\text{app}}(\dot{\gamma}) = \tau(\dot{\gamma})/\dot{\gamma}$ on log–log axes, illustrating why yield-stress materials appear infinitely viscous near rest yet approach constant $\mu_p$ at high shear rates.
+3. Normalized planar-slit velocity profiles $u(y)/U_{\text{mean}}$ flattening from a Newtonian parabola ($\xi_p = 0$) into a wide translating solid plug core as $\xi_p = \tau_0 / \tau_w$ rises toward `0.85`.
+"""),
+        code_cell(r"""sample_fluids = [
+    ("Thick Honey (tau0 = 0 Pa, mu = 8 Pa.s)", erc.UnifiedYieldStressFluid.newtonian(8.0), erc.PALETTE["orange"], "--"),
+    ("Flowable SCC (tau0 = 45 Pa, mup = 25 Pa.s)", erc.UnifiedYieldStressFluid.bingham(45.0, 25.0), erc.PALETTE["blue"], "-"),
+    ("Vibrated Concrete (tau0 = 450 Pa, mup = 35 Pa.s)", erc.UnifiedYieldStressFluid.bingham(450.0, 35.0), erc.PALETTE["green"], "-"),
+    ("3DCP Mortar (tau0 = 900 Pa, mup = 18 Pa.s)", erc.UnifiedYieldStressFluid.bingham(900.0, 18.0), erc.PALETTE["vermilion"], "-"),
+]
+
+# Tier 1 check across plug fractions xi_p in [0, 0.90]
+xi_check = np.linspace(0.0, 0.90, 19)
+for xip in xi_check:
+    g_val = 1000.0 / 0.010  # tau_w = 1000 Pa
+    t0_val = float(xip * 1000.0)
+    qn = 2.0 * g_val * (0.010**3) / (3.0 * 25.0)
+    q_an = qn * (1.0 - 1.5 * xip + 0.5 * (xip**3))
+    q_gl = planar_bingham_discharge_quad(0.010, g_val, t0_val, 25.0, n_gl=8)
+    assert np.isclose(q_gl, q_an, rtol=1e-14, atol=1e-18)
+
+fig, axes = plt.subplots(1, 3, figsize=(14.8, 4.35))
+
+# Panel (a): Flow curves tau(gdot) from honey to 3DCP mortar
+ax = axes[0]
+gd_lin = np.concatenate([[0.0, 1e-6], np.linspace(0.05, 15.0, 160)])
+for label, fl, col, ls in sample_fluids:
+    ax.plot(gd_lin, fl.shear_stress(gd_lin), color=col, ls=ls, lw=2.0, label=label.split("(")[0].strip())
+ax.set_xlabel("Shear rate $\\dot{\\gamma}$ [s$^{-1}$]")
+ax.set_ylabel("Shear stress $\\tau$ [Pa]")
+ax.set_title("Everyday Liquid vs Concrete Mixes")
+ax.legend(loc="upper left", fontsize=7.8)
+erc.panel_label(ax, "(a)")
+
+# Panel (b): Apparent viscosity eta_app(gdot) = tau / gdot divergence near rest
+ax = axes[1]
+gd_log = np.logspace(-2, 2.2, 200)
+for label, fl, col, ls in sample_fluids:
+    eta_app = fl.shear_stress(gd_log) / gd_log
+    ax.loglog(gd_log, eta_app, color=col, ls=ls, lw=2.0, label=label.split("(")[0].strip())
+ax.set_xlabel("Shear rate $\\dot{\\gamma}$ [s$^{-1}$]")
+ax.set_ylabel("Apparent viscosity $\\eta_{\\mathrm{app}} = \\tau/\\dot{\\gamma}$ [Pa$\\cdot$s]")
+ax.set_title("Why Apparent Viscosity Diverges Near Rest")
+ax.legend(loc="upper right", fontsize=7.6)
+erc.panel_label(ax, "(b)")
+
+# Panel (c): Planar channel velocity profiles u(y)/U_mean flattening into a solid plug
+ax = axes[2]
+y_norm = np.linspace(-1.0, 1.0, 241)
+h_c, g_c, mup_c = 0.010, 1.0e5, 20.0  # tau_w = 1000 Pa
+for xip, col in zip(
+    (0.0, 0.30, 0.60, 0.85),
+    (erc.PALETTE["orange"], erc.PALETTE["blue"], erc.PALETTE["green"], erc.PALETTE["vermilion"]),
+):
+    t0_c = xip * (g_c * h_c)
+    u_prof = planar_bingham_velocity(y_norm * h_c, h_c, g_c, t0_c, mup_c)
+    u_mean = planar_bingham_discharge_quad(h_c, g_c, t0_c, mup_c) / (2.0 * h_c)
+    lbl = "Newtonian ($\\xi_p = 0$)" if xip == 0.0 else f"Plug ratio $\\xi_p = {xip:.2f}$"
+    ls = "--" if xip == 0.0 else "-"
+    ax.plot(u_prof / u_mean, y_norm, color=col, ls=ls, lw=2.0, label=lbl)
+ax.axhline(0.0, color="black", lw=0.6, alpha=0.35)
+ax.set_xlim(0.0, 1.62)
+ax.set_xlabel("Normalized velocity $u(y)/U_{\\mathrm{mean}}$ [-]")
+ax.set_ylabel("Normalized cross-gap position $y/H$ [-]")
+ax.set_title("Tier 1: Planar Slit Plug-Core Profiles")
+ax.legend(loc="lower left", fontsize=7.6)
+erc.panel_label(ax, "(c)")
+
+fig.tight_layout()
+plt.show()
+"""),
+        md_cell(r"""
+### How to Read Figure 0
+- **Panel (a) (Constitutive comparison):** Honey starts smoothly from the origin $(0, 0)$ so any nonzero stress causes flow, whereas SCC (`45 Pa`), vibrated concrete (`450 Pa`), and 3DCP mortar (`900 Pa`) exhibit vertical yield thresholds at $\dot{\gamma} = 0$ before shearing linearly with slope $\mu_p$.
+- **Panel (b) (Apparent vs plastic viscosity):** On log–log coordinates, honey has a flat constant viscosity (`8 Pa.s`), whereas every yield-stress mix follows a $-1$ power-law slope ($\eta_{\text{app}} \approx \tau_0 / \dot{\gamma}$) at low shear rates and bends onto its horizontal plastic-viscosity asymptote $\mu_p$ only when $\dot{\gamma} \gg \tau_0 / \mu_p$.
+- **Panel (c) (Tier 1 analytical plug profiles):** When $\xi_p = \tau_0 / \tau_w = 0$, the velocity profile is the classical Newtonian parabola peaking at $1.5\,U_{\text{mean}}$; as $\xi_p$ grows to `0.60` and `0.85`, the central region $|y|/H \le \xi_p$ flattens into a blunt rigid plug translating uniformly at $u_{\text{plug}} \to U_{\text{mean}}$ while all shearing concentrates into thin wall layers.
+
+---
+
+## 5. Conceptual Exploration & Self-Check Questions
+
+> **Self-Check Question 1:** Mix A (`3DCP Mortar`) has $\tau_0 = 900\,\text{Pa}$ and $\mu_p = 18\,\text{Pa}\cdot\text{s}$, while Mix B (`Vibrated Concrete`) has $\tau_0 = 450\,\text{Pa}$ and $\mu_p = 35\,\text{Pa}\cdot\text{s}$. Which mix resists flow more strongly at $\dot{\gamma} = 1\,\text{s}^{-1}$, and at what crossover shear rate do both mixes require the exact same shear stress?
+>
+> *Answer:* At $\dot{\gamma} = 1\,\text{s}^{-1}$, Mix A requires $900 + 18(1) = 918\,\text{Pa}$ whereas Mix B requires $450 + 35(1) = 485\,\text{Pa}$, so Mix A is nearly twice as stiff near rest. Setting $900 + 18\dot{\gamma}^* = 450 + 35\dot{\gamma}^*$ gives $\dot{\gamma}^* = 450 / 17 \approx 26.5\,\text{s}^{-1}$: inside a fast high-shear pump lubrication layer ($\dot{\gamma} > 30\,\text{s}^{-1}$), Mix B actually dissipates more viscous stress than Mix A because its plastic viscosity $\mu_p$ is higher.
+
+> **Self-Check Question 2:** What happens in a planar slit or concrete delivery pipe if the pump applies a pressure gradient $G$ whose wall shear stress $\tau_w = G H$ is `500 Pa`, while the mortar inside has $\tau_0 = 600\,\text{Pa}$?
+>
+> *Answer:* Because $|\tau(y)| = G|y| \le 500\,\text{Pa} < \tau_0$ everywhere across the cross-section, the theoretical plug boundary $y_p = \tau_0 / G$ exceeds $H$ ($\xi_p = 1$): **zero flow occurs** ($Q = 0$). The entire cross-section remains jammed as a stationary solid plug until pump pressure exceeds the wall yield threshold $G_{\min} = \tau_0 / H$.
+
+---
+
+## 6. Exercises ("Implement It Yourself")
+
+1. **Exercise 1 `[Warm-Up]` (Bricklayer's Trowel Stress, Apparent Viscosity & Hand Force):** A steel finishing trowel ($250\,\text{mm} \times 100\,\text{mm}$) glides over a $H = 5\,\text{mm}$ mortar bed ($\tau_0 = 320\,\text{Pa}, \mu_p = 12\,\text{Pa}\cdot\text{s}$). Compute the shear rate $\dot{\gamma}$, shear stress $\tau$, apparent viscosity $\eta_{\text{app}}$, and horizontal hand force $F = \tau A$ in Newtons during a brisk spreading stroke ($U = 0.20\,\text{m/s}$) versus a slow finishing pass ($U = 0.01\,\text{m/s}$). Verify that slowing the trowel by $20\times$ raises $\eta_{\text{app}}$ by more than $10\times$ while $F$ stays bounded above $\tau_0 A = 8.0\,\text{N}$.
+2. **Exercise 2 `[Core]` (Planar Slit Plug-Flow Quadrature & Bingham Number Relation):** For $\xi_p \in \{0.0, 0.25, 0.50, 0.80\}$, verify that split 12-point Gauss–Legendre integration of $u(y)$ matches the exact dimensionless discharge formula $Q / Q_{\text{Newt}} = 1 - \frac{3}{2}\xi_p + \frac{1}{2}\xi_p^3$ to relative error `< 1e-14`, and check the exact algebraic link between wall plug ratio $\xi_p = \tau_0 / \tau_w$ and mean-flow Bingham number $Bn = \tau_0 H / (\mu_p U_{\text{mean}}) = 3\xi_p / (1 - \frac{3}{2}\xi_p + \frac{1}{2}\xi_p^3)$.
+3. **Exercise 3 `[Core]` (Inverting Planar 3DCP Slit-Nozzle Pressure via `brentq`):** A rectangular 3D-printing slit nozzle of width $W = 40\,\text{mm}$ (`W >> 2H`), half-gap $H = 6\,\text{mm}$ (total slot opening $12\,\text{mm}$), and land length $L = 80\,\text{mm}$ extrudes printable mortar ($\tau_0 = 750\,\text{Pa}, \mu_p = 15\,\text{Pa}\cdot\text{s}$) at mean filament exit speed $U_{\text{print}} = 60\,\text{mm/s}$. Use `scipy.optimize.brentq` to solve for the required pressure gradient $G = \Delta p / L$, total nozzle pressure drop $\Delta p$ in $\text{kPa}$, and unyielded plug core thickness $2 y_p$ in millimeters.
+"""),
+    ]
+
+    sol_cells = [
+        md_cell(r"""
+# Chapter 00 · Worked Solutions — Foundations Primer: Stress, Flow, and Python
+
+Worked analytical derivations and self-verifying computational solutions for Exercises 1–3 of Chapter 00.
+"""),
+        code_cell(SOL_BOOTSTRAP_HEADER + "\nfrom scipy.optimize import brentq"),
+        md_cell(r"""
+### Exercise 1 — Mathematical Strategy & Derivation
+
+For simple parallel-plate shear across thickness $H = 5\times 10^{-3}\,\text{m}$ over trowel contact area $A = 0.250 \times 0.100 = 0.025\,\text{m}^2$, $\dot{\gamma} = U / H$, $\tau = \tau_0 + \mu_p\dot{\gamma}$, $\eta_{\text{app}} = \tau / \dot{\gamma} = \mu_p + \tau_0/\dot{\gamma}$, and $F = \tau A$. At $U_{\text{fast}} = 0.20\,\text{m/s}$, $\dot{\gamma} = 40\,\text{s}^{-1}$, giving $\tau = 320 + 12(40) = 800\,\text{Pa}$, $\eta_{\text{app}} = 20\,\text{Pa}\cdot\text{s}$, and $F = 20.0\,\text{N}$. At $U_{\text{slow}} = 0.01\,\text{m/s}$, $\dot{\gamma} = 2\,\text{s}^{-1}$, giving $\tau = 344\,\text{Pa}$, $\eta_{\text{app}} = 172\,\text{Pa}\cdot\text{s}$, and $F = 8.60\,\text{N} > \tau_0 A = 8.0\,\text{N}$.
+"""),
+        code_cell(r"""area_m2 = 0.250 * 0.100
+h_bed_m = 0.005
+fl_mortar = erc.UnifiedYieldStressFluid.bingham(tau_0=320.0, mu_p=12.0)
+
+gd_fast, gd_slow = 0.20 / h_bed_m, 0.01 / h_bed_m
+tau_fast, tau_slow = float(fl_mortar.shear_stress(gd_fast)), float(fl_mortar.shear_stress(gd_slow))
+eta_fast, eta_slow = tau_fast / gd_fast, tau_slow / gd_slow
+f_fast, f_slow = tau_fast * area_m2, tau_slow * area_m2
+
+print(f"Ex 1 fast stroke (U=0.20 m/s): gdot={gd_fast:.1f} s^-1, tau={tau_fast:.1f} Pa, eta_app={eta_fast:.1f} Pa.s, F={f_fast:.2f} N")
+print(f"Ex 1 slow pass   (U=0.01 m/s): gdot={gd_slow:.1f} s^-1, tau={tau_slow:.1f} Pa, eta_app={eta_slow:.1f} Pa.s, F={f_slow:.2f} N")
+assert np.isclose(f_fast, 20.0, rtol=1e-14)
+assert np.isclose(f_slow, 8.60, rtol=1e-14)
+assert eta_slow / eta_fast > 8.0
+assert f_slow > fl_mortar.tau_0 * area_m2
+"""),
+        md_cell(r"""
+### Exercise 2 — Mathematical Strategy & Derivation
+
+Because $u(y)$ is constant on $[0, y_p]$ and quadratic on $[y_p, H]$, a 12-point Gauss–Legendre rule mapped onto $[y_p, H]$ integrates $u(y)$ exactly up to floating-point rounding. Furthermore, since $U_{\text{mean}} = \frac{Q}{2H} = \frac{G H^2}{3\mu_p}(1 - \frac{3}{2}\xi_p + \frac{1}{2}\xi_p^3)$ and $\tau_0 = \xi_p G H$, substituting both into $Bn = \frac{\tau_0 H}{\mu_p U_{\text{mean}}}$ cancels $G$, $H$, and $\mu_p$ identically to yield $Bn(\xi_p) = \frac{3\xi_p}{1 - \frac{3}{2}\xi_p + \frac{1}{2}\xi_p^3}$.
+"""),
+        code_cell(r"""h_ex2, g_ex2, mup_ex2 = 0.008, 1.25e5, 16.0  # tau_w = 1000 Pa
+xi_gl, w_gl = np.polynomial.legendre.leggauss(12)
+
+for xip in (0.0, 0.25, 0.50, 0.80):
+    tau0 = xip * g_ex2 * h_ex2
+    yp = tau0 / g_ex2
+    u_plug = (g_ex2 / (2.0 * mup_ex2)) * ((h_ex2 - yp) ** 2)
+    half = 0.5 * (h_ex2 - yp)
+    yn = 0.5 * (yp + h_ex2) + half * xi_gl
+    un = (g_ex2 / (2.0 * mup_ex2)) * (h_ex2**2 - yn**2) - (tau0 / mup_ex2) * (h_ex2 - yn)
+    q_num = 2.0 * (yp * u_plug + half * float(np.sum(w_gl * un)))
+    q_newt = 2.0 * g_ex2 * (h_ex2**3) / (3.0 * mup_ex2)
+    ratio_exact = 1.0 - 1.5 * xip + 0.5 * (xip**3)
+    assert np.isclose(q_num / q_newt, ratio_exact, rtol=1e-14)
+    if xip > 0.0:
+        u_mean = q_num / (2.0 * h_ex2)
+        bn_phys = tau0 * h_ex2 / (mup_ex2 * u_mean)
+        bn_exact = 3.0 * xip / ratio_exact
+        assert np.isclose(bn_phys, bn_exact, rtol=1e-14)
+print("Ex 2 verified: split GL12 planar discharge and Bn(xi_p) identity match to < 1e-14")
+"""),
+        md_cell(r"""
+### Exercise 3 — Mathematical Strategy & Derivation
+
+For a wide slit of half-gap $H = 0.006\,\text{m}$ extruding at mean speed $U_{\text{print}} = 0.060\,\text{m/s}$, the target discharge per unit width is $q_{\text{target}} = 2 H U_{\text{print}} = 7.2\times 10^{-4}\,\text{m}^2/\text{s}$. Flow initiates only above $G_{\min} = \tau_0 / H = 750 / 0.006 = 1.25\times 10^5\,\text{Pa/m}$, while an upper bracket follows by adding the Newtonian gradient $G_{\text{upper}} = G_{\min} + \frac{3\mu_p U_{\text{print}}}{H^2}$ and doubling it. Solving $q(G) - q_{\text{target}} = 0$ via `brentq` yields $G$, $\Delta p = G L$, and total plug thickness $2 y_p = 2\tau_0 / G$.
+"""),
+        code_cell(r"""w_noz, h_noz, l_noz = 0.040, 0.006, 0.080
+tau0_3d, mup_3d, u_print = 750.0, 15.0, 0.060
+q_unit_target = 2.0 * h_noz * u_print
+
+def q_unit_planar(g_val: float) -> float:
+    tw = g_val * h_noz
+    if tw <= tau0_3d:
+        return 0.0
+    xip = tau0_3d / tw
+    qn = 2.0 * g_val * (h_noz**3) / (3.0 * mup_3d)
+    return qn * (1.0 - 1.5 * xip + 0.5 * (xip**3))
+
+g_lo = tau0_3d / h_noz
+g_hi = 4.0 * (g_lo + 3.0 * mup_3d * u_print / (h_noz**2))
+g_req = brentq(lambda g_try: q_unit_planar(g_try) - q_unit_target, g_lo, g_hi, xtol=1e-14 * g_lo)
+dp_kpa = (g_req * l_noz) / 1e3
+plug_width_mm = 2.0 * (tau0_3d / g_req) * 1e3
+
+print(
+    f"Ex 3 3DCP slit nozzle: G = {g_req/1e3:.2f} kPa/m | Delta_p = {dp_kpa:.2f} kPa | "
+    f"plug core 2*y_p = {plug_width_mm:.2f} mm out of {2*h_noz*1e3:.1f} mm gap"
+)
+assert np.isclose(q_unit_planar(g_req) * w_noz, w_noz * 2.0 * h_noz * u_print, rtol=1e-13)
+assert 0.0 < plug_width_mm < 2.0 * h_noz * 1e3
+"""),
+    ]
+    return decorate_chapter_and_solution("ch00_foundations_primer", "sol00-foundations", ch_cells, sol_cells)
+
+
+# ============================================================================
 # Chapter 01 + Solution 01
 # ============================================================================
 
@@ -39,13 +372,19 @@ def build_ch01() -> tuple[list[dict], list[dict]]:
 # Chapter 01 · Multiscale Cementitious Suspensions and the Unified 4-Parameter Yield-Stress Model
 
 **Companion Book:** *Computational Rheology and Mechanics of Concrete* (Part I, §1.1–1.4)<br>
-**Prerequisites:** Continuum shear kinematics, dimensional analysis, Python/NumPy fundamentals<br>
+**Prerequisites:** Chapter 00 (Foundations Primer), Python/NumPy fundamentals<br>
 **Estimated Study Time:** 65 minutes
 
 ---
 
 ## 1. Context, Motivation & Learning Objectives
 
+### Physical Picture First — Everyday Intuition
+Stir a bucket of plain water with a wooden paddle and stir faster: resistance rises linearly with speed. Now stir a bowl of wet sand and gravel with too little paste between the stones: at gentle stirring speeds the paste lubricates the stones, yet if you yank the paddle faster the stones collide and jam into temporary arches, making the mix feel **stiffer the faster you stir** (**shear thickening**, exponent $n > 1$, common in low-water superplasticized SCC). Conversely, in a fine clay- or polymer-modified 3D-printing mortar, aligned particle layers slide past one another more easily as speed increases (**shear thinning**, exponent $n < 1$, like latex wall paint).
+
+Adding coarse gravel to mortar works the same way as crowding commuters into a corridor: when stones occupy $\phi = 35\%$ of the volume (typical SCC), paste still cushions every stone and viscosity rises about $4\text{–}6\times$; when stones approach $\phi = 52\%$ (stiff pavement concrete near the random packing ceiling $\phi_m \approx 0.65$), stone-to-stone crowding amplifies viscosity more than $20\times$.
+
+### Multiscale Context
 Fresh concrete is a hierarchical suspension spanning five orders of magnitude in particle size: sub-micron C-S-H nuclei and cement grains ($0.5\text{–}80\,\mu\text{m}$) dispersed in water and polycarboxylate ether (PCE) polymers form the cement paste; adding sand ($0.1\text{–}4\,\text{mm}$) produces mortar; suspending coarse gravel ($4\text{–}20\,\text{mm}$) produces concrete. While traditional vibrated concretes are often approximated as linear Bingham materials, modern self-compacting concretes (SCC) and 3D-printable mortars exhibit pronounced rate nonlinearity ranging from shear thickening ($n > 1$, Heirman et al., 2009) to shear thinning ($n < 1$, Skadsem & Saasen, 2019).
 
 In this opening chapter we establish the multiscale packing laws connecting solid volume fraction $\phi$ to matrix rheology, formulate the signed four-parameter yield-stress constitutive equation introduced by Zhaidarbek, Tleubek, Berdibek, and Wang (2023), and examine smooth Papanastasiou regularization alongside exact inverse root-finding.
@@ -74,6 +413,10 @@ $$\tau(\dot{\gamma}) = \begin{cases} \operatorname{sign}(\dot{\gamma})\left(\tau
 which encloses Bingham ($K = 0$), Herschel–Bulkley ($\mu_p = 0$), Modified Bingham ($n = 2, K = c$), and Casson ($n = 1/2, K = 2\sqrt{\tau_0\mu_p}$). Physical monotonicity $\partial|\tau|/\partial|\dot{\gamma}| > 0$ requires $|\dot{\gamma}| < \dot{\gamma}_{\max} = (\mu_p / (-n K))^{1/(n-1)}$ whenever $K < 0$, and is unconditionally satisfied on $\dot{\gamma} \ge 0$ when $\mu_p \ge 0, K \ge 0$ ($\mu_p + K > 0$).
 
 ### 2.3 Papanastasiou Regularization Without Zero-Rate Division Errors
+
+#### Advanced Deep Dive — Smooth Regularization & Floating-Point Cancellation at Rest
+*(Note for Track A beginners: you may skim this numerical regularization subsection on first reading; it prepares multidimensional PDE solvers such as Chapter 05 where dividing by $\dot{\gamma} = 0$ must be avoided smoothly.)*
+
 In multidimensional PDE solvers (Chapter 05), the singular jump at $\dot{\gamma} = 0$ is smoothed via Papanastasiou (1987) regularization with parameter $m > 0$:
 
 $$\eta_{\text{reg}}(\dot{\gamma}) = \tau_0\,\frac{1 - e^{-m|\dot{\gamma}|}}{|\dot{\gamma}|} + \mu_p + K|\dot{\gamma}|^{n-1}, \qquad \lim_{\dot{\gamma}\to 0}\frac{1 - e^{-m|\dot{\gamma}|}}{|\dot{\gamma}|} = m.$$
@@ -230,9 +573,9 @@ plt.show()
 
 ## 6. Exercises ("Implement It Yourself")
 
-1. **Exercise 1 (Monotonicity Ceiling of Shear-Thinning Modified Bingham):** For $\tau_0 = 100\,\text{Pa}, \mu_p = 30\,\text{Pa}\cdot\text{s}$, and $c = -0.30\,\text{Pa}\cdot\text{s}^2$, derive the exact shear-rate ceiling $\dot{\gamma}_{\max} = -\mu_p/(2c)$ above which $\tau(\dot{\gamma})$ loses monotonicity, verify `fl.monotonicity_ceiling_gdot`, and confirm that `fl.shear_rate` raises `ValueError` above $\tau(\dot{\gamma}_{\max})$.
-2. **Exercise 2 (General 4-Parameter Hybrid Inversion):** Construct a hybrid 4-parameter paste with $\tau_0 = 45\,\text{Pa}, \mu_p = 12\,\text{Pa}\cdot\text{s}, K = 6.5\,\text{Pa}\cdot\text{s}^{1.35}, n = 1.35$ (where no quadratic closed form exists) and verify that `fl.shear_rate(fl.shear_stress(gdot))` recovers $\dot{\gamma} \in [-25, 25]\,\text{s}^{-1}\setminus\{0\}$ to relative $L_2$ error below $10^{-13}$.
-3. **Exercise 3 (Papanastasiou Convergence Rate to Exact Viscoplastic Stress):** Evaluate $\|\tau_{\text{reg}}(\dot{\gamma}; m) - \tau(\dot{\gamma})\|_\infty$ over $\dot{\gamma} \in [0.5, 10.0]\,\text{s}^{-1}$ for $m \in \{10, 20, 40, 80\}\,\text{s}$ on a Bingham fluid and show exponentially fast convergence above the yield surface alongside linear growth of $\eta_{\text{reg}}(0) = m\tau_0 + \mu_p$.
+1. **Exercise 1 `[Warm-Up]` (Monotonicity Ceiling of Shear-Thinning Modified Bingham):** For $\tau_0 = 100\,\text{Pa}, \mu_p = 30\,\text{Pa}\cdot\text{s}$, and $c = -0.30\,\text{Pa}\cdot\text{s}^2$, derive the exact shear-rate ceiling $\dot{\gamma}_{\max} = -\mu_p/(2c)$ above which $\tau(\dot{\gamma})$ loses monotonicity, verify `fl.monotonicity_ceiling_gdot`, and confirm that `fl.shear_rate` raises `ValueError` above $\tau(\dot{\gamma}_{\max})$.
+2. **Exercise 2 `[Core]` (General 4-Parameter Hybrid Inversion):** Construct a hybrid 4-parameter paste with $\tau_0 = 45\,\text{Pa}, \mu_p = 12\,\text{Pa}\cdot\text{s}, K = 6.5\,\text{Pa}\cdot\text{s}^{1.35}, n = 1.35$ (where no quadratic closed form exists) and verify that `fl.shear_rate(fl.shear_stress(gdot))` recovers $\dot{\gamma} \in [-25, 25]\,\text{s}^{-1}\setminus\{0\}$ to relative $L_2$ error below $10^{-13}$.
+3. **Exercise 3 `[Advanced]` (Papanastasiou Convergence Rate to Exact Viscoplastic Stress):** Evaluate $\|\tau_{\text{reg}}(\dot{\gamma}; m) - \tau(\dot{\gamma})\|_\infty$ over $\dot{\gamma} \in [0.5, 10.0]\,\text{s}^{-1}$ for $m \in \{10, 20, 40, 80\}\,\text{s}$ on a Bingham fluid and show exponentially fast convergence above the yield surface alongside linear growth of $\eta_{\text{reg}}(0) = m\tau_0 + \mu_p$.
 """),
     ]
 
@@ -306,13 +649,17 @@ def build_ch02() -> tuple[list[dict], list[dict]]:
 # Chapter 02 · Thixotropy, Structural Kinetics and Elasto-Visco-Plasticity of Fresh Cement Pastes
 
 **Companion Book:** *Computational Rheology and Mechanics of Concrete* (Part I, §2.1–2.4)<br>
-**Prerequisites:** Chapter 01, ordinary differential equations, numerical quadrature<br>
+**Prerequisites:** Chapters 00–01, first-order rate equations<br>
 **Estimated Study Time:** 70 minutes
 
 ---
 
 ## 1. Context, Motivation & Learning Objectives
 
+### Physical Picture First — Everyday Intuition
+Think of a bottle of ketchup or a tub of yogurt sitting untouched in the refrigerator: when you first invert it, it clings stubbornly like a soft gel, yet after five seconds of vigorous shaking it pours effortlessly — and if you set it back down for ten minutes, it stiffens right back up. That **reversible stiffening at rest and softening under shear** is called **thixotropy**. Fresh concrete does the exact same thing, with real numbers that matter on a job site: an SCC mix with dynamic yield stress $\tau_{0,\text{dyn}} = 30\,\text{Pa}$ during pumping and structuration rate $A_{\text{thix}} = 0.8\,\text{Pa/s}$ gains $48\,\text{Pa}$ every minute it sits still, reaching $\tau_s \approx 510\,\text{Pa}$ after just ten minutes of rest — stiff enough to relieve formwork pressure (Chapter 08) or support upper 3D-printed layers (Chapter 17), yet still erasable by re-shearing before permanent chemical hydration locks the skeleton in place.
+
+### Experimental & Constitutive Context
 Cementitious suspensions do not respond instantaneously to changes in shear rate. At rest, colloidal van der Waals attractions and early C-S-H nucleation bridges build a space-filling flocculated network that elevates the static yield stress $\tau_s(t) = \tau_{0,\text{dyn}} + A_{\text{thix}} t$ (Roussel, 2006, 2018); under shear, hydrodynamic forces break those links down toward a dynamic equilibrium state. If a rheometer sweeps rotational speed continuously without waiting for structural equilibration, transient breakdown and recovery produce a hysteresis loop that biases apparent flow curves (Peng et al., 2021).
 
 In this chapter we formulate Roussel's structural-parameter kinetic ODE alongside Bingham–Maxwell / Perzyna elasto-visco-plasticity (Spangenberg et al., 2021), prove fourth-order Runge–Kutta convergence against exact constant-rate solutions, and quantify why multi-step equilibrium protocols outperform continuous ramps.
@@ -349,6 +696,9 @@ $$\tau(t) = \begin{cases} G\dot{\gamma}_0 t, & 0 \le t \le t_y = \frac{\tau_0}{G
 """),
         md_cell(r"""
 ## 3. Inside the Algorithm
+
+#### Advanced Deep Dive — Four-Stage Explicit Runge–Kutta (RK4) & Common-Abscissa Spline Loop Integration
+*(Note for Track A beginners: you may skim the four intermediate RK4 stage slopes $k_1\text{–}k_4$ on first reading; the key physical idea is stepping $\lambda(t)$ forward in small increments $\Delta t$ so build-up and shear breakdown stay balanced accurately.)*
 
 Under an arbitrary time-varying shear schedule $\dot{\gamma}(t)$, we advance $\dot{\lambda} = f(t, \lambda) = 1/T_{\text{thix}} - (\alpha|\dot{\gamma}(t)| - k_{\text{hyd}})\lambda$ across step $\Delta t = t_{m+1} - t_m$ via the classical four-stage explicit Runge–Kutta (RK4) operator:
 
@@ -492,9 +842,9 @@ plt.show()
 
 ## 6. Exercises ("Implement It Yourself")
 
-1. **Exercise 1 (Three-Interval Thixotropy Test — 3ITT):** For a paste with $\tau_{0,\text{dyn}} = 30\,\text{Pa}, A_{\text{thix}} = 0.80\,\text{Pa/s}, \alpha = 0.10, \mu_p = 6.0\,\text{Pa}\cdot\text{s}$, and $\lambda_0 = 1.5$, simulate a 170-second 3ITT schedule ($\dot{\gamma} = 0.05\,\text{s}^{-1}$ for $0 \le t < 20\,\text{s}$, high-shear breakdown $\dot{\gamma} = 80\,\text{s}^{-1}$ for $20 \le t < 50\,\text{s}$, and low-shear recovery $\dot{\gamma} = 0.05\,\text{s}^{-1}$ for $50 \le t \le 170\,\text{s}$). Verify that the initial post-shear yield-stress recovery slope over $t \in [50, 60]\,\text{s}$ equals $A_{\text{thix}}$ to within `3%`.
-2. **Exercise 2 (Shear-Banding Critical Shear Rate):** Derive the exact critical shear rate $\dot{\gamma}_c = \sqrt{A_{\text{thix}} / (\alpha\mu_p)}$ minimizing $\tau_{\text{ss}}(\dot{\gamma})$ for $k_{\text{hyd}} = 0$, and verify numerically that $\tau'_{\text{ss}}(\dot{\gamma}_c) = 0$.
-3. **Exercise 3 (Cubic-Spline vs Coarse Trapezoidal Loop-Area Accuracy):** On an analytical benchmark loop $\tau_{\text{up}}(\dot{\gamma}) = 40 + 15\sqrt{\dot{\gamma}}$, $\tau_{\text{down}}(\dot{\gamma}) = 25 + 15\sqrt{\dot{\gamma}}$ sampled at different non-aligned 9-point grids on $[1, 25]\,\text{s}^{-1}$, verify that `common_abscissa_hysteresis_area` recovers the exact integral $15 \times (25 - 1) = 360\,\text{Pa}\cdot\text{s}^{-1}$ to `< 0.2%`.
+1. **Exercise 1 `[Warm-Up]` (Three-Interval Thixotropy Test — 3ITT):** For a paste with $\tau_{0,\text{dyn}} = 30\,\text{Pa}, A_{\text{thix}} = 0.80\,\text{Pa/s}, \alpha = 0.10, \mu_p = 6.0\,\text{Pa}\cdot\text{s}$, and $\lambda_0 = 1.5$, simulate a 170-second 3ITT schedule ($\dot{\gamma} = 0.05\,\text{s}^{-1}$ for $0 \le t < 20\,\text{s}$, high-shear breakdown $\dot{\gamma} = 80\,\text{s}^{-1}$ for $20 \le t < 50\,\text{s}$, and low-shear recovery $\dot{\gamma} = 0.05\,\text{s}^{-1}$ for $50 \le t \le 170\,\text{s}$). Verify that the initial post-shear yield-stress recovery slope over $t \in [50, 60]\,\text{s}$ equals $A_{\text{thix}}$ to within `3%`.
+2. **Exercise 2 `[Core]` (Shear-Banding Critical Shear Rate):** Derive the exact critical shear rate $\dot{\gamma}_c = \sqrt{A_{\text{thix}} / (\alpha\mu_p)}$ minimizing $\tau_{\text{ss}}(\dot{\gamma})$ for $k_{\text{hyd}} = 0$, and verify numerically that $\tau'_{\text{ss}}(\dot{\gamma}_c) = 0$.
+3. **Exercise 3 `[Advanced]` (Cubic-Spline vs Coarse Trapezoidal Loop-Area Accuracy):** On an analytical benchmark loop $\tau_{\text{up}}(\dot{\gamma}) = 40 + 15\sqrt{\dot{\gamma}}$, $\tau_{\text{down}}(\dot{\gamma}) = 25 + 15\sqrt{\dot{\gamma}}$ sampled at different non-aligned 9-point grids on $[1, 25]\,\text{s}^{-1}$, verify that `common_abscissa_hysteresis_area` recovers the exact integral $15 \times (25 - 1) = 360\,\text{Pa}\cdot\text{s}^{-1}$ to `< 0.2%`.
 """),
     ]
 
@@ -581,6 +931,10 @@ def build_ch03() -> tuple[list[dict], list[dict]]:
 
 ## 1. Context, Motivation & Learning Objectives
 
+### Physical Picture First — Everyday Intuition
+Imagine twisting a spoon upright in the middle of a wide bowl of cold oatmeal. The dial on your wrist feels **twisting torque** $T\,[\text{N}\cdot\text{m}]$ and counts **rotations per second** $N\,[\text{rps}]$, yet no sensor inside the oatmeal tells you the local shear rate $\dot{\gamma}\,[\text{s}^{-1}]$ right next to the spoon. Worse still, because torque spreads out over larger and larger cylindrical rings as radius $r$ grows, shear stress drops rapidly away from the inner cylinder as $1/r^2$: in a wide-gap concrete rheometer (`ConTec Visco5`, $R_1 = 100\,\text{mm}, R_2 = 145\,\text{mm}$), stress at the outer cup is less than half ($100^2 / 145^2 \approx 0.48$) of the stress at the inner bob. Turning raw instrument readings $(N, T)$ back into true material properties $(\tau_0, \mu_p, K, n)$ without being fooled by that $1/r^2$ stress decay is the **Couette inverse problem**.
+
+### Literature Context & Unification
 Coaxial-cylinder rotational rheometers such as the wide-gap `ConTec Visco5` ($R_1 = 100\,\text{mm}, R_2 = 145\,\text{mm}$) and portable `ICAR` vane ($R_1 = 63.5\,\text{mm}, R_2 = 143\,\text{mm}$) record shaft torque $T$ against rotational speed $N$, not local shear stress $\tau$ against shear rate $\dot{\gamma}$. Converting $(N, T)$ pairs into fundamental constitutive parameters constitutes the classical Couette inverse problem (Krieger & Elrod, 1953).
 
 A prominent debate in the cement rheology literature arose between Heirman et al. (2008, 2009), who postulated the additive decoupling $T \approx G_{\text{HB}} + H_{\text{HB}} N^n$, and Li, Han, Liu, and Yan (2019), who demonstrated that nonlinear Couette operators do not decouple additively and derived closed-form torque–speed integrals across eight constitutive models. In this chapter we prove that both groups' exact Herschel–Bulkley integrals are identical, derive the closed-form high-speed asymptotic torque intercept $G_\infty(n, \kappa)$ explaining quantitatively when Heirman's approximation succeeds or fails, and complete Li et al.'s Modified-Bingham analytical solution across all three discriminant branches ($A > 0, A = 0, A < 0$).
@@ -600,6 +954,10 @@ Steady laminar azimuthal momentum conservation $\frac{d}{dr}(r^2\tau_{r\theta}) 
 $$\Omega(T) = 2\pi N = \frac{1}{2}\int_{\max(\tau_0, \tau_2)}^{\tau_1} \frac{f^{-1}(\tau)}{\tau}\,d\tau = \frac{1}{2}\int_{\dot{\gamma}_2}^{\dot{\gamma}_1} \frac{\dot{\gamma}\,f'(\dot{\gamma})}{f(\dot{\gamma})}\,d\dot{\gamma}.$$
 
 ### 2.2 Complete Three-Branch Analytical Solution for Modified Bingham Fluids
+
+#### Advanced Deep Dive — Three-Branch Modified-Bingham Antiderivatives & High-Speed Perturbation $G_\infty(n, \kappa)$
+*(Note for Track C researchers & Track B viscometry specialists; Track A beginners may skip directly to Figure 3, noting simply that wide-gap stress curvature shifts high-speed torque intercepts away from narrow-gap linear approximations.)*
+
 For $\tau = \tau_0 + \mu_p\dot{\gamma} + c\dot{\gamma}^2$ ($c \neq 0$), $f^{-1}(\tau) = \frac{-\mu_p + \sqrt{A + 4c\tau}}{2c}$ with discriminant $A = \mu_p^2 - 4c\tau_0$. Unlike Li et al. (2019, Eq. 42), who assumed $A < 0$ universally, physical positivity on $\dot{\gamma} \ge 0$ admits all three signs of $A$:
 
 $$\int \frac{\sqrt{A + 4c\tau}}{\tau}\,d\tau = \begin{cases} 2\sqrt{A + 4c\tau} + \sqrt{A}\ln\dfrac{|\sqrt{A + 4c\tau} - \sqrt{A}|}{\sqrt{A + 4c\tau} + \sqrt{A}}, & A > 0, \\[6pt] 2\sqrt{4c\tau}, & A = 0, \\[6pt] 2\sqrt{A + 4c\tau} - 2\sqrt{-A}\arctan\dfrac{\sqrt{A + 4c\tau}}{\sqrt{-A}}, & A < 0. \end{cases}$$
@@ -769,9 +1127,9 @@ plt.show()
 
 ## 6. Exercises ("Implement It Yourself")
 
-1. **Exercise 1 (Narrow-Gap Limit of $G_\infty(n, \kappa)$):** Using L'Hôpital's rule or numerical sequence $\kappa \in \{0.90, 0.99, 0.999\}$, verify that $G_\infty(n, \kappa) / (2\pi h R_1^2 \tau_0) \to 1$ for both $n = 0.50$ and $n = 1.70$.
-2. **Exercise 2 (Robertson–Stiff vs Unified Quadrature):** Verify Li et al. (2019)'s closed-form Robertson–Stiff equation (`erc.couette_speed_robertson_stiff`) against direct stress-space Gauss–Legendre integration of $f^{-1}(\tau) = (\tau/A)^{1/n} - C$ across both partially plugged and fully sheared torques to relative $L_2$ error `< 1e-12`.
-3. **Exercise 3 (Power-Mapped Quadrature Convergence at Fractional $n = 0.35$):** Compare unmapped vs power-mapped ($u^m$) Gauss–Legendre quadrature with $N_q \in \{4, 8, 16, 32\}$ nodes on a partially plugged Herschel–Bulkley fluid ($n = 0.35$), showing how endpoint desingularization accelerates convergence by orders of magnitude.
+1. **Exercise 1 `[Warm-Up]` (Narrow-Gap Limit of $G_\infty(n, \kappa)$):** Using L'Hôpital's rule or numerical sequence $\kappa \in \{0.90, 0.99, 0.999\}$, verify that $G_\infty(n, \kappa) / (2\pi h R_1^2 \tau_0) \to 1$ for both $n = 0.50$ and $n = 1.70$.
+2. **Exercise 2 `[Core]` (Robertson–Stiff vs Unified Quadrature):** Verify Li et al. (2019)'s closed-form Robertson–Stiff equation (`erc.couette_speed_robertson_stiff`) against direct stress-space Gauss–Legendre integration of $f^{-1}(\tau) = (\tau/A)^{1/n} - C$ across both partially plugged and fully sheared torques to relative $L_2$ error `< 1e-12`.
+3. **Exercise 3 `[Advanced]` (Power-Mapped Quadrature Convergence at Fractional $n = 0.35$):** Compare unmapped vs power-mapped ($u^m$) Gauss–Legendre quadrature with $N_q \in \{4, 8, 16, 32\}$ nodes on a partially plugged Herschel–Bulkley fluid ($n = 0.35$), showing how endpoint desingularization accelerates convergence by orders of magnitude.
 """),
     ]
 
@@ -864,6 +1222,10 @@ def build_ch04() -> tuple[list[dict], list[dict]]:
 
 ## 1. Context, Motivation & Learning Objectives
 
+### Physical Picture First — Everyday Intuition
+When you stir that wide bowl of stiff concrete slowly, only a thin ring of paste right around the inner rotor actually liquefies and shears; the outer ring near the bucket wall remains completely frozen as a solid **partial plug** because stress there ($T / (2\pi h r^2)$) has already fallen below $\tau_0$. Many commercial spreadsheets throw away those low-speed data points — yet throwing away your slowest points deletes the measurements closest to the true yield stress $\tau_0$. Even better, if you do not want to guess in advance whether a new mix is Bingham, Herschel–Bulkley, or Casson, **Tikhonov regularization** acts like a shock-absorbing spline filter: it reconstructs the unknown curve $\dot{\gamma}(\tau)$ smoothly from noisy torque readings without assuming a formula upfront.
+
+### Two Practical Viscometry Challenges
 Two practical challenges confront experimentalists analyzing coaxial-cylinder torque–speed data:
 1. **Partial-plug yielding at low speeds:** When $N < N_p$, an unyielded outer annulus $r \in [R_{\text{plug}}, R_2]$ forms. Discarding plugged points (Peng et al., 2021) throws away the data closest to $\tau_0$, whereas retaining them via exact $R_{\text{plug}}(T)$ clipping (Skadsem & Saasen, 2019) extracts full low-shear yield sensitivity.
 2. **Constitutive model uncertainty:** What if we do not know in advance whether a paste follows Herschel–Bulkley, Modified Bingham, or a hybrid curve? Following Yeow, Ko, and Tang (2000), we formulate model-free Tikhonov regularization for the Couette Volterra integral equation, and pair parametric fits with Heirman et al. (2009)'s first-order Student-$t$ 95% confidence intervals.
@@ -878,6 +1240,10 @@ By the end of this notebook, you will be able to:
 ## 2. Physical Principles & Step-by-Step Derivations
 
 ### 2.1 Log-Stress Volterra Integral Equation & Monotone Tikhonov Regularization
+
+#### Advanced Deep Dive — Convex Monotone Nonnegative Least-Squares Deconvolution
+*(Note for Track A beginners: you may skim the matrix factorization $\mathbf{g} = \mathbf{L}\boldsymbol{\delta}$ below on first reading; conceptually, $\mathbf{L}$ forces shear rate to never decrease when stress increases, while $\lambda_{\text{reg}}\mathbf{D}_2$ penalizes noisy wiggles.)*
+
 Introducing logarithmic shear stress $s = \ln\tau$, the exact Krieger–Elrod relation becomes a linear first-kind Volterra/Fredholm moving-window integral equation for $g(s) \equiv \dot{\gamma}(e^s) \ge 0$:
 
 $$\Omega_k = \frac{1}{2}\int_{\ln\tau_{2,k}}^{\ln\tau_{1,k}} g(s)\,ds, \qquad \ln\tau_{1,k} - \ln\tau_{2,k} = 2\ln\frac{R_2}{R_1}.$$
@@ -1065,9 +1431,9 @@ plt.show()
 
 ## 6. Exercises ("Implement It Yourself")
 
-1. **Exercise 1 (Covariance Sensitivity in First-Order Confidence Intervals):** For `SCC202` ($G_{\text{HB}} = 1.91, H_{\text{HB}} = 23.09, J = 1.28, \Delta H = 0.30, \Delta J = 0.03$), compare $\Delta K$ under zero correlation ($\rho_{Hn} = 0$) versus strong negative correlation ($\rho_{Hn} = -0.85$), explaining physically why $H_{\text{HB}}$ and $n$ covary negatively in regression.
-2. **Exercise 2 (Retaining vs Discarding Plugged Points Under Noise):** Generate 10-speed synthetic `ConTec Visco5` data where the lowest 4 speeds are partially plugged, add `1.5%` Gaussian torque noise across 30 Monte Carlo realizations, and show that exact partial-plug inversion achieves smaller $\tau_0$ root-mean-square error than discarding the 4 plugged points.
-3. **Exercise 3 (Tikhonov Regularization Trade-Off Across $\lambda_{\text{reg}}$):** Sweep $\lambda_{\text{reg}} \in \{10^{-6}, 10^{-3}, 1.0, 10^2, 10^4\}$ on noisy synthetic `ConTec Visco5` data (`1.0%` Gaussian torque noise) for a curved shear-thickening Herschel–Bulkley fluid ($\tau_0 = 120\,\text{Pa}, K = 10\,\text{Pa}\cdot\text{s}^{1.75}, n = 1.75$), verifying that intermediate regularization ($\lambda_{\text{reg}} = 1.0$) achieves smaller interior relative $L_2$ reconstruction error than both under-regularized ($10^{-6}$) and over-regularized ($10^4$) extremes.
+1. **Exercise 1 `[Warm-Up]` (Covariance Sensitivity in First-Order Confidence Intervals):** For `SCC202` ($G_{\text{HB}} = 1.91, H_{\text{HB}} = 23.09, J = 1.28, \Delta H = 0.30, \Delta J = 0.03$), compare $\Delta K$ under zero correlation ($\rho_{Hn} = 0$) versus strong negative correlation ($\rho_{Hn} = -0.85$), explaining physically why $H_{\text{HB}}$ and $n$ covary negatively in regression.
+2. **Exercise 2 `[Core]` (Retaining vs Discarding Plugged Points Under Noise):** Generate 10-speed synthetic `ConTec Visco5` data where the lowest 4 speeds are partially plugged, add `1.5%` Gaussian torque noise across 30 Monte Carlo realizations, and show that exact partial-plug inversion achieves smaller $\tau_0$ root-mean-square error than discarding the 4 plugged points.
+3. **Exercise 3 `[Advanced]` (Tikhonov Regularization Trade-Off Across $\lambda_{\text{reg}}$):** Sweep $\lambda_{\text{reg}} \in \{10^{-6}, 10^{-3}, 1.0, 10^2, 10^4\}$ on noisy synthetic `ConTec Visco5` data (`1.0%` Gaussian torque noise) for a curved shear-thickening Herschel–Bulkley fluid ($\tau_0 = 120\,\text{Pa}, K = 10\,\text{Pa}\cdot\text{s}^{1.75}, n = 1.75$), verifying that intermediate regularization ($\lambda_{\text{reg}} = 1.0$) achieves smaller interior relative $L_2$ reconstruction error than both under-regularized ($10^{-6}$) and over-regularized ($10^4$) extremes.
 """),
     ]
 
@@ -1159,6 +1525,10 @@ def build_ch05() -> tuple[list[dict], list[dict]]:
 
 ## 1. Context, Motivation & Learning Objectives
 
+### Physical Picture First — Everyday Intuition
+Try pushing a heavy wooden crate across a wet icy floor versus rough asphalt: on smooth ice, a paper-thin film of meltwater carries almost all the sliding while the crate itself moves intact. Smooth steel concrete pipes and smooth rheometer bobs behave just like that wet ice: coarse $10\text{–}20\,\text{mm}$ stones physically cannot overlap a flat steel wall, leaving behind a $1\text{–}3\,\text{mm}$ stone-free **mortar lubrication layer (LL)** that is roughly $5\text{–}15\times$ less viscous than bulk concrete. If you want to measure true bulk concrete rheology, you bolt protruding **ribs or vane blades** onto the rotor to lock into the gravel and stop wall slip; conversely, if you want to predict pipeline pumping pressure (Chapter 12), you deliberately spin a **smooth steel cylinder (tribometer)** to measure that slippery $2\,\text{mm}$ mortar film directly.
+
+### Real Concrete Rheometers vs Tribometers
 Ideal Couette theory assumes smooth no-slip cylindrical surfaces and a homogeneous fluid across the gap. Real concrete rheometers deliberately violate one of those two assumptions:
 1. **Bulk rheometers (`ConTec Visco5`, `ICAR`)** mount protruding ribs or vane blades to prevent wall slip. Three-dimensional CFD by Wang, Yan, and An (2023) showed that ribs trap stagnant concrete between blades, concentrate shear rates near rib tips, and combine with 3D end effects so that effective torque height scales as $\hat{h} \approx 0.80 h$.
 2. **Smooth-cylinder concrete tribometers** (Kaplan et al., 2001; Kwon et al., 2013; Khatib & Khayat, 2021) deliberately use a smooth inner cylinder so aggregate depletion forms a mortar lubrication layer (LL) of thickness $e_{\text{LL}}$ on $[R_1, R_1 + e_{\text{LL}}]$ surrounded by bulk concrete on $[R_1 + e_{\text{LL}}, R_2]$.
@@ -1175,6 +1545,10 @@ By the end of this notebook, you will be able to:
 ## 2. Physical Principles & Step-by-Step Derivations
 
 ### 2.1 2D Polar Angular-Momentum PDE in a Ribbed Periodic Sector
+
+#### Advanced Deep Dive — 2D Polar Finite-Volume Divergence PDE Around Protruding Ribs
+*(Note for Track A beginners: you may skim the 2D polar PDE below and focus on Section 2.2's intuitive 3-term two-fluid tribometer identity, which reappears directly in Chapter 12 pipeline pumping.)*
+
 Assuming purely azimuthal velocity $v_\theta(r, \theta) = r\omega(r, \theta)$ away from end plates, Cauchy momentum balance $\nabla\cdot\boldsymbol{\tau} = \mathbf{0}$ in polar coordinates $(r, \theta)$ reduces to the divergence-form elliptic PDE:
 
 $$\frac{\partial}{\partial r}\!\left(r^3\,\eta(|\dot{\gamma}|)\frac{\partial\omega}{\partial r}\right) + \frac{\partial}{\partial\theta}\!\left(r\,\eta(|\dot{\gamma}|)\frac{\partial\omega}{\partial\theta}\right) = 0, \qquad |\dot{\gamma}| = \sqrt{\left(r\frac{\partial\omega}{\partial r}\right)^2 + \left(\frac{\partial\omega}{\partial\theta}\right)^2},$$
@@ -1398,9 +1772,9 @@ plt.show()
 
 ## 6. Exercises ("Implement It Yourself")
 
-1. **Exercise 1 (Thin-Layer Tribometer Asymptotic Limit):** Prove numerically that as $e_{\text{LL}} / R_1 \to 0$ ($e_{\text{LL}} \in \{4.0, 1.0, 0.25\}\,\text{mm}$), the exact lubrication-layer angular-velocity jump $\Omega_{\text{C}}(\vec{\eta}_{\text{LL}}, R_1, R_1+e_{\text{LL}}, T)$ approaches $(e_{\text{LL}} / R_1)\dot{\gamma}_{\text{LL}}(\tau_1)$ linearly in $e_{\text{LL}} / R_1$.
-2. **Exercise 2 (Effect of Rib Count $N_{\text{ribs}}$ on Effective Cylindrical Yield Surface):** Using `solve_2d_polar_ribbed_couette` at $h_{\text{rib}} = 12\,\text{mm}$, compare shaft torque for $N_{\text{ribs}} \in \{4, 8, 16\}$ against an ideal smooth cylinder of outer tip radius $R_1 = 100\,\text{mm}$, verifying that increasing blade count approaches the circumscribed cylinder torque (Yan & James, 1997).
-3. **Exercise 3 (Wang et al. 2023 Effective-Height Calibration Impact):** Using mix `HB-1` from `WANG_2023_CONTEC_TABLE2_3` ($h = 0.150\,\text{m}$ vs $\hat{h} = 0.80 h$), quantify the `25%` shift in $(\tau_0, K)$ when converting $(G_{\text{HB}}, H_{\text{HB}})$ with $\hat{h}$ instead of nominal $h$, and verify invariance of the nominal Herschel–Bulkley ratio $(\tau_0 / K)^{1/n}$.
+1. **Exercise 1 `[Warm-Up]` (Thin-Layer Tribometer Asymptotic Limit):** Prove numerically that as $e_{\text{LL}} / R_1 \to 0$ ($e_{\text{LL}} \in \{4.0, 1.0, 0.25\}\,\text{mm}$), the exact lubrication-layer angular-velocity jump $\Omega_{\text{C}}(\vec{\eta}_{\text{LL}}, R_1, R_1+e_{\text{LL}}, T)$ approaches $(e_{\text{LL}} / R_1)\dot{\gamma}_{\text{LL}}(\tau_1)$ linearly in $e_{\text{LL}} / R_1$.
+2. **Exercise 2 `[Advanced]` (Effect of Rib Count $N_{\text{ribs}}$ on Effective Cylindrical Yield Surface):** Using `solve_2d_polar_ribbed_couette` at $h_{\text{rib}} = 12\,\text{mm}$, compare shaft torque for $N_{\text{ribs}} \in \{4, 8, 16\}$ against an ideal smooth cylinder of outer tip radius $R_1 = 100\,\text{mm}$, verifying that increasing blade count approaches the circumscribed cylinder torque (Yan & James, 1997).
+3. **Exercise 3 `[Core]` (Wang et al. 2023 Effective-Height Calibration Impact):** Using mix `HB-1` from `WANG_2023_CONTEC_TABLE2_3` ($h = 0.150\,\text{m}$ vs $\hat{h} = 0.80 h$), quantify the `25%` shift in $(\tau_0, K)$ when converting $(G_{\text{HB}}, H_{\text{HB}})$ with $\hat{h}$ instead of nominal $h$, and verify invariance of the nominal Herschel–Bulkley ratio $(\tau_0 / K)^{1/n}$.
 """),
     ]
 
@@ -1475,6 +1849,7 @@ assert np.isclose(gdot_star_cal, gdot_star_nom, rtol=1e-12)
 
 
 CHAPTER_SPECS = [
+    ("ch00_foundations_primer", build_ch00, "ch00_foundations_primer.png"),
     ("ch01_suspensions_and_unified_viscoplasticity", build_ch01, "ch01_unified_viscoplasticity.png"),
     ("ch02_thixotropy_and_evp_kinetics", build_ch02, "ch02_thixotropy_and_evp.png"),
     ("ch03_couette_inverse_and_asymptotics", build_ch03, "ch03_couette_inverse_asymptotics.png"),

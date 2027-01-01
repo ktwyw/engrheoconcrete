@@ -3,19 +3,20 @@ title: "engrheoconcrete: Computational Rheology and Mechanics of Concrete — Fl
 message: "If you use this open textbook or software package, please cite it using the metadata below."
 type: software
 abstract: >-
-  A 20-chapter executable MyST Book (40 executed chapter and worked-solution
-  notebooks, 60 computational exercises) and minimal-core Python package
-  (numpy + scipy) covering cementitious suspension rheology, Couette inverse
-  viscometry, slump and flowability lubrication PDEs, two-fluid pipeline
-  concrete pumping, 3D concrete printing extrusion and buildability, and
-  convex finite-element limit analysis.
+  A 21-chapter executable MyST Book (42 executed chapter and worked-solution
+  notebooks, 63 computational exercises, including a zero-prerequisite Chapter 00
+  Foundations Primer and three guided reading tracks) and minimal-core Python
+  package (numpy + scipy) covering cementitious suspension rheology, Couette
+  inverse viscometry, slump and flowability lubrication PDEs, two-fluid pipeline
+  concrete pumping, 3D concrete printing extrusion and buildability, and convex
+  finite-element limit analysis.
 authors:
   - given-names: Yanwei
     family-names: Wang
     email: wangyanwei@gmail.com
     affiliation: "School of Engineering, Nazarbayev University, Astana, Kazakhstan"
     orcid: "https://orcid.org/0000-0002-8488-9833"
-version: 1.0.1
+version: 1.1.0
 date-released: "2027-01-01"
 license:
   - MIT

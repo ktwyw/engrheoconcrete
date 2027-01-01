@@ -2,6 +2,13 @@
 
 All notable changes to `engrheoconcrete` are documented in this file.
 
+## [1.1.0] - 2027-01-01
+
+### Added
+- **Zero-Prerequisite `Chapter 00` Foundations Primer & Worked Solutions (`notebooks/ch00_foundations_primer.ipynb`, `solutions/ch00_foundations_solutions.ipynb`, `docs/images/ch00_foundations_primer.png`):** Added a dedicated onboarding chapter introducing yield stress $\tau_0$ and Pascal magnitudes in fresh vs hardened concrete, sliding-trowel stress vs apparent viscosity $\eta_{\text{app}}(\dot{\gamma})$, the four governing dimensionless numbers ($Bn, \tau_0^*, Re, \Lambda_{\text{thix}}$), exact planar-slit plug flow, a 10-minute NumPy/SciPy survival kit (`np.where`, `leggauss`, `brentq`), and 3 graded beginner exercises (`63` total solved exercises across `42` executed notebooks).
+- **Three Guided Reading Tracks (`docs/index.md`, `README.md`, `myst.yml`):** Added tailored study pathways for **Track A (Undergraduate & Beginner Core)**, **Track B (Concrete Lab, Pumping & 3DCP Engineer)**, and **Track C (Graduate Computational Mechanics & Research)**.
+- **"Physical Picture First" Openers, Two-Tier "Advanced Deep Dive" Layering & Exercise Difficulty Tags Across All 20 Chapters (`Ch 01–20`):** Added plain-language everyday physical intuition openers with real-world order-of-magnitude numbers at the start of every chapter, modularized specialized mathematical derivations and PDE/FEM/LP discretizations under clearly signposted **`Advanced Deep Dive`** subsections (so Track A students can skim them on first reading while preserving 100% of research-grade rigor), and labeled all 63 exercises with `[Warm-Up]`, `[Core]`, and `[Advanced]` progression tags.
+
 ## [1.0.1] - 2027-01-01
 
 ### Fixed

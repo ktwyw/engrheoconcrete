@@ -44,6 +44,10 @@ def build_ch16() -> tuple[list[dict], list[dict]]:
 
 ## 1. Context, Motivation & Learning Objectives
 
+### Physical Picture First — Everyday Intuition
+Stuff a rolled-up memory-foam pillow through a tight cardboard mailing tube: the moment the foam clears the end of the tube, it puffs back outward wider than the tube opening. Polymer-rich viscoelastic fluids do the exact same thing leaving a nozzle (**extrudate swell**, $S_r = D_{\text{extr}} / D_{\text{die}} > 1$): intense wall shearing stretches polymer chains lengthwise inside the die, and once the die wall disappears into open air those stretched chains snap shorter lengthwise and bulge sideways (`S_r ~ 1.45` at Weissenberg number $Wi = 2$). By contrast, a stiff yield-stress 3DCP mortar (`tau_0 = 800 Pa`) slides through the nozzle mostly as an unyielded solid plug (`"infinite-brick"` regime), storing almost zero elastic stretch and exiting cleanly at $S_r \approx 1.00$.
+
+### Free-Surface Nozzle Exit Mechanics
 As freshly pumped mortar or polymer-modified 3DCP paste exits a printhead nozzle (Chapter 15) into ambient air, the abrupt transition from no-slip wall shear to a traction-free meniscus triggers velocity-profile rearrangement and elastic normal-stress recovery — expanding (or contracting) the free jet width by the **extrudate swell ratio** $S_r = D_{\text{extr}} / D_{\text{die}}$ (Comminal, Pimenta, Hattel, Alves & Spangenberg, 2018; Roussel, 2018). Accurate control of $S_r$ governs geometric tolerance, corner sharpness, and bead overlap in free-flowing and infinite-brick 3DCP regimes.
 
 In this chapter we combine Roussel (2018)'s dimensionless gravity-to-yield extrusion classification with a 2D body-fitted Taylor–Hood (`Q2-Q1`) creeping-flow finite element solver coupled to kinematic streamline free-surface iteration and **unconditionally Symmetric-Positive-Definite (`SPD`)-preserving Lie-group / Duhamel conformation transport** for Carreau pseudoplastic, Oldroyd-B, and Giesekus viscoelastic fluids.
@@ -63,6 +67,10 @@ On the upper half-domain $(x, y) \in [-L_{\text{die}}, L_{\text{ext}}]\times[0, 
 $$\frac{d\delta(x)}{dx} = \frac{u_y(x, \delta(x))}{u_x(x, \delta(x))}, \qquad \delta(0) = 1.$$
 
 ### 2.2 Giesekus Conformation Tensor & Lie-Group / Log-Conformation SPD Preservation
+
+#### Advanced Deep Dive — Fattal–Kupferman Log-Conformation & Lie-Group Riccati SPD Integration
+*(Note for Track C computational mechanics readers; Track A & B readers may skim the tensor transport PDE below on first reading and focus on Figure 16a–c comparing shear-thinning swell suppression against viscoelastic swell amplification.)*
+
 In the Giesekus (1982) constitutive model ($\boldsymbol{\tau}_p = G_e(\mathbf{c} - \mathbf{I})$, mobility factor $\alpha \in [0, 1)$, Weissenberg number $Wi = 3\lambda U / h$), the dimensionless conformation tensor $\mathbf{c} \succ \mathbf{0}$ obeys
 
 $$\mathbf{u}\cdot\nabla\mathbf{c} - (\nabla\mathbf{u})\mathbf{c} - \mathbf{c}(\nabla\mathbf{u})^\top = -\frac{1}{\lambda}\left[(\mathbf{c} - \mathbf{I}) + \alpha(\mathbf{c} - \mathbf{I})^2\right].$$
@@ -254,9 +262,9 @@ plt.show()
 
 ## 6. Exercises ("Implement It Yourself")
 
-1. **Exercise 1 (Asymptotic High-Rate Giesekus Planar Extensional Plateau):** Prove analytically from the quadratic Giesekus extensional root that $\lim_{\lambda\dot{\varepsilon}\to\infty} \frac{\eta_E}{4\eta_0} = \beta + \frac{1 - \beta}{2\alpha}$, and verify numerically with `giesekus_planar_extensional_viscosity` at $\lambda\dot{\varepsilon} = 500$ across $\alpha \in \{0.1, 0.2, 0.5\}$.
-2. **Exercise 2 (Mesh Refinement & Volume-Flux Conservation of `Q2-Q1` Newtonian Swell):** Evaluate `solve_carreau_swell(1.0)` across two meshes `(nx_die, nx_ext, ny)` $\in \{(8, 14, 6), (14, 24, 9)\}$ and verify that outlet mass flux error $|Q_{\text{out}} - 1|$ decreases with refinement and $S_r$ stays within `1.5%` of `1.192`.
-3. **Exercise 3 (Fully-Developed Channel Inlet Power-Law Limit):** Using `solve_fully_developed_inlet` for a power-law viscosity $\eta(\dot{\gamma}) = \dot{\gamma}^{n-1}$ ($n = 0.5$), verify that centerline velocity $u_x(0)$ matches the analytical planar-slit formula $\frac{2n + 1}{n + 1} U = \frac{4}{3}$ within `1e-3`.
+1. **Exercise 1 `[Core]` (Asymptotic High-Rate Giesekus Planar Extensional Plateau):** Prove analytically from the quadratic Giesekus extensional root that $\lim_{\lambda\dot{\varepsilon}\to\infty} \frac{\eta_E}{4\eta_0} = \beta + \frac{1 - \beta}{2\alpha}$, and verify numerically with `giesekus_planar_extensional_viscosity` at $\lambda\dot{\varepsilon} = 500$ across $\alpha \in \{0.1, 0.2, 0.5\}$.
+2. **Exercise 2 `[Advanced]` (Mesh Refinement & Volume-Flux Conservation of `Q2-Q1` Newtonian Swell):** Evaluate `solve_carreau_swell(1.0)` across two meshes `(nx_die, nx_ext, ny)` $\in \{(8, 14, 6), (14, 24, 9)\}$ and verify that outlet mass flux error $|Q_{\text{out}} - 1|$ decreases with refinement and $S_r$ stays within `1.5%` of `1.192`.
+3. **Exercise 3 `[Warm-Up]` (Fully-Developed Channel Inlet Power-Law Limit):** Using `solve_fully_developed_inlet` for a power-law viscosity $\eta(\dot{\gamma}) = \dot{\gamma}^{n-1}$ ($n = 0.5$), verify that centerline velocity $u_x(0)$ matches the analytical planar-slit formula $\frac{2n + 1}{n + 1} U = \frac{4}{3}$ within `1e-3`.
 """),
     ]
 
@@ -320,13 +328,19 @@ def build_ch17() -> tuple[list[dict], list[dict]]:
 # Chapter 17 · Multi-Layer EVP Deposition, Filament Tearing, and Core–Shell Pumping-Memory Printability
 
 **Companion Book:** *Computational Rheology and Mechanics of Concrete* (Part IV, §17.1–17.4)<br>
-**Prerequisites:** Chapters 02, 10, 12, and 16, Updated-Lagrangian `B-bar` plasticity, radial return<br>
+**Prerequisites:** Chapters 00, 02, 10, and 12<br>
 **Estimated Study Time:** 75 minutes
 
 ---
 
 ## 1. Context, Motivation & Learning Objectives
 
+### Physical Picture First — Everyday Intuition
+Imagine piping thick icing onto a three-tier cake — or coiling soft clay ropes by hand to build a ceramic pot:
+1. **Why the nozzle squashes the layer right underneath it:** A single $12.5\,\text{mm}$ layer of mortar weighs only $\rho g h \approx 260\,\text{Pa}$ — well below its `630 Pa` yield stress — yet pressing a round $25\,\text{mm}$ bead flat down into a $12.5\,\text{mm}$ gap generates `~1800–2000 Pa` of downward squeeze pressure (just like the burger press of Chapter 10). That active nozzle push **re-yields the top of Layer 2** to weld a wide, void-free bond while leaving Layer 1 at the bottom stiff and elastic.
+2. **Why a pumped bead has a firm core and a soft skin (`core–shell memory`):** Remember from Chapter 12 that concrete travels down the hose with an unyielded solid plug in the middle and a sheared shell near the wall — so each extruded filament lands on the print bed like a **warm chocolate truffle with a firm rested core ($\tau_s$) wrapped in a freshly sheared outer coat ($\tau_d + A_{\text{thix}} t$)**.
+
+### Coupled Deposition & Pumping-Memory Physics
 Once concrete leaves the nozzle and lands onto a previously printed filament, two coupled physical processes govern cross-sectional geometry and early-age printability:
 1. **Multi-layer Elasto-Visco-Plastic (`EVP`) squeeze-and-build mechanics** (Spangenberg, Leal da Silva, Comminal, Mollah, Andersen & Stang, 2021, *RILEM Tech. Lett.* 6, 119–123): pressing a circular $D = 25\,\text{mm}$ strand down to layer height $h = 12.5\,\text{mm}$ exerts normal squeeze stresses $P + E_{zz} > \tau_0$ (Chapter 10) that form lateral interlayer grooves and **partially re-yield the immediately underlying layer** while deeper layers remain unyielded.
 2. **Coaxial Core–Shell Pumping-Memory Printability** (coupling Chapter 12 with Roussel, 2018; Perrot et al., 2016; and Haghighat, Montazerian, Spangenberg & Jacobsen, 2027): a pumped filament does *not* exit the nozzle homogeneously destructured. Material inside the unyielded pipe plug core ($r \le r_{\text{plug}} = 2\tau_d / G$, area fraction $\xi_{\text{plug}}^2$) retains its rested static yield stress $\tau_s$, whereas the sheared outer shell exits at dynamic yield stress $\tau_d$ and rebuilds via $\tau_d + A_{\text{thix}} t$.
@@ -357,6 +371,9 @@ Conservation of mass between a circular nozzle of diameter $D$ extruding at mean
 """),
         md_cell(r"""
 ## 3. Inside the Algorithm
+
+#### Advanced Deep Dive — `B-bar` Selective-Reduced Dilatation & 3D Deviatoric Perzyna Radial Return
+*(Note for Track A beginners: you may skim the 3D tensor radial-return update below on first reading; physically, each small quadrilateral block responds like an incompressible spring below $\tau_0$ and flows plastically toward the $\tau_0$ yield surface above $\tau_0$.)*
 
 Standard 4-Gauss-point `Q1` bilinear quadrilaterals suffer severe **volumetric locking** when $K / G \gg 1$ (nearly incompressible fresh mortar) because four independent dilatation constraints per element over-constrain nodal displacements. Evaluating volumetric strain $\nabla\cdot\Delta\mathbf{u}$ solely at the element centroid ($\mathbf{b}_{\text{vol}}$) while applying the 3D deviatoric Perzyna radial-return operator below at all four Gauss points (`B-bar` selective reduced integration) eliminates locking cleanly. Notice how $\mathbf{s}_{n+1}$ returns elastically unchanged whenever $\sigma_{\text{eq}}^{\text{tr}} \le \sigma_y$, and relaxes smoothly onto the rate-independent von Mises cylinder $\sigma_{\text{eq}}(\mathbf{s}_{n+1}) \to \sigma_y$ ($\tau_{II} \to \tau_0$) as $\Delta t / \tau_{\text{vp}} \to \infty$.
 
@@ -515,9 +532,9 @@ plt.show()
 
 ## 6. Exercises ("Implement It Yourself")
 
-1. **Exercise 1 (Exact `B-bar` Cross-Sectional Area Conservation per Layer):** Verify from `simulate_multilayer_3dcp` that the relaxed 1-layer, 2-layer, and 3-layer mesh areas match $N_L \times \frac{\pi D^2}{4}\frac{U}{V}$ within `3.5%` thanks to `B-bar` volumetric incompressibility ($K / G = 8$).
-2. **Exercise 2 (Extrusion-to-Print Speed Window $[U_{\min}/V, U_{\max}/V]$):** Sweep $U / V \in [0.30, 1.80]$ in `filament_speed_ratio_diagnostics` ($D = 25\,\text{mm}, h = 12.5\,\text{mm}$) and determine the exact speed-ratio interval yielding `"continuous stable bead"`.
-3. **Exercise 3 (Rest-Time Crossover Where Sheared Shell Catches Static Core):** From `coreshell_pumping_memory_yield_stress`, prove analytically that $\tau_{\text{shell}}(t^*) = \tau_s$ occurs at $t^* = (\tau_s - \tau_d) / A_{\text{thix}}$, and verify numerically that for $t \ge t^*$ `tau_composite_pa` becomes completely independent of pumping flow rate $Q$.
+1. **Exercise 1 `[Advanced]` (Exact `B-bar` Cross-Sectional Area Conservation per Layer):** Verify from `simulate_multilayer_3dcp` that the relaxed 1-layer, 2-layer, and 3-layer mesh areas match $N_L \times \frac{\pi D^2}{4}\frac{U}{V}$ within `3.5%` thanks to `B-bar` volumetric incompressibility ($K / G = 8$).
+2. **Exercise 2 `[Warm-Up]` (Extrusion-to-Print Speed Window $[U_{\min}/V, U_{\max}/V]$):** Sweep $U / V \in [0.30, 1.80]$ in `filament_speed_ratio_diagnostics` ($D = 25\,\text{mm}, h = 12.5\,\text{mm}$) and determine the exact speed-ratio interval yielding `"continuous stable bead"`.
+3. **Exercise 3 `[Core]` (Rest-Time Crossover Where Sheared Shell Catches Static Core):** From `coreshell_pumping_memory_yield_stress`, prove analytically that $\tau_{\text{shell}}(t^*) = \tau_s$ occurs at $t^* = (\tau_s - \tau_d) / A_{\text{thix}}$, and verify numerically that for $t \ge t^*$ `tau_composite_pa` becomes completely independent of pumping flow rate $Q$.
 """),
     ]
 
@@ -586,13 +603,21 @@ def build_ch18() -> tuple[list[dict], list[dict]]:
 # Chapter 18 · Curing Kinetics, Off-Earth Regolith Printing, and Wall Stability (Buckling vs Collapse)
 
 **Companion Book:** *Computational Rheology and Mechanics of Concrete* (Part IV, §18.1–18.4)<br>
-**Prerequisites:** Chapters 02, 17, Euler–Bernoulli geometric stiffness, generalized eigenvalue problems<br>
+**Prerequisites:** Chapters 00, 02, and 17<br>
 **Estimated Study Time:** 75 minutes
 
 ---
 
 ## 1. Context, Motivation & Learning Objectives
 
+### Physical Picture First — Everyday Intuition
+A freshly 3D-printed concrete wall can collapse in **two completely different ways**, easily pictured on your desk:
+1. **Stacking soft butter blocks (`plastic yield collapse`):** Each block is wide and squat, so nothing tips sideways — instead, once the stack gets heavy enough ($\rho g H > \sqrt{3}\tau_0$), the bottom block squashes outward like an over-loaded slump cone.
+2. **Standing a thin flexible plastic ruler upright (`self-weight elastic buckling`):** Nothing at the base of the ruler crushes or yields, yet above a critical height the ruler suddenly bows sideways and topples under its own weight because its bending stiffness $E I \propto E w^3$ is too slender.
+
+Now take that 3D printer to the **Moon** ($g_{\text{Moon}} = 1.62\,\text{m/s}^2 \approx g_{\text{Earth}}/6$): lower gravity helps butter-block crushing by a full factor of **$6\times$** ($H_{\text{plastic}} \propto g^{-1}$), yet it only helps ruler-like buckling by **$6^{1/3} \approx 1.82\times$** ($H_{\text{buckle}} \propto g^{-1/3}$) — which is why tall lunar habitat walls switch unexpectedly from crushing-limited on Earth to **buckling-limited on the Moon**.
+
+### Competing Stability & Planetary Curing Regimes
 Structural failure during 3D printing of tall concrete or planetary-regolith walls occurs through **two competing instabilities** (Suiker, 2018; Roussel, 2018; Wolfs, Bos & Salet, 2018) across terrestrial and extraterrestrial gravities (Mollah, Šeta & Spangenberg, 2026, *Acta Astronautica* 244, 524–538):
 1. **Plastic Yield Collapse (Material Failure):** Bottom-layer gravitational shear stress $\rho g H / \sqrt{3}$ exceeds age-hardened yield strength $\tau_B(t) = \tau_0 + \alpha_{\text{cure}} t$, causing barrel slumping ($D_B > 20\%$).
 2. **Self-Weight Elastic Wall Buckling (Geometric Instability):** Slender walls ($H / w \gg 1$) lose lateral bending stability when compressive overburden $N(z) = \rho g w (H - z)$ overcomes age-graded flexural rigidity $E(z) I$.
@@ -627,6 +652,9 @@ Following Mollah et al. (2026, Eqs. 3–6), age-hardening lunar regolith slurry 
 """),
         md_cell(r"""
 ## 3. Inside the Algorithm
+
+#### Advanced Deep Dive — 4-DOF $C^1$ Cubic Hermite Bending & Variable-Overburden Geometric Stiffness FEM
+*(Note for Track A beginners: you may skim the Hermite shape-function matrices $\mathbf{B}_1, \mathbf{B}_2$ below on first reading and focus on Figure 18a–c comparing $H_{\text{buckle}}$ vs $H_{\text{plastic}}$ across Earth and Lunar gravities.)*
 
 Using 4-DOF $C^1$ cubic Hermite beam elements ($[u_e, \theta_e, u_{e+1}, \theta_{e+1}]$ on local coordinate $s = (z - z_e)/\ell_e \in [0, 1]$) enforces exact continuity of lateral deflection $u(z)$ and slope $\theta(z) = u'(z)$ across inter-element joints. Assembling element bending stiffness $\mathbf{K}_b^{(e)} = \int_0^1 E I\,\mathbf{B}_2(s)^\top\mathbf{B}_2(s)\,\ell_e\,ds$ and variable-overburden geometric stiffness $\mathbf{K}_g^{(e)} = \int_0^1 \rho g A (H - z(s))\,\mathbf{B}_1(s)^\top\mathbf{B}_1(s)\,\ell_e\,ds$ via 3-point Gauss–Legendre quadrature integrates the cubic-polynomial overburden product $N(z)(u'(z))^2$ exactly, yielding $O(N_e^{-4})$ superconvergence to Greenhill's Bessel eigenvalue `7.8373474`.
 
@@ -770,9 +798,9 @@ plt.show()
 
 ## 6. Exercises ("Implement It Yourself")
 
-1. **Exercise 1 (Gravity Scaling Exponent $g^{-1/3}$ of Uniform-Wall Self-Weight Buckling):** Evaluate `solve_suiker_wall_stability` ($\dot{E} = 0, \tau_0 = 10^6\,\text{Pa}$) across `CELESTIAL_BODIES` (`Moon`, `Mars`, `Earth`, `Ross 128b`), fit $\ln H_{\text{buckle}}$ against $\ln g$, and verify that the slope equals $-1/3$ within `1e-5`.
-2. **Exercise 2 (LMS-1 Lunar Mare Geopolymer Earth Benchmark — Mollah et al., 2026 Table 4):** Run `simulate_regolith_printing` on `LMS1_GEOPOLYMER` ($D = 4.75\,\text{mm}, h = 4.5\,\text{mm}, V = 3.33\,\text{mm/s}, U = 5.15\,\text{mm/s}, g = 9.81\,\text{m/s}^2$) and verify that 3-layer height and cross-sectional area match `MOLLAH_2026_TABLE4_LMS1[3]` within `10%`.
-3. **Exercise 3 (Critical Wall Width $w^*$ Separating Buckling from Plastic Collapse):** For uniform uncured mortar ($E_0 = 2.0\times 10^5\,\text{Pa}, \tau_0 = 800\,\text{Pa}, \rho = 2150\,\text{kg/m}^3, g = 9.81\,\text{m/s}^2$), derive the exact crossover thickness $w^* = \sqrt{\frac{12\cdot 3\sqrt{3}\,\tau_0^3}{7.8373474\,E_0 (\rho g)^2}}$ where $H_{\text{buckle}}(w^*) = H_{\text{plastic}}$ and confirm with `solve_suiker_wall_stability`.
+1. **Exercise 1 `[Warm-Up]` (Gravity Scaling Exponent $g^{-1/3}$ of Uniform-Wall Self-Weight Buckling):** Evaluate `solve_suiker_wall_stability` ($\dot{E} = 0, \tau_0 = 10^6\,\text{Pa}$) across `CELESTIAL_BODIES` (`Moon`, `Mars`, `Earth`, `Ross 128b`), fit $\ln H_{\text{buckle}}$ against $\ln g$, and verify that the slope equals $-1/3$ within `1e-5`.
+2. **Exercise 2 `[Advanced]` (LMS-1 Lunar Mare Geopolymer Earth Benchmark — Mollah et al., 2026 Table 4):** Run `simulate_regolith_printing` on `LMS1_GEOPOLYMER` ($D = 4.75\,\text{mm}, h = 4.5\,\text{mm}, V = 3.33\,\text{mm/s}, U = 5.15\,\text{mm/s}, g = 9.81\,\text{m/s}^2$) and verify that 3-layer height and cross-sectional area match `MOLLAH_2026_TABLE4_LMS1[3]` within `10%`.
+3. **Exercise 3 `[Core]` (Critical Wall Width $w^*$ Separating Buckling from Plastic Collapse):** For uniform uncured mortar ($E_0 = 2.0\times 10^5\,\text{Pa}, \tau_0 = 800\,\text{Pa}, \rho = 2150\,\text{kg/m}^3, g = 9.81\,\text{m/s}^2$), derive the exact crossover thickness $w^* = \sqrt{\frac{12\cdot 3\sqrt{3}\,\tau_0^3}{7.8373474\,E_0 (\rho g)^2}}$ where $H_{\text{buckle}}(w^*) = H_{\text{plastic}}$ and confirm with `solve_suiker_wall_stability`.
 """),
     ]
 
@@ -845,6 +873,10 @@ def build_ch19() -> tuple[list[dict], list[dict]]:
 
 ## 1. Context, Motivation & Learning Objectives
 
+### Physical Picture First — Everyday Intuition
+Swing an axe into a block of seasoned oak firewood: chopping **across** the wood fibers takes enormous effort because tough fibers bridge the cut, whereas splitting **along** the wood grain pops the log open cleanly along a weak seam. Hardened 3D-printed concrete behaves like artificial wood grain: short polymer fibers align lengthwise inside each extruded bead (`f_tx = 2.45 MPa`, fracture energy `G_fx = 0.956 N/mm`), whereas zero fibers cross the horizontal seam between consecutive print layers (`f_ty = 1.25 MPa`, `G_fy = 0.063 N/mm` — **fifteen times more brittle**). Consequently, diagonal shear cracks in a printed concrete beam do not slice smoothly at $45^\circ$ like cast concrete; they **stair-step horizontally** along weak print interlayers unless steel reinforcement (`2Y10` rebar) and compressive arch clamping hold the seams shut.
+
+### Continuum vs Discrete Interlayer Finite-Element Strategies
 Even after hydration hardens a 3D-printed concrete member, its fresh-state layer-by-layer deposition history leaves permanent mechanical anisotropy: intralayer filament tensile strength ($f_{tx} = 2.45\,\text{MPa}, G_{fx} = 0.956\,\text{N/mm}$ in polypropylene-fiber 3DCP) is nearly **twice** the interlayer bond tensile strength ($f_{ty} = 1.25\,\text{MPa}$) and **fifteen times** tougher in Mode I fracture energy ($G_{fy} = 0.063\,\text{N/mm}$).
 
 Following van den Heever, Bester, Kruger, and van Zijl (2022, *Additive Manufacturing* 50, 102569), we implement and compare two plane-stress nonlinear finite element strategies across notched and reinforced deep beams (`C1`, `C2`, `C3`):
@@ -883,6 +915,9 @@ restoring full undamaged penalty normal stiffness $k_{nc}$ and Coulomb residual 
 """),
         md_cell(r"""
 ## 3. Inside the Algorithm
+
+#### Advanced Deep Dive — $SO(2)$ Stress-Frame Objectivity, Damage Poisson Reduction & Gauss–Lobatto Cohesive Quadrature
+*(Note for Track C structural FEM readers; Track A & B readers may skim the quadrature pairing details below and compare the `CM-2D` vs `IFM-2D` load-deflection and stair-stepped crack maps in Figure 19a–c.)*
 
 Two numerical details are essential in plane-stress 3DCP pushover FEM:
 1. **Material-frame $SO(2)$ stress rotation & damage-based Poisson reduction:** Rotating global stress via $\boldsymbol{\sigma}' = \mathbf{Q}(\theta)\boldsymbol{\sigma}\mathbf{Q}(\theta)^\top$ guarantees exact frame objectivity for inclined or curved print paths, while scaling $\nu_{\text{eff}} = \nu\sqrt{(1 - d_x)(1 - d_y)}$ (Table 3 of van den Heever et al., 2022) prevents an open vertical flexural crack ($d_x \to 1$) from inducing fictitious lateral Poisson tension $\sigma_{yy} \propto \nu\varepsilon_{xx}$.
@@ -1017,9 +1052,9 @@ plt.show()
 
 ## 6. Exercises ("Implement It Yourself")
 
-1. **Exercise 1 ($90^\circ$ Axis Swap Symmetry of `rankine_hill_equivalent_tensile_stress`):** Verify that evaluating `rankine_hill_equivalent_tensile_stress(s_xx, s_yy, t_xy, f_t1=a, f_t2=b, layer_angle_rad=pi/2)` equals `(a / b) * rankine_hill_equivalent_tensile_stress(s_xx, s_yy, t_xy, f_t1=b, f_t2=a, layer_angle_rad=0.0)` identically across arbitrary biaxial-shear stress states.
-2. **Exercise 2 (Interlayer Bond & Friction Degradation Sensitivity on Eccentric Beam `C3`):** Run `solve_beam_fem("C3", strategy="IFM-2D")` with severely cold-joint degraded interlayer bond and friction (`f_tj = 0.45 MPa, c_c = 0.95 MPa, tan_phi = 0.35`) and verify that peak shear capacity decreases relative to well-bonded printing while `2Y10` dowel + compressive-arch clamping prevents catastrophic brittle collapse.
-3. **Exercise 3 (Rebar Yield Confirmation Between `C1` and `C2`):** Confirm programmatically from `BeamFEMResult.rebar_yielded` that `2Y10` steel reinforcement reaches plastic yielding (`f_y = 500 MPa`) in `C2`, accounting for its flat post-kink load plateau.
+1. **Exercise 1 `[Core]` ($90^\circ$ Axis Swap Symmetry of `rankine_hill_equivalent_tensile_stress`):** Verify that evaluating `rankine_hill_equivalent_tensile_stress(s_xx, s_yy, t_xy, f_t1=a, f_t2=b, layer_angle_rad=pi/2)` equals `(a / b) * rankine_hill_equivalent_tensile_stress(s_xx, s_yy, t_xy, f_t1=b, f_t2=a, layer_angle_rad=0.0)` identically across arbitrary biaxial-shear stress states.
+2. **Exercise 2 `[Advanced]` (Interlayer Bond & Friction Degradation Sensitivity on Eccentric Beam `C3`):** Run `solve_beam_fem("C3", strategy="IFM-2D")` with severely cold-joint degraded interlayer bond and friction (`f_tj = 0.45 MPa, c_c = 0.95 MPa, tan_phi = 0.35`) and verify that peak shear capacity decreases relative to well-bonded printing while `2Y10` dowel + compressive-arch clamping prevents catastrophic brittle collapse.
+3. **Exercise 3 `[Warm-Up]` (Rebar Yield Confirmation Between `C1` and `C2`):** Confirm programmatically from `BeamFEMResult.rebar_yielded` that `2Y10` steel reinforcement reaches plastic yielding (`f_y = 500 MPa`) in `C2`, accounting for its flat post-kink load plateau.
 """),
     ]
 
@@ -1084,6 +1119,10 @@ def build_ch20() -> tuple[list[dict], list[dict]]:
 
 ## 1. Context, Motivation & Learning Objectives
 
+### Physical Picture First — Everyday Intuition
+Concrete loves compression (`40–60 MPa`) and hates tension (`1.2–2.5 MPa`). If you 3D-print a solid rectangular concrete beam like a wooden plank, more than half the concrete in the bottom web merely adds dead weight waiting to crack. Instead, hang a flexible steel cable under the floor loads and prop it away from a flat 3D-printed top compression chord using inclined printed struts aimed exactly down the **bisector** of each cable bend (**Constant Force Truss**, `Minimass` beam): the cable pulls with the exact same tension $T$ from end to end without slipping over the joints, every printed concrete piece sits in pure compression, and concrete mass drops by `50%–70%`. And how do structural engineers **guarantee** a printed concrete joint with weak layer seams will not crush under the anchor plate? **Lower-Bound Finite-Element Limit Analysis (`FELA`)** uses linear programming to find an internal stress map in exact equilibrium everywhere without exceeding strength anywhere — certifying a mathematical safe floor on the collapse load.
+
+### Structural Form-Finding & Convex Plastic Limit Analysis
 3D concrete printing unlocks its highest structural and environmental value when geometry is **form-found** so unreinforced printed concrete carries pure compression while external unbonded post-tensioning tendons carry pure tension — eliminating conventional steel formwork and cutting embodied concrete mass by `50%–70%`. Coward and Sørensen (2023, *Structures* 58, 105624) realized this paradigm at `5.8 m` span in the **Minimass Constant Force Truss (`CFT`)** beam, while Andersen (2022) and Larsen et al. (2026) established **Finite-Element Limit Analysis (`FELA`)** for ultimate plastic collapse design of layered 3DCP joints and bearing blocks.
 
 In this final capstone chapter we implement both structural optimization and limit-state engines from first principles using solely NumPy and SciPy: (1) algebraic Maxwell reciprocal graphic statics + Eurocode 2 second-order chord buckling capacity for `Minimass Beams 1–3`, and (2) a **mathematically rigorous Sloan (1988) discontinuous-stress 2D Lower-Bound `FELA` solver** via `scipy.optimize.linprog` (`HiGHS`) verified against Prandtl (1920)'s exact plastic collapse factor $N_c = 2 + \pi$ and quantifying weak 3DCP interlayer bearing reduction.
@@ -1109,6 +1148,10 @@ $$y_{B,i} = \frac{y_{B,i-1} - (x_i - x_{B,i-1})\tan\theta_{i-1}}{1 + \tan\phi_i\
 In Maxwell's reciprocal force diagram, all cable force rays $\mathbf{p}_k = (T\cos\theta_k, -T\sin\theta_k)$ lie on a **circle of radius $T$** centered at the pole $(0, 0)$.
 
 ### 2.2 Strict Statically Admissible 2D Lower-Bound `FELA`
+
+#### Advanced Deep Dive — Sloan Discontinuous-Stress Triangulation & Inscribed Yield-Polygon Linear Programming
+*(Note for Track C optimization & structural plasticity readers; Track A & B readers may skim the 9-DOF discontinuous stress LP construction below and focus on Figure 20a–c showing the form-found `Minimass` truss and how weak 3DCP interlayers lower certified bearing capacity $N_c$.)*
+
 By the Lower-Bound Theorem of plasticity, any stress field $\boldsymbol{\sigma}(x, y)$ satisfying continuum equilibrium $\nabla\cdot\boldsymbol{\sigma} = \mathbf{0}$ inside every element, normal and shear traction continuity $[\![\boldsymbol{\sigma}\cdot\mathbf{n}]\!] = \mathbf{0}$ across all interior element edges, traction boundary conditions on $\partial\Omega_t$, and $f(\boldsymbol{\sigma}(x, y)) \le 0$ **everywhere** in $\Omega$ yields a collapse load multiplier guaranteed not to exceed the true limit load. Following Sloan (1988), assigning each triangle on a Union-Jack crossed-triangle mesh its own independent linear stress field ($9$ DOFs/triangle) allows tangential stress $\sigma_{tt}$ to jump discontinuously across Prandtl fan rays and at the punch lip $(B/2, 0)$ while enforcing exact edge traction continuity and an **inscribed** $P$-sided polygon ($r_{\text{in}} = c_u\cos(\pi/P)$) plus horizontal interlayer shear cap $|\tau_{xy}| \le \eta_{\text{int}} c_u$ at all triangle vertices.
 
 | Symbol | Physical Meaning | SI Unit |
@@ -1295,9 +1338,9 @@ plt.show()
 
 ## 6. Exercises ("Implement It Yourself")
 
-1. **Exercise 1 (Monotonic Mesh & Polygon Refinement of Lower-Bound `FELA` Toward Prandtl $2 + \pi$):** Run `solve_2d_lower_bound_fela_punch(1.0, 1.0)` across three progressively refined discretizations `(nx_punch, nx_free, ny, n_yield_planes)` $\in \{(2, 3, 3, 12), (3, 5, 5, 18), (5, 7, 7, 24)\}$ and verify monotonic upward convergence $N_{c,1} < N_{c,2} < N_{c,3} \le 2 + \pi$.
-2. **Exercise 2 (Asymptotic Zero-Interlayer-Shear Half-Space Limit $N_c \to 4.0$):** Evaluate `solve_2d_lower_bound_fela_punch` at ultra-weak horizontal interlayer shear ratio `interlayer_shear_ratio = 0.01` (`n_yield_planes = 32`) and verify the passive-confinement analytical plateau $N_c \to 4.0$ (`3.94 < N_c < 4.08`).
-3. **Exercise 3 (Tendon Count & Stiffness Scaling Across `Minimass Beams 1–3`):** Verify from `analyze_minimass_beam` across `MINIMASS_BEAMS` that virtual-work elastic bending stiffness $K = P / \delta$ (`stiffness_kn_per_mm`) increases superlinearly from `Beam 1` (`1` tendon) to `Beam 3` (`4` tendons).
+1. **Exercise 1 `[Core]` (Monotonic Mesh & Polygon Refinement of Lower-Bound `FELA` Toward Prandtl $2 + \pi$):** Run `solve_2d_lower_bound_fela_punch(1.0, 1.0)` across three progressively refined discretizations `(nx_punch, nx_free, ny, n_yield_planes)` $\in \{(2, 3, 3, 12), (3, 5, 5, 18), (5, 7, 7, 24)\}$ and verify monotonic upward convergence $N_{c,1} < N_{c,2} < N_{c,3} \le 2 + \pi$.
+2. **Exercise 2 `[Advanced]` (Asymptotic Zero-Interlayer-Shear Half-Space Limit $N_c \to 4.0$):** Evaluate `solve_2d_lower_bound_fela_punch` at ultra-weak horizontal interlayer shear ratio `interlayer_shear_ratio = 0.01` (`n_yield_planes = 32`) and verify the passive-confinement analytical plateau $N_c \to 4.0$ (`3.94 < N_c < 4.08`).
+3. **Exercise 3 `[Warm-Up]` (Tendon Count & Stiffness Scaling Across `Minimass Beams 1–3`):** Verify from `analyze_minimass_beam` across `MINIMASS_BEAMS` that virtual-work elastic bending stiffness $K = P / \delta$ (`stiffness_kn_per_mm`) increases superlinearly from `Beam 1` (`1` tendon) to `Beam 3` (`4` tendons).
 """),
     ]
 
