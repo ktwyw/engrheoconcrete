@@ -1,4 +1,4 @@
-name: Tests and Notebook Verification
+name: tests
 
 on:
   push:
@@ -8,35 +8,56 @@ on:
 
 jobs:
   minimal-core-wheel:
+    name: Minimal NumPy+SciPy core wheel (no Matplotlib)
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
         with:
           python-version: "3.12"
       - name: Install minimal core package without matplotlib or book extras
-        run: python -m pip install .
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install .
       - name: Verify headless minimal import across Parts I-IV from /tmp outside checkout
         working-directory: /tmp
         run: |
           python -c "import sys, engrheoconcrete as erc; fl = erc.UnifiedYieldStressFluid.modified_bingham(100.0, 30.0, 0.3); assert abs(fl.shear_stress(2.0) - 161.2) < 1e-12; assert erc.cylindrical_slump_pashias_exact(0.15) > 0.0; cfg = erc.TwoFluidPipeConfig(fl, erc.UnifiedYieldStressFluid.bingham(15.0, 2.5), 0.0625, 0.002); assert erc.two_fluid_flow_rate(cfg, 12000.0) > 0.0; assert erc.greenhill_uniform_wall_critical_height(2e5, 0.04, 2150.0) > 0.0; assert 'matplotlib' not in sys.modules"
 
   test-and-execute:
+    name: Lint, atomic physics tests, validation table & 40-notebook execution
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 45
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
         with:
           python-version: "3.12"
-      - name: Install package with test extras
-        run: python -m pip install -e ".[test]"
-      - name: Run atomic physics, reference, and 40-notebook audit suite
-        run: python -m pytest -v
-      - name: Re-execute all 40 chapter and solution notebooks from generator specs
+      - name: Install package with test and lint extras
         run: |
-          python scripts/build_part1_notebooks.py
-          python scripts/build_part2_notebooks.py
-          python scripts/build_part3_notebooks.py
-          python scripts/build_part4_notebooks.py
-          python -m pytest tests/test_notebooks_part1.py -v
+          python -m pip install --upgrade pip
+          python -m pip install -e ".[test]"
+      - name: Run Ruff lint across all Python modules, scripts, tests, and notebooks
+        run: python -m ruff check .
+      - name: Run atomic physics, reference, and 40-notebook audit suite under -W error
+        env:
+          MPLBACKEND: Agg
+          OPENBLAS_NUM_THREADS: "1"
+        run: python -m pytest -W error -v
+      - name: Verify stratified validation report sync
+        run: python scripts/validate.py --check
+      - name: Re-execute all 40 chapter and solution notebooks from scratch
+        env:
+          MPLBACKEND: Agg
+          OPENBLAS_NUM_THREADS: "1"
+        run: |
+          python scripts/build_part1_notebooks.py &
+          p1=$!
+          python scripts/build_part2_notebooks.py &
+          p2=$!
+          python scripts/build_part3_notebooks.py &
+          p3=$!
+          python scripts/build_part4_notebooks.py &
+          p4=$!
+          wait $p1 && wait $p2 && wait $p3 && wait $p4
+          python -m pytest -W error tests/test_notebooks.py -v

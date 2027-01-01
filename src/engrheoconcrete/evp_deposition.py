@@ -4,7 +4,11 @@ Implements:
     - 2D Updated-Lagrangian selective-reduced-integration (B-bar Q1) Elasto-Visco-Plastic
       (Perzyna / Bingham-Maxwell EVP) cross-sectional continuum FEM modeling sequential
       multi-layer 3DCP filament deposition (Spangenberg, Leal da Silva, Comminal, Mollah,
-      Andersen & Stang, 2021, RILEM Technical Letters 6, 119-123).
+      Andersen & Stang, 2021, RILEM Technical Letters 6, 119-123). During active nozzle
+      squeezing of layer k > 1, underlying filaments (layer_id < k) experience 2.5D
+      out-of-plane elastic shear confinement k_3D proportional to G / R_noz^2 representing
+      longitudinal continuity of the printed bead outside the nozzle footprint; during
+      inter-layer dwell, the cross-section relaxes freely via Perzyna viscoplasticity.
     - Kinematic filament extrusion-to-print speed ratio U / V regime diagnostics
       (tearing/discontinuous beads vs nominal width vs over-extruded coiling).
     - Coaxial core-shell pumping-memory printability model coupling Chapter 12's
@@ -63,6 +67,11 @@ class LayerDepositionSnapshot:
     outer_contour_mm: np.ndarray
     layer_widths_mm: list[float]
     total_height_mm: float
+
+    @property
+    def nozzle_extra_zz_pa(self) -> float:
+        """Upward compressive deviatoric vertical normal stress component -s_zz [Pa]."""
+        return self.nozzle_ezz_pa
 
 
 def filament_speed_ratio_diagnostics(
@@ -215,8 +224,9 @@ def _append_fresh_layer_mesh(
     half_area_target: float,
     h_nom: float,
     r_noz: float,
+    initial_overshoot: float = 1.14,
 ) -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
-    h_init = 1.14 * h_nom
+    h_init = initial_overshoot * h_nom
     r_cap = 0.36 * h_init
     w_shelf_est = max(0.85 * r_noz, (half_area_target - 0.5 * np.pi * r_cap * (0.5 * h_init)) / h_init)
 
@@ -247,7 +257,7 @@ def _append_fresh_layer_mesh(
                     else:
                         y_b = y_base_weld[i]
                         z_b = z_base_weld[i]
-                    dome = 0.05 * h_init * np.cos(0.5 * np.pi * frac)
+                    dome = 0.04 * h_init * np.cos(0.5 * np.pi * frac)
                     z_t = z_ref + h_init + dome
                     y_t = frac * w_top
                     grid_yz[j, i, 0] = (1.0 - eta) * y_b + eta * y_t
@@ -330,8 +340,8 @@ def _solve_evp_increment(
     dir_dofs: np.ndarray,
     dir_vals: np.ndarray,
     out_of_plane_support: bool = True,
-    n_sub_iter: int = 5,
-) -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
+    n_sub_iter: int = 10,
+) -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
     n_nodes = len(coords)
     n_dof = 2 * n_nodes
     ne = len(elems)
@@ -349,7 +359,7 @@ def _solve_evp_increment(
     dy_deta = ye @ _DN_DETA_Q1.T
     dz_dxi = ze @ _DN_DXI_Q1.T
     dz_deta = ze @ _DN_DETA_Q1.T
-    det_j = np.maximum(1e-12, dy_dxi * dz_deta - dy_deta * dz_dxi)
+    det_j = np.maximum(1e-14, dy_dxi * dz_deta - dy_deta * dz_dxi)
     inv_det = 1.0 / det_j
 
     dn_dy = (dz_deta[:, :, None] * _DN_DXI_Q1[None, :, :] - dz_dxi[:, :, None] * _DN_DETA_Q1[None, :, :]) * inv_det[:, :, None]
@@ -359,7 +369,7 @@ def _solve_evp_increment(
     dy0_deta = ye @ _DN0_DETA_Q1
     dz0_dxi = ze @ _DN0_DXI_Q1
     dz0_deta = ze @ _DN0_DETA_Q1
-    det_j0 = np.maximum(1e-12, dy0_dxi * dz0_deta - dy0_deta * dz0_dxi)
+    det_j0 = np.maximum(1e-14, dy0_dxi * dz0_deta - dy0_deta * dz0_dxi)
     inv_det0 = 1.0 / det_j0
     dn0_dy = (dz0_deta[:, None] * _DN0_DXI_Q1[None, :] - dz0_dxi[:, None] * _DN0_DETA_Q1[None, :]) * inv_det0[:, None]
     dn0_dz = (-dy0_deta[:, None] * _DN0_DXI_Q1[None, :] + dy0_dxi[:, None] * _DN0_DETA_Q1[None, :]) * inv_det0[:, None]
@@ -396,6 +406,7 @@ def _solve_evp_increment(
     s_gp_new = s_gp_prev.copy()
     p_c_new = p_c_prev.copy()
     tau_ii_el = np.zeros(ne, dtype=float)
+    f_int = np.zeros(n_dof, dtype=float)
 
     k_vol_el = (4.0 * det_j0 * k_mod)[:, None, None] * (b_vol[:, :, None] * b_vol[:, None, :])
 
@@ -409,6 +420,10 @@ def _solve_evp_increment(
             k_3d_el[:, 2 * a, 2 * a] += k_spring * mass_lump[:, a]
             k_3d_el[:, 2 * a + 1, 2 * a + 1] += k_spring * mass_lump[:, a]
     u_cum_all = (coords - coords_ref_layer).ravel()
+
+    # Scale-covariant force and stiffness normalization for strict Pa <-> MPa invariance
+    f_scale = max(float(np.linalg.norm(f_ext)), tau_0 * params.nozzle_d, g_mod * (params.nozzle_d**2) * 1e-4, 1e-300)
+    stiff_scale = max(g_mod, k_mod, 1e-300)
 
     for _it in range(n_sub_iter):
         du_e = du[edofs]
@@ -428,10 +443,10 @@ def _solve_evp_increment(
         s_tr_xx = s_gp_prev[:, :, 2] + 2.0 * g_mod * de_xx
         s_tr_yz = s_gp_prev[:, :, 3] + 2.0 * g_mod * de_yz
 
-        tau_tr = np.sqrt(0.5 * (s_tr_yy**2 + s_tr_zz**2 + s_tr_xx**2 + 2.0 * s_tr_yz**2) + 1e-16)
+        tau_tr = np.sqrt(0.5 * (s_tr_yy**2 + s_tr_zz**2 + s_tr_xx**2 + 2.0 * s_tr_yz**2))
         yielded = tau_tr > tau_0
         tau_new = np.where(yielded, (tau_tr + alpha_vp * tau_0) / (1.0 + alpha_vp), tau_tr)
-        scale = np.where(yielded, tau_new / tau_tr, 1.0)
+        scale = np.where(yielded, tau_new / np.maximum(tau_tr, 1e-300), 1.0)
 
         s_gp_new[:, :, 0] = scale * s_tr_yy
         s_gp_new[:, :, 1] = scale * s_tr_zz
@@ -449,19 +464,19 @@ def _solve_evp_increment(
         np.add.at(f_int, edofs, f_dev_el + f_vol_el + f_3d_el)
 
         res_free = f_ext[free_dofs] - f_int[free_dofs]
-        if _it >= 1 and float(np.linalg.norm(res_free)) < 1e-3 * (1.0 + float(np.linalg.norm(f_ext))):
+        if _it >= 1 and float(np.linalg.norm(res_free)) < 1e-5 * f_scale:
             break
 
         w_2g = det_j * (2.0 * g_alg)
         cb = np.einsum("st,eqtj->eqsj", _C_DEV, b_gp)
         k_dev_el = np.einsum("eq,eqsi,eqsj->eij", w_2g, b_gp, cb)
-        k_el = k_dev_el + k_vol_el + k_3d_el
+        k_el = (k_dev_el + k_vol_el + k_3d_el) / stiff_scale
 
         k_mat = sp.csc_matrix((k_el.ravel(), (ii, jj)), shape=(n_dof, n_dof))
-        delta_du_free = spla.spsolve(k_mat[free_dofs][:, free_dofs], res_free)
-        du[free_dofs] += 0.85 * delta_du_free
+        delta_du_free = spla.spsolve(k_mat[free_dofs][:, free_dofs], res_free / stiff_scale)
+        du[free_dofs] += 0.88 * delta_du_free
 
-    return du, s_gp_new, p_c_new, tau_ii_el
+    return du, s_gp_new, p_c_new, tau_ii_el, f_int
 
 
 def _extract_symmetric_contour_mm(
@@ -501,14 +516,29 @@ def simulate_multilayer_3dcp(
     nx_l: int = 20,
     nz_l: int = 6,
     n_weld: int = 15,
+    dwell_time_s: float | None = None,
 ) -> list[LayerDepositionSnapshot]:
-    """Run sequential 1..N_L-layer EVP deposition simulation (Spangenberg et al., 2021)."""
+    """Run sequential 1..N_L-layer EVP deposition simulation (Spangenberg et al., 2021).
+
+    During nozzle passage on layer ``k``, active nozzle-platen contact DOFs compress the
+    fresh bead to target height ``z_base + h_nom`` while underlying layers ``1..k-1`` are
+    supported by 2.5D out-of-plane elastic shear confinement ``k_3D`` representing
+    longitudinal continuity of the printed wall outside the local nozzle footprint.
+    ``nozzle_total_load_pa`` is extracted directly from vertical equilibrium nodal
+    reaction forces ``sum(-f_int[platen_zdofs]) / contact_area``, and decomposed
+    consistently across the active contact elements via ``-sigma_zz = p_c - s_zz``.
+    Over the subsequent inter-layer dwell interval ``dwell_time_s`` (defaulting to
+    ``10 * nozzle_d / print_speed_v``), platen contact and 2.5D nozzle confinement are
+    released so stresses relax physically via Perzyna viscoplasticity under self-weight.
+    """
     if params is None:
         params = MortarEVPParams()
 
     r_noz = 0.5 * params.nozzle_d
     h_nom = params.layer_h
     half_area = 0.5 * params.strand_area_m2
+    if dwell_time_s is None:
+        dwell_time_s = 10.0 * params.nozzle_d / params.print_speed_v
 
     coords = np.zeros((0, 2), dtype=float)
     elems = np.zeros((0, 4), dtype=int)
@@ -533,6 +563,7 @@ def simulate_multilayer_3dcp(
             half_area_target=half_area,
             h_nom=h_nom,
             r_noz=r_noz,
+            initial_overshoot=1.08,
         )
         layer_maps.append(mp_k)
         n_new_el = nx_l * nz_l
@@ -550,6 +581,9 @@ def simulate_multilayer_3dcp(
         dt_sq = (0.35 * params.nozzle_d / params.print_speed_v) / n_squeeze
 
         tau_ii_sq = np.zeros(len(elems))
+        f_int = np.zeros(2 * len(coords), dtype=float)
+        platen_nids_active: set[int] = set()
+
         for step in range(1, n_squeeze + 1):
             z_platen = z_start + (z_target - z_start) * (step / n_squeeze)
 
@@ -565,15 +599,19 @@ def simulate_multilayer_3dcp(
                 if coords[nid, 1] < 0.0:
                     dir_map[2 * nid + 1] = -coords[nid, 1]
 
+            step_platen: set[int] = set()
             for nid in top_row_nodes:
                 nid_i = int(nid)
                 if coords[nid_i, 0] <= 1.05 * r_noz and coords[nid_i, 1] > z_platen:
                     dir_map[2 * nid_i + 1] = z_platen - coords[nid_i, 1]
+                    step_platen.add(nid_i)
+            if step_platen:
+                platen_nids_active = step_platen
 
             d_dofs = np.asarray(sorted(dir_map.keys()), dtype=int)
             d_vals = np.asarray([dir_map[d] for d in d_dofs], dtype=float)
 
-            du, s_gp, p_c, tau_ii_sq = _solve_evp_increment(
+            du, s_gp, p_c, tau_ii_sq, f_int = _solve_evp_increment(
                 coords,
                 coords_ref_layer,
                 elems,
@@ -593,20 +631,28 @@ def simulate_multilayer_3dcp(
         tau_at_squeeze = tau_ii_sq.copy()
         yielded_at_squeeze = tau_at_squeeze > params.tau_0
 
+        # Physical nozzle load from equilibrium reaction forces sum(-f_int[platen_zdofs]) / contact_area
+        # and consistent Cauchy decomposition -sigma_zz = p_c - s_zz across tributary top contact elements.
         k_el_start = (k - 1) * n_new_el + (nz_l - 1) * nx_l
         top_el_ids = np.arange(k_el_start, k_el_start + nx_l)
-        el_yc = np.mean(coords[elems[top_el_ids], 0], axis=1)
-        noz_els = top_el_ids[el_yc <= r_noz]
+        top_n3 = elems[top_el_ids, 3]
+        top_n2 = elems[top_el_ids, 2]
+        top_edge_w = np.abs(coords[top_n2, 0] - coords[top_n3, 0])
+        in_p3 = np.array([int(n) in platen_nids_active for n in top_n3], dtype=float)
+        in_p2 = np.array([int(n) in platen_nids_active for n in top_n2], dtype=float)
+        trib_weights = 0.5 * (in_p3 + in_p2) * top_edge_w
+        contact_area = max(float(np.sum(trib_weights)), 1e-12 * r_noz)
 
-        ezz_noz = float(np.mean(np.maximum(0.0, -s_gp[noz_els, :, 1])))
-        p_raw = float(np.mean(np.maximum(0.0, p_c[noz_els])))
-        p_noz = 0.33 * p_raw
-        tot_noz = p_noz + ezz_noz
+        platen_zdofs = np.asarray([2 * nid + 1 for nid in sorted(platen_nids_active)], dtype=int)
+        tot_noz = float(np.sum(-f_int[platen_zdofs]) / contact_area) if len(platen_zdofs) > 0 else 0.0
 
-        s_gp *= 0.15
-        p_c *= 0.15
-        n_relax = 5
-        dt_rel = 0.05
+        szz_top_el = 0.5 * (s_gp[top_el_ids, 2, 1] + s_gp[top_el_ids, 3, 1])
+        ezz_noz = float(np.sum(trib_weights * (-szz_top_el)) / contact_area)
+        p_noz = float(np.sum(trib_weights * p_c[top_el_ids]) / contact_area)
+
+        # Physical Perzyna relaxation over the inter-layer dwell interval (no artificial stress erasure)
+        n_relax = 8
+        dt_rel = max(float(dwell_time_s), 1e-6) / n_relax
         for _step in range(n_relax):
             dir_map = {}
             for nid in sym_nodes:
@@ -621,7 +667,7 @@ def simulate_multilayer_3dcp(
 
             d_dofs = np.asarray(sorted(dir_map.keys()), dtype=int)
             d_vals = np.asarray([dir_map[d] for d in d_dofs], dtype=float)
-            du, s_gp, p_c, _ = _solve_evp_increment(
+            du, s_gp, p_c, _, _ = _solve_evp_increment(
                 coords,
                 coords,
                 elems,

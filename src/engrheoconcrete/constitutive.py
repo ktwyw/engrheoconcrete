@@ -69,9 +69,19 @@ class UnifiedYieldStressFluid:
     def __post_init__(self) -> None:
         if self.tau_0 < 0.0 or self.mu_p < 0.0 or self.n_idx <= 0.0:
             raise ValueError("Require tau_0 >= 0, mu_p >= 0, and n_idx > 0.")
+        if self.k_cons < 0.0 and (
+            self.mu_p <= 0.0
+            or self.n_idx < 1.0
+            or (abs(self.n_idx - 1.0) <= 1e-15 and self.mu_p + self.k_cons <= 0.0)
+        ):
+            raise ValueError(
+                "Constitutive law with k_cons < 0 must remain strictly increasing near zero shear rate."
+            )
 
     @classmethod
     def newtonian(cls, mu: float) -> "UnifiedYieldStressFluid":
+        if mu < 0.0:
+            raise ValueError("Require Newtonian viscosity mu >= 0.")
         return cls(tau_0=0.0, mu_p=float(mu), k_cons=0.0, n_idx=1.0, model_tag="newtonian")
 
     @classmethod
@@ -80,17 +90,21 @@ class UnifiedYieldStressFluid:
 
     @classmethod
     def herschel_bulkley(cls, tau_0: float, k_cons: float, n_idx: float) -> "UnifiedYieldStressFluid":
+        if k_cons < 0.0:
+            raise ValueError("Require Herschel-Bulkley consistency k_cons >= 0.")
         return cls(tau_0=float(tau_0), mu_p=0.0, k_cons=float(k_cons), n_idx=float(n_idx), model_tag="hb")
 
     @classmethod
     def modified_bingham(cls, tau_0: float, mu_p: float, c_quad: float) -> "UnifiedYieldStressFluid":
-        if abs(c_quad) <= 1e-15:
+        if c_quad == 0.0:
             return cls.bingham(tau_0=tau_0, mu_p=mu_p)
         return cls(tau_0=float(tau_0), mu_p=float(mu_p), k_cons=float(c_quad), n_idx=2.0, model_tag="mod_bingham")
 
     @classmethod
     def casson(cls, tau_0: float, eta_inf: float) -> "UnifiedYieldStressFluid":
         """Exact expansion (sqrt(tau_0) + sqrt(eta_inf * |gdot|))^2 = tau_0 + eta_inf*|gdot| + 2*sqrt(tau_0*eta_inf)*|gdot|^0.5."""
+        if tau_0 < 0.0 or eta_inf < 0.0:
+            raise ValueError("Require Casson tau_0 >= 0 and eta_inf >= 0.")
         return cls(
             tau_0=float(tau_0),
             mu_p=float(eta_inf),
@@ -108,11 +122,13 @@ class UnifiedYieldStressFluid:
 
     @property
     def monotonicity_ceiling_gdot(self) -> float:
-        """Maximum admissible |gdot| where d|tau|/d|gdot| > 0 (finite when k_cons < 0)."""
+        """Maximum admissible |gdot| where d|tau|/d|gdot| > 0 (finite when k_cons < 0 and n_idx > 1)."""
         if self.k_cons >= 0.0:
             return float("inf")
-        if self.mu_p <= 0.0:
+        if self.mu_p <= 0.0 or self.n_idx < 1.0:
             return 0.0
+        if abs(self.n_idx - 1.0) <= 1e-15:
+            return float("inf") if (self.mu_p + self.k_cons > 0.0) else 0.0
         return float((self.mu_p / (-self.n_idx * self.k_cons)) ** (1.0 / (self.n_idx - 1.0)))
 
     def shear_stress(self, gdot: np.ndarray | float) -> np.ndarray | float:
@@ -142,12 +158,8 @@ class UnifiedYieldStressFluid:
         gd = np.asarray(gdot, dtype=float)
         agd = np.abs(gd)
         x = m_reg * agd
-        # Exact Taylor series for (1 - exp(-x)) / x when x < 1e-5 avoids 0/0 cancellation
-        papa_factor = np.where(
-            x < 1e-5,
-            m_reg * (1.0 - 0.5 * x + (x**2) / 6.0 - (x**3) / 24.0),
-            (1.0 - np.exp(-x)) / np.maximum(agd, 1e-300),
-        )
+        safe_agd = np.where(agd > 0.0, agd, 1.0)
+        papa_factor = np.where(agd > 0.0, -np.expm1(-x) / safe_agd, m_reg)
         visc_pl = np.zeros_like(agd)
         if abs(self.k_cons) > 0.0:
             if abs(self.n_idx - 1.0) <= 1e-14:
@@ -182,38 +194,57 @@ class UnifiedYieldStressFluid:
         if not np.any(active):
             return 0.0 if scalar else out.reshape(t_arr.shape)
 
+        ceil_gd = self.monotonicity_ceiling_gdot
+        tau_ceil = float("inf")
+        if np.isfinite(ceil_gd):
+            if ceil_gd <= 0.0:
+                raise ValueError("Constitutive law is non-monotonic at zero shear rate.")
+            tau_ceil = float(self.shear_stress(ceil_gd))
+            if np.any(at[active] > tau_ceil):
+                raise ValueError("Applied shear stress exceeds monotonicity ceiling.")
+
         dtau = at[active] - self.tau_0
-        if abs(self.k_cons) <= 1e-15:
+        dtau_max = float(np.max(np.abs(dtau)))
+        k_scale = max(self.tau_0, self.mu_p, dtau_max)
+        mu_scale = max(self.tau_0, abs(self.k_cons), dtau_max)
+        if abs(self.k_cons) <= 1e-15 * k_scale:
             if self.mu_p <= 0.0:
                 raise ValueError("Degenerate zero-viscosity fluid cannot invert tau > tau_0.")
             gd_pos = dtau / self.mu_p
-        elif self.mu_p <= 1e-15:
+        elif abs(self.n_idx - 1.0) <= 1e-15:
+            eff_mu = self.mu_p + self.k_cons
+            if eff_mu <= 0.0:
+                raise ValueError("Non-positive effective viscosity cannot invert tau > tau_0.")
+            gd_pos = dtau / eff_mu
+        elif self.mu_p <= 1e-15 * mu_scale:
             gd_pos = np.power(dtau / self.k_cons, 1.0 / self.n_idx)
         elif abs(self.n_idx - 2.0) <= 1e-12:
             disc = self.mu_p**2 + 4.0 * self.k_cons * dtau
-            if np.any(disc < 0.0):
+            if np.any(disc < -1e-14 * (self.mu_p**2)):
                 raise ValueError("Applied shear stress exceeds shear-thinning Modified Bingham ceiling.")
-            gd_pos = (-self.mu_p + np.sqrt(disc)) / (2.0 * self.k_cons)
+            gd_pos = (2.0 * dtau) / (self.mu_p + np.sqrt(np.maximum(disc, 0.0)))
         elif abs(self.n_idx - 0.5) <= 1e-12 and self.k_cons > 0.0:
-            u_root = (-self.k_cons + np.sqrt(self.k_cons**2 + 4.0 * self.mu_p * dtau)) / (2.0 * self.mu_p)
+            u_root = (2.0 * dtau) / (self.k_cons + np.sqrt(self.k_cons**2 + 4.0 * self.mu_p * dtau))
             gd_pos = u_root**2
         else:
             gd_pos = np.empty_like(dtau)
-            ceil_gd = self.monotonicity_ceiling_gdot
-            for idx, dt_i in enumerate(dtau):
-                hi = max(dt_i / max(self.mu_p, 1e-12), 1.0)
+            for idx, dt_val in enumerate(dtau):
+                dt_i = float(dt_val)
                 if np.isfinite(ceil_gd):
-                    hi = min(hi, 0.999999 * ceil_gd)
-                while (self.mu_p * hi + self.k_cons * (hi**self.n_idx)) < dt_i:
-                    hi *= 2.0
-                    if np.isfinite(ceil_gd) and hi >= ceil_gd:
-                        raise ValueError("Applied shear stress exceeds monotonicity ceiling.")
-                gd_pos[idx] = brentq(
-                    lambda g: self.mu_p * g + self.k_cons * (g**self.n_idx) - dt_i,
-                    0.0,
-                    hi,
-                    xtol=1e-14 * max(1.0, hi),
-                    rtol=1e-14,
+                    if dt_i >= tau_ceil - self.tau_0:
+                        gd_pos[idx] = ceil_gd
+                        continue
+                    hi = ceil_gd
+                else:
+                    hi = min(dt_i / self.mu_p, (dt_i / self.k_cons) ** (1.0 / self.n_idx))
+                    while (self.mu_p * hi + self.k_cons * (hi**self.n_idx)) < dt_i:
+                        hi *= 2.0
+
+                def _res(gv: float, target: float = dt_i) -> float:
+                    return float(self.mu_p * gv + self.k_cons * (gv**self.n_idx) - target)
+
+                gd_pos[idx] = float(
+                    brentq(_res, 0.0, hi, xtol=1e-14 * max(hi, 1e-300), rtol=1e-14)
                 )
 
         out[active] = sgn[active] * gd_pos

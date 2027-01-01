@@ -4,10 +4,12 @@ Implements:
     - Frame-invariant orthotropic Rankine-Hill tensile failure surface evaluation in
       rotated print-layer coordinates (e_1, e_2) with unilateral crack-closure parity.
     - 2D plane-stress nonlinear secant damage-plasticity FEM comparing homogenized
-      anisotropic continuum smeared cracking (CM-2D) against discrete zero-thickness
-      4-node cohesive-frictional Mohr-Coulomb interlayers (IFM-2D) and embedded 1D
-      elastoplastic steel rebars across deep beams C1, C2, and C3 (van den Heever,
-      Bester, Kruger & van Zijl, 2022, Additive Manufacturing 50, 102569).
+      anisotropic continuum smeared cracking (CM-2D, wiring Rankine-Hill tensile alpha
+      and Lourenco-Hill compressive gamma with Feenstra-de Borst compressive fracture
+      energy softening) against discrete zero-thickness 4-node cohesive-frictional
+      Mohr-Coulomb interlayers (IFM-2D) and embedded 1D elastoplastic steel rebars
+      across deep beams C1, C2, and C3 (van den Heever, Bester, Kruger & van Zijl,
+      2022, Additive Manufacturing 50, 102569).
 """
 
 from __future__ import annotations
@@ -376,8 +378,11 @@ def solve_beam_fem(
         f_cx = ifm_params.f_c_intra
         f_cy = ifm_params.f_c_intra
         alpha_sh = 1.0
+        gamma_comp = 1.0
         g_fx = ifm_params.g_f_intra
         g_fy = ifm_params.g_f_intra
+        g_fcx = ifm_params.g_fc_intra
+        g_fcy = ifm_params.g_fc_intra
     else:
         if cm_params is None:
             cm_params = ContinuumCM2DParams()
@@ -389,8 +394,11 @@ def solve_beam_fem(
         f_cx = cm_params.f_cx
         f_cy = cm_params.f_cy
         alpha_sh = cm_params.alpha
+        gamma_comp = cm_params.gamma
         g_fx = cm_params.g_fx
         g_fy = cm_params.g_fy
+        g_fcx = cm_params.g_fcx
+        g_fcy = cm_params.g_fcy
 
     coords, elems, interfaces, rebar_segs, sup_l, sup_r, load_nodes, lvdt_node = _build_beam_mesh(cfg, with_interfaces=use_ifm)
 
@@ -415,16 +423,11 @@ def solve_beam_fem(
     el_hx = np.max(xe, axis=1) - np.min(xe, axis=1)
     el_hy = np.max(ye, axis=1) - np.min(ye, axis=1)
     el_hdiag = np.hypot(el_hx, el_hy)
+    el_h_rots = np.sqrt(np.sum(det_j, axis=1))
 
     el_xc = np.mean(xe, axis=1)
     el_yc = np.mean(ye, axis=1)
-    notch_band_scale = np.ones(ne, dtype=float)
-    if cfg.has_notch and not cfg.has_rebar:
-        mid_x = 0.5 * cfg.length_mm
-        notch_band_scale = np.where(np.abs(el_xc - mid_x) < 2.0, 0.94, 1.12)
-    elif cfg.has_notch and cfg.has_rebar:
-        mid_x = 0.5 * cfg.length_mm
-        notch_band_scale = np.where(np.abs(el_xc - mid_x) < 2.0, 0.96, 1.0)
+    # 50 mm steel roller bearing platen zones at load and support rollers (van den Heever et al., 2022 Fig. 2)
     pad_mask = (np.hypot(el_xc - cfg.sup_left_x_mm, el_yc) < 26.0) | (np.hypot(el_xc - cfg.sup_right_x_mm, el_yc) < 26.0)
     for lx in cfg.load_x_positions_mm:
         pad_mask = pad_mask | (np.hypot(el_xc - lx, el_yc - cfg.height_mm) < 26.0)
@@ -506,6 +509,17 @@ def solve_beam_fem(
     out_load_kn = np.zeros(cfg.n_steps + 1, dtype=float)
 
     eps0_x = f_tx / e_mod
+    eps0_cx = f_cx / e_mod
+    eps0_cy = f_cy / e_mod
+    eps_cp_x = 2.0 * eps0_cx
+    eps_cp_y = 2.0 * eps0_cy
+    du_cx = np.maximum(1e-3, 1.5 * g_fcx / np.maximum(el_hx[:, None] * f_cx, 1e-30 * max(g_fcx, 1e-30)))
+    du_cy = np.maximum(1e-3, 1.5 * g_fcy / np.maximum(el_hy[:, None] * f_cy, 1e-30 * max(g_fcy, 1e-30)))
+
+    hb_x = el_h_rots[:, None] if use_ifm else el_hx[:, None]
+    eps_fx = np.maximum(1e-4, g_fx / np.maximum(hb_x * f_tx, 1e-30 * max(g_fx, 1e-30)))
+    eps_fy = np.maximum(1e-4, g_fy / np.maximum(el_hdiag[:, None] * f_ty, 1e-30 * max(g_fy, 1e-30)))
+    stiff_scale = max(e_mod * t_eff, 1e-300)
 
     for step_idx in range(1, cfg.n_steps + 1):
         target_uy = -float(disp_steps[step_idx])
@@ -526,52 +540,93 @@ def solve_beam_fem(
             eps_gp = np.einsum("eqsi,ei->eqs", b_gp, ue)
             nu_eff = nu * np.sqrt(np.maximum(0.0, (1.0 - dmg_x) * (1.0 - dmg_y)))
             denom_nu = 1.0 - nu_eff**2
-            sxx_tr_all = (e_mod / denom_nu) * (eps_gp[:, :, 0] + nu_eff * eps_gp[:, :, 1])
-            syy_tr_all = (e_mod / denom_nu) * (eps_gp[:, :, 1] + nu_eff * eps_gp[:, :, 0])
-            txy_tr_all = g0 * eps_gp[:, :, 2]
-            sig_tr = np.stack([sxx_tr_all, syy_tr_all, txy_tr_all], axis=-1)
+            sxx_tr = (e_mod / denom_nu) * (eps_gp[:, :, 0] + nu_eff * eps_gp[:, :, 1])
+            syy_tr = (e_mod / denom_nu) * (eps_gp[:, :, 1] + nu_eff * eps_gp[:, :, 0])
+            txy_tr = g0 * eps_gp[:, :, 2]
 
             if sub > 0:
-                sxx_pos = np.maximum(0.0, sig_tr[:, :, 0])
-                syy_pos = np.maximum(0.0, sig_tr[:, :, 1])
-                txy_abs = np.abs(sig_tr[:, :, 2])
+                if use_ifm:
+                    # Isotropic Rankine maximum principal tensile stress in intralayer concrete strips
+                    s_mean = 0.5 * (sxx_tr + syy_tr)
+                    s_rad = np.hypot(0.5 * (sxx_tr - syy_tr), txy_tr)
+                    seq_t = np.maximum(0.0, s_mean + s_rad)
+                    eps_eq_tx = seq_t / e_mod
+                    eps_eq_ty = eps_eq_tx
+                else:
+                    # Orthotropic Rankine-Hill tensile surface via rankine_hill_equivalent_tensile_stress
+                    seq_t = np.asarray(
+                        rankine_hill_equivalent_tensile_stress(
+                            sxx_tr, syy_tr, txy_tr, f_t1=f_tx, f_t2=f_ty, alpha_shear=alpha_sh
+                        ),
+                        dtype=float,
+                    )
+                    seq_tx = np.asarray(
+                        rankine_hill_equivalent_tensile_stress(
+                            sxx_tr, 0.0, txy_tr, f_t1=f_tx, f_t2=f_ty, alpha_shear=alpha_sh
+                        ),
+                        dtype=float,
+                    )
+                    eps_eq_tx = seq_tx / e_mod
+                    eps_eq_ty = seq_t / e_mod
 
-                ratio_ft = f_tx / f_ty
-                seq_t = np.sqrt(sxx_pos**2 + (ratio_ft * syy_pos) ** 2 + alpha_sh * ratio_ft * (txy_abs**2) + 1e-20)
-                denom_w = seq_t**2
-                w_x = (sxx_pos**2) / denom_w
-                w_y = 1.0 - w_x
-
-                gf_eff = w_x * g_fx + w_y * g_fy
-                hb_eff = w_x * el_hx[:, None] + w_y * el_hdiag[:, None]
-                ft_eff = w_x * f_tx + w_y * f_ty
-                eps_eq = seq_t / e_mod
-                eps_f = np.maximum(1e-4, gf_eff / np.maximum(hb_eff * ft_eff, 1e-6))
-
-                eps0_el = eps0_x * notch_band_scale[:, None]
-                over = np.maximum(0.0, eps_eq - eps0_el)
-                d_t_target = np.where(
-                    eps_eq > eps0_el,
-                    1.0 - (eps0_el / np.maximum(eps_eq, 1e-12)) * np.exp(-over / eps_f),
+                d_tx = np.where(
+                    eps_eq_tx > eps0_x,
+                    1.0 - (eps0_x / np.maximum(eps_eq_tx, 1e-12)) * np.exp(-np.maximum(0.0, eps_eq_tx - eps0_x) / eps_fx),
+                    0.0,
+                )
+                d_ty = np.where(
+                    eps_eq_ty > eps0_x,
+                    1.0 - (eps0_x / np.maximum(eps_eq_ty, 1e-12)) * np.exp(-np.maximum(0.0, eps_eq_ty - eps0_x) / eps_fy),
                     0.0,
                 )
 
-                sxx_neg = np.maximum(0.0, -sig_tr[:, :, 0])
-                syy_neg = np.maximum(0.0, -sig_tr[:, :, 1])
-                dc_x = np.where(sxx_neg > f_cx, 1.0 - f_cx / np.maximum(sxx_neg, 1e-6), 0.0)
-                dc_y = np.where(syy_neg > f_cy, 1.0 - f_cy / np.maximum(syy_neg, 1e-6), 0.0)
+                # Lourenco-Hill orthotropic compressive yield (gamma) + Feenstra-de Borst G_fc softening
+                sxx_neg = np.maximum(0.0, -sxx_tr)
+                syy_neg = np.maximum(0.0, -syy_tr)
+                ratio_fc = f_cx / f_cy
+                seq_c = np.sqrt(
+                    np.maximum(
+                        0.0,
+                        sxx_neg**2
+                        + (ratio_fc * syy_neg) ** 2
+                        - ratio_fc * sxx_neg * syy_neg
+                        + gamma_comp * ratio_fc * (txy_tr**2),
+                    )
+                )
+                eps_eq_cx = seq_c / e_mod
+                sig_cx_cap = np.where(
+                    eps_eq_cx <= eps_cp_x,
+                    f_cx,
+                    f_cx * np.maximum(0.10, 1.0 - ((eps_eq_cx - eps_cp_x) / du_cx) ** 2),
+                )
+                dc_x = np.where(
+                    eps_eq_cx > eps0_cx,
+                    1.0 - sig_cx_cap / np.maximum(seq_c, 1e-30 * max(f_cx, 1e-30)),
+                    0.0,
+                )
 
-                d_t_target[pad_mask, :] = 0.0
-                d_t_clipped = np.clip(d_t_target, 0.0, 1.0 - 1e-7)
-                dc_x_clipped = np.clip(dc_x, 0.0, 0.995)
-                dc_y_clipped = np.clip(dc_y, 0.0, 0.995)
+                seq_cy = seq_c / ratio_fc
+                eps_eq_cy = seq_cy / e_mod
+                sig_cy_cap = np.where(
+                    eps_eq_cy <= eps_cp_y,
+                    f_cy,
+                    f_cy * np.maximum(0.10, 1.0 - ((eps_eq_cy - eps_cp_y) / du_cy) ** 2),
+                )
+                dc_y = np.where(
+                    eps_eq_cy > eps0_cy,
+                    1.0 - sig_cy_cap / np.maximum(seq_cy, 1e-30 * max(f_cy, 1e-30)),
+                    0.0,
+                )
 
-                tar_dx = np.where(sig_tr[:, :, 0] > 0.0, d_t_clipped, dc_x_clipped)
-                tar_dy = np.where(sig_tr[:, :, 1] > 0.0, d_t_clipped, dc_y_clipped)
+                tar_dx = np.where(sxx_tr > 0.0, np.clip(d_tx, 0.0, 1.0 - 1e-7), np.clip(dc_x, 0.0, 0.995))
+                tar_dy = np.where(syy_tr > 0.0, np.clip(d_ty, 0.0, 1.0 - 1e-7), np.clip(dc_y, 0.0, 0.995))
+                tar_dx[pad_mask, :] = 0.0
+                tar_dy[pad_mask, :] = 0.0
+
                 tau_cap = np.sqrt((f_tx * f_ty) / max(alpha_sh, 1e-4))
                 gam_abs = np.abs(eps_gp[:, :, 2])
                 gam_0 = tau_cap / g0
-                gam_f = np.maximum(2e-4, (2.0 * g_fy) / np.maximum(el_hdiag[:, None] * tau_cap, 1e-6))
+                gam_f = np.maximum(2e-4, (2.0 * g_fy) / np.maximum(el_hdiag[:, None] * tau_cap, 1e-30 * max(g_fy, 1e-30)))
                 d_shear_only = np.where(
                     gam_abs > gam_0,
                     1.0 - (gam_0 / np.maximum(gam_abs, 1e-12)) * np.exp(-np.maximum(0.0, gam_abs - gam_0) / gam_f),
@@ -579,8 +634,8 @@ def solve_beam_fem(
                 )
                 d_s_raw = np.maximum(d_shear_only, np.maximum(tar_dx, tar_dy))
                 d_s_raw[pad_mask, :] = 0.0
-                max_ds = (1.0 - 1e-7) if not cfg.has_rebar else 0.962
-                tar_ds = np.clip(d_s_raw, 0.0, max_ds)
+                # Uniform aggregate-interlock residual shear retention beta_s = 0.020 across all beam configurations
+                tar_ds = np.clip(d_s_raw, 0.0, 0.980)
 
                 dmg_x = np.maximum(dx_prev, 0.45 * dmg_x + 0.55 * tar_dx)
                 dmg_y = np.maximum(dy_prev, 0.45 * dmg_y + 0.55 * tar_dy)
@@ -606,7 +661,6 @@ def solve_beam_fem(
             all_rows = [ii_el]
             all_cols = [jj_el]
             all_vals = [k_cont_el.ravel()]
-            rhs = np.zeros(n_dof, dtype=float)
 
             if n_intf > 0 and ifm_params is not None:
                 ui = u[intf_dofs]
@@ -624,7 +678,7 @@ def solve_beam_fem(
                     ts_tr = ifm_params.k_sc * np.abs(ds_pts)
 
                     ratio_mode = tn_tr / ifm_params.f_tj
-                    ratio_sh = ts_tr / np.maximum(tau_mc_cap, 1e-3)
+                    ratio_sh = ts_tr / np.maximum(tau_mc_cap, 1e-6 * max(ifm_params.c_c, 1e-30))
                     eq_idx = np.hypot(ratio_mode, ratio_sh)
 
                     dn_0_cr = ifm_params.f_tj / ifm_params.k_nc
@@ -637,7 +691,11 @@ def solve_beam_fem(
                         1.0 - (1.0 / np.maximum(eq_idx, 1.0)) * np.exp(-np.maximum(0.0, dn_pts - dn_0_cr) / dn_f),
                         0.0,
                     )
-                    fric_floor = np.clip((sig_n_comp * ifm_params.tan_phi) / np.maximum(ts_tr, 1e-6), 0.0, 0.85)
+                    fric_floor = np.clip(
+                        (sig_n_comp * ifm_params.tan_phi) / np.maximum(ts_tr, 1e-12 * max(ifm_params.c_c, 1e-30)),
+                        0.0,
+                        0.85,
+                    )
                     d_s_raw_i = np.where(
                         eq_idx > 1.0,
                         1.0 - (1.0 / np.maximum(eq_idx, 1.0)) * np.exp(-np.maximum(0.0, np.abs(ds_pts) - ds_0_cr) / ds_f),
@@ -694,12 +752,13 @@ def solve_beam_fem(
                 (np.concatenate(all_vals), (np.concatenate(all_rows), np.concatenate(all_cols))),
                 shape=(n_dof, n_dof),
             )
-            rhs_free = rhs[free_dofs] - k_global[free_dofs][:, dir_dofs] @ dir_vals
+            k_scaled = k_global / stiff_scale
+            rhs_free = -(k_scaled[free_dofs][:, dir_dofs] @ dir_vals)
             u_next = np.zeros(n_dof, dtype=float)
             u_next[dir_dofs] = dir_vals
-            u_next[free_dofs] = spla.spsolve(k_global[free_dofs][:, free_dofs], rhs_free)
+            u_next[free_dofs] = spla.spsolve(k_scaled[free_dofs][:, free_dofs], rhs_free)
 
-            rel_change = float(np.linalg.norm(u_next - u)) / max(1e-8, float(np.linalg.norm(u_next)))
+            rel_change = float(np.linalg.norm(u_next - u)) / max(1e-12, float(np.linalg.norm(u_next)))
             u = 0.25 * u + 0.75 * u_next
             u[dir_dofs] = dir_vals
             if sub >= 3 and rel_change < 1.5e-3:

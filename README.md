@@ -1,75 +1,128 @@
-# `engrheoconcrete`: Computational Rheology and Mechanics of Concrete
+<div align="center">
 
-**Flowability Tests, Pipeline Pumping, and 3D Printing — A Learning-by-Computing Open Textbook**
+# Computational Rheology and Mechanics of Concrete
 
-**Author:** Yanwei Wang ([wangyanwei@gmail.com](mailto:wangyanwei@gmail.com), ORCID: [0000-0002-8488-9833](https://orcid.org/0000-0002-8488-9833))  
-**Affiliation:** School of Engineering, Nazarbayev University, Astana, Kazakhstan  
-**Licenses:** MIT (software) and CC BY 4.0 (original textbook prose and generated figures; see [DATA_LICENSE.md](DATA_LICENSE.md))
+**Flowability Tests, Pipeline Pumping, and 3D Printing — Learned by Computing in 40 Executed Jupyter Notebooks**
 
----
+[![tests](https://github.com/ktwyw/engrheoconcrete/actions/workflows/tests.yml/badge.svg)](https://github.com/ktwyw/engrheoconcrete/actions/workflows/tests.yml)
+[![book](https://github.com/ktwyw/engrheoconcrete/actions/workflows/book.yml/badge.svg)](https://ktwyw.github.io/engrheoconcrete/)
+[![Python](https://img.shields.io/badge/python-3.10%20%7C%203.11%20%7C%203.12%20%7C%203.13-blue)](pyproject.toml)
+[![executed notebooks](https://img.shields.io/badge/executed%20notebooks-40-orange)](#whats-inside)
+[![code: MIT](https://img.shields.io/badge/code-MIT-green)](LICENSE)
+[![text: CC BY 4.0](https://img.shields.io/badge/text-CC%20BY%204.0-lightgrey)](DATA_LICENSE.md)
 
-## Overview
+<a href="docs/images/slump_and_pumping.gif"><img src="docs/images/slump_and_pumping.gif" width="820" alt="Animation: axisymmetric viscoplastic slump-flow spreading and yield arrest alongside two-fluid coaxial pipeline concrete pumping velocity profiles"></a>
 
-`engrheoconcrete` is a 20-chapter executable MyST Book and minimal-core Python package (`numpy`, `scipy`) guiding engineers, graduate students, and researchers from **multiscale suspension rheology and inverse viscometry** through **laboratory and field flowability tests** and **two-fluid pipeline concrete pumping** to **3D concrete printing and hardened structural mechanics**.
+<p><em>Concrete rheology in motion (Parts II &amp; III): (a) an Abrams slump-flow patty spreads under gravity via the conservative 1D axisymmetric viscoplastic lubrication PDE (<code>erc.simulate_axisymmetric_slump_flow_pde</code>, Chapter 07), crossing the T<sub>500</sub> benchmark radius and arresting on the exact Roussel–Coussot yield dome h<sub>&infin;</sub>(r); (b) a DN125 steel delivery line carries a rigid concrete plug core riding on a 2.5 mm mortar lubrication layer via exact two-fluid coaxial superposition (<code>erc.compute_twofluid_radial_profiles</code>, Chapter 12) (<code>scripts/make_animations.py</code>).</em></p>
 
-Every chapter follows the **Learning by Computing** methodology (*Physics First -> Equations Second -> Inside the Algorithm Third*), pairing first-principles derivations with transparent NumPy/SciPy implementations, falsifiable four-tier verification checks, and three graded computational exercises with executed worked solutions in `solutions/`.
+</div>
 
-### Four-Part, 20-Chapter Curriculum
+Fresh cementitious materials traverse four coupled mechanical regimes between mixing and structural service: **multiscale suspension rheology and inverse viscometry**, **free-surface and confined flowability tests**, **two-fluid pipeline concrete pumping**, and **3D concrete printing extrusion, buildability, and hardened limit analysis**. This open textbook builds the governing mechanics of all four regimes from first principles and computes each transparently with **`engrheoconcrete`** — a minimal-core Python package requiring **only NumPy and SciPy** (with Matplotlib lazy-loaded via PEP 562). All **20 chapter notebooks** and **20 worked-solution notebooks** (60 graded computational exercises) are stored pre-executed and paired with [Notation](docs/notation.md), [Independent Validation Checks](docs/validation.md), and an 89-entry [Primary Bibliography](docs/references.md).
 
-| Part | Chapters | Physical and Algorithmic Scope | Status |
-| :--- | :--- | :--- | :--- |
-| **Part I: Constitutive Rheology & Inverse Viscometry** | **Ch 01–05** | Multiscale packing, signed 4-parameter yield-stress law, Roussel thixotropy & Perzyna EVP, Krieger–Elrod Couette inverse theory, 3-branch Modified Bingham, partial-plug & Tikhonov nonparametric recovery, 2D polar ribbed-rotor PDE, and two-fluid rotational tribometry | **Complete & Certified (`10/10` notebooks)** |
-| **Part II: Physics & Simulation of Flowability Tests** | **Ch 06–10** | Tall-cone slump asymptotics, axisymmetric viscoplastic lubrication spreading + surface tension & $T_{500}$ dynamics, planar `LCPC-Box` & thixotropic formwork pressure, V-funnel efflux & porous-rebar L-box passing ability, squeeze-flow & `BTRHEOM` plastometry | **Complete & Certified (`10/10` notebooks)** |
-| **Part III: Pipeline Pumping & Printhead Delivery** | **Ch 11–15** | Single-fluid power-mapped Tozzi–Hartt operator, Zhaidarbek & Wang (2023) two-fluid superposition unifying classical models across 350 m / 548 m & 576 m Burj Khalifa pipelines, Phillips radial SIPM, 2-pipe LL identifiability, 2D rectangular dies & helical annular mixers | **Complete & Certified (`10/10` notebooks)** |
-| **Part IV: 3D Concrete Printing & Hardened Mechanics** | **Ch 16–20** | `Q2-Q1` viscoelastic extrudate swell, `B-bar Q1` multi-layer EVP + core–shell pumping memory, altered-gravity curing & Suiker/Greenhill wall buckling vs collapse, `CM-2D`/`IFM-2D` reinforced 3DCP beams, Minimass graphic statics & Sloan 2D Lower-Bound FELA | **Complete & Certified (`10/10` notebooks)** |
+## Start in 60 seconds
 
----
+```bash
+git clone https://github.com/ktwyw/engrheoconcrete.git
+cd engrheoconcrete
+pip install -e ".[notebooks]"
+jupyter lab notebooks/ch01_suspensions_and_unified_viscoplasticity.ipynb
+```
 
-## 20-Chapter Verification Gallery
+Or read all 40 pre-executed chapter and solution notebooks directly on the [live MyST Book site](https://ktwyw.github.io/engrheoconcrete/), or open any notebook standalone in Google Colab (each notebook's first code cell auto-installs `engrheoconcrete` when opened outside a local checkout).
 
-### Part I · Constitutive Rheology & Inverse Viscometry (Chapters 01–05)
+## Status
 
-| Chapter | Verification Figure (click for full resolution) | Tier Classification |
-| :--- | :--- | :--- |
-| **Ch 01** · [ch01_suspensions_and_unified_viscoplasticity.ipynb](notebooks/ch01_suspensions_and_unified_viscoplasticity.ipynb) | [<img src="docs/images/ch01_unified_viscoplasticity.png" width="400" alt="Chapter 01 unified viscoplasticity"/>](docs/images/ch01_unified_viscoplasticity.png) | **Tier 1** signed parity & packing laws; **Tier 3** Heirman (2009) `SCC24` series |
-| **Ch 02** · [ch02_thixotropy_and_evp_kinetics.ipynb](notebooks/ch02_thixotropy_and_evp_kinetics.ipynb) | [<img src="docs/images/ch02_thixotropy_and_evp.png" width="400" alt="Chapter 02 thixotropy and EVP"/>](docs/images/ch02_thixotropy_and_evp.png) | **Tier 1** $O(\Delta t^4)$ RK4 convergence, spline hysteresis & Perzyna EVP startup |
-| **Ch 03** · [ch03_couette_inverse_and_asymptotics.ipynb](notebooks/ch03_couette_inverse_and_asymptotics.ipynb) | [<img src="docs/images/ch03_couette_inverse_asymptotics.png" width="400" alt="Chapter 03 Couette inverse and asymptotics"/>](docs/images/ch03_couette_inverse_asymptotics.png) | **Tier 1** 3-branch Mod-Bingham & $G_\infty(n,\kappa)$ asymptote; **Tier 2** Heirman bias |
-| **Ch 04** · [ch04_partial_plug_tikhonov_and_uncertainty.ipynb](notebooks/ch04_partial_plug_tikhonov_and_uncertainty.ipynb) | [<img src="docs/images/ch04_tikhonov_and_partial_plug.png" width="400" alt="Chapter 04 Tikhonov and partial plug"/>](docs/images/ch04_tikhonov_and_partial_plug.png) | **Tier 1** partial-plug profiles; **Tier 2** Tikhonov recovery; **Tier 3** SCC 95% CIs |
-| **Ch 05** · [ch05_vanes_ribs_and_twofluid_tribometry.ipynb](notebooks/ch05_vanes_ribs_and_twofluid_tribometry.ipynb) | [<img src="docs/images/ch05_ribbed_pde_and_tribometry.png" width="400" alt="Chapter 05 2D polar ribbed PDE and tribometry"/>](docs/images/ch05_ribbed_pde_and_tribometry.png) | **Tier 1** $O(\Delta r^2)$ 2D polar PDE & 2-fluid superposition; **Tier 2** LL recovery |
+Complete (release `1.0.0`): all 20 chapter notebooks and 20 worked-solution notebooks (60 exercises) are executed in fresh kernels, verified against independent analytical solutions, multi-grid convergence studies ($O(h^2)$, $O(h^4)$, $O(\Delta t^4)$), $SO(2)$ rotation and $10^{\pm 6}$ unit-scale invariance checks, and primary laboratory and field benchmarks.
 
-### Part II · Physics & Simulation of Flowability Tests (Chapters 06–10)
+## What the checks show
 
-| Chapter | Verification Figure (click for full resolution) | Tier Classification |
-| :--- | :--- | :--- |
-| **Ch 06** · [ch06_tall_cone_slump_mechanics.ipynb](notebooks/ch06_tall_cone_slump_mechanics.ipynb) | [<img src="docs/images/ch06_tall_cone_slump.png" width="400" alt="Chapter 06 tall cone slump"/>](docs/images/ch06_tall_cone_slump.png) | **Tier 1** Pashias cylindrical identity; **Tier 3** bounded Abrams `*_fit` models |
-| **Ch 07** · [ch07_slump_flow_spreading_and_t500.ipynb](notebooks/ch07_slump_flow_spreading_and_t500.ipynb) | [<img src="docs/images/ch07_slump_flow_and_t500.png" width="400" alt="Chapter 07 slump flow and T500"/>](docs/images/ch07_slump_flow_and_t500.png) | **Tier 1** Huppert $t^{1/8}$ & Roussel–Coussot arrest PDE; **Tier 3** Peng (2021) pastes |
-| **Ch 08** · [ch08_lcpc_channel_and_formwork_pressure.ipynb](notebooks/ch08_lcpc_channel_and_formwork_pressure.ipynb) | [<img src="docs/images/ch08_lcpc_and_formwork.png" width="400" alt="Chapter 08 LCPC box and formwork pressure"/>](docs/images/ch08_lcpc_and_formwork.png) | **Tier 1** `LCPC-Box` sidewall PDE arrest & Ovarlez–Roussel hydrostatic limit |
-| **Ch 09** · [ch09_vfunnel_marsh_cone_and_lbox.ipynb](notebooks/ch09_vfunnel_marsh_cone_and_lbox.ipynb) | [<img src="docs/images/ch09_vfunnel_and_lbox.png" width="400" alt="Chapter 09 V-funnel and L-box"/>](docs/images/ch09_vfunnel_and_lbox.png) | **Tier 1** inviscid Torricelli efflux limit & Vasilic–Roussel porous-rebar L-box PDE |
-| **Ch 10** · [ch10_squeeze_plastometry_and_btrheom.ipynb](notebooks/ch10_squeeze_plastometry_and_btrheom.ipynb) | [<img src="docs/images/ch10_squeeze_and_btrheom.png" width="400" alt="Chapter 10 squeeze plastometry and BTRHEOM"/>](docs/images/ch10_squeeze_and_btrheom.png) | **Tier 1** Stefan Newtonian, Scott power-law & `BTRHEOM` closed-form identities |
+Every model and numerical solver in `engrheoconcrete` is verified against independent analytical limits, high-order convergence rates, or cited experimental/field datasets (generated reproducibly in [docs/validation.md](docs/validation.md) by `scripts/validate.py`):
 
-### Part III · Pipeline Concrete Pumping & Printhead Delivery (Chapters 11–15)
+| Check | Model / Solver | Independent Reference | Agreement |
+|---|---|---|---|
+| Multiscale packing & parity (Ch. 01) | `UnifiedYieldStressFluid`, Krieger–Dougherty, Chateau–Ovarlez | signed parity $\tau(-\dot{\gamma})=-\tau(\dot{\gamma})$; dilute Einstein slope $2.5$ | $10^{-15}$; $10^{-5}$ |
+| Thixotropy & Perzyna EVP (Ch. 02) | `simulate_roussel_thixotropy` (RK4), `perzyna_evp_step_response` | closed constant-rate $\lambda(t)$ & viscoplastic step plateau | order $4.00$; $10^{-12}$ |
+| 3-branch Modified Bingham Couette (Ch. 03) | `couette_speed_rps` (desingularized Krieger–Elrod quadrature) | closed forms across $A > 0$, $A = 0$, $A < 0$ & $G_\infty(n,\kappa)$ | $< 10^{-13}$ |
+| Wide-gap inverse viscometry (Ch. 04) | monotone Tikhonov `tikhonov_couette_nonparametric` & parametric NLLS | Skadsem & Saasen (2019) Table 1; Heirman (2009) 31 SCC mixes | $< 0.2\%$ |
+| 2D ribbed rotor & tribometry (Ch. 05) | `solve_2d_polar_ribbed_couette`, `two_fluid_couette_speed_rps` | 1D Margules limit ($O(\Delta r^2)$); Wang et al. (2023) `ConTec` series | order $2.0$; $< 0.2\%$ |
+| Tall-cone slump mechanics (Ch. 06) | `conical_slump_1d_exact` | Pashias et al. (1996) exact cylindrical identity at $R_t = R_b$ | $10^{-14}$ |
+| Slump-flow & $T_{500}$ PDE (Ch. 07) | conservative 1D lubrication `simulate_axisymmetric_slump_flow_pde` | Roussel–Coussot $h_\infty(r)$ arrest dome & Huppert (1982) $t^{1/8}$ similarity front | $0.69\%$; $3.1\%$ |
+| `LCPC-Box` & formwork pressure (Ch. 08) | `simulate_planar_channel_dambreak_pde`, `ovarlez_roussel_formwork_pressure` | Roussel (2007) sidewall integral; hydrostatic & self-supporting $z^*$ limits | $< 2\%$; $10^{-15}$ |
+| V-funnel & L-box passing (Ch. 09) | `simulate_vfunnel_efflux`, `simulate_lbox_rebar_passing_pde` | inviscid Torricelli emptying time & mass-conserving arrest plateau | $< 1\%$ |
+| Squeeze & `BTRHEOM` plastometry (Ch. 10) | `squeeze_force_noslip_lubrication`, `btrheom_torque_quadrature` | Stefan (1874), Scott (1931), and Hu et al. (1996) closed forms | $< 10^{-4}$; $10^{-12}$ |
+| Single-fluid pipe flow (Ch. 11) | 32-pt power-mapped `q_hp_tozzi_hartt` & Rabinowitsch derivative | Buckingham–Reiner, Herschel–Bulkley & Mod-Bingham closed forms | $< 10^{-13}$ |
+| Two-fluid pipeline pumping (Ch. 12) | `two_fluid_flow_rate` (Zhaidarbek & Wang, 2023) | Kwon (2013) & Khatib–Khayat (2021) reductions; 23 field tests & 576 m Burj Khalifa | $10^{-14}$; $6.5\%$ MAPE |
+| Particle migration SIPM (Ch. 13) | semi-implicit `simulate_phillips_sipm_transient_pde` | exact steady Phillips radial invariant BVP & solid-volume conservation | $< 1\%$ $L_2$; $10^{-14}$ |
+| 2-pipe LL identifiability (Ch. 14) | `pumping_ll_fisher_information`, `propagate_rheology_covariance_to_pumping` | 1-pipe collinearity vs 2-pipe FIM & `Pa`/`MPa` scale invariance | $10^{-12}$ |
+| 2D dies & helical printheads (Ch. 15) | `solve_2d_rectangular_die_viscoplastic`, `solve_helical_annular_printhead` | Navier rectangular Fourier series ($O(h^2)$) & Lamb annulus exact $Q$ | order $2.00$; $< 0.12\%$ |
+| Viscoelastic extrudate swell (Ch. 16) | `Q2-Q1` free-surface Stokes + SPD Lie-group conformation `swell.py` | Comminal et al. (2018) Tables 3–5; outlet mass flux $= 1$; $\det\mathbf{c} > 0$ | $< 0.8\%$; $0.08\%$ flux |
+| Multi-layer EVP 3DCP (Ch. 17) | Updated-Lagrangian `B-bar Q1` `simulate_multilayer_3dcp` | incompressible filament area conservation & Spangenberg (2021) profiles | $0.03\%$ area drift |
+| Off-Earth curing & buckling (Ch. 18) | $C^1$ cubic Hermite `solve_suiker_wall_stability` | exact Bessel $J_{-1/3}$ Greenhill factor $7.83735$; Mollah (2026) lunar curing | order $4.00$ |
+| Reinforced 3DCP beams (Ch. 19) | `CM-2D` & cohesive-frictional `IFM-2D` `solve_beam_fem` | $SO(2)$ Rankine–Hill rotation invariance; van den Heever (2022) `C1–C3` | $10^{-14}$ |
+| Minimass trusses & convex FELA (Ch. 20) | `solve_cft_graphic_statics`, HiGHS LP `solve_2d_lower_bound_fela_punch` | Maxwell nodal equilibrium; strict lower bound $N_c \le 2 + \pi$ at $1\,\text{MPa}$ | $10^{-13}$; $96.9\%$ LB |
 
-| Chapter | Verification Figure (click for full resolution) | Tier Classification |
-| :--- | :--- | :--- |
-| **Ch 11** · [ch11_single_fluid_pipe_and_tozzi_hartt.ipynb](notebooks/ch11_single_fluid_pipe_and_tozzi_hartt.ipynb) | [<img src="docs/images/ch11_single_fluid_pipe.png" width="400" alt="Chapter 11 single fluid pipe"/>](docs/images/ch11_single_fluid_pipe.png) | **Tier 1** power-mapped Tozzi–Hartt vs closed forms & Rabinowitsch inversion |
-| **Ch 12** · [ch12_twofluid_pumping_unification_and_field.ipynb](notebooks/ch12_twofluid_pumping_unification_and_field.ipynb) | [<img src="docs/images/ch12_twofluid_pumping.png" width="400" alt="Chapter 12 two-fluid pumping"/>](docs/images/ch12_twofluid_pumping.png) | **Tier 1** Zhaidarbek–Wang unification; **Tier 3** 23 Kwon tests & 576 m Burj Khalifa |
-| **Ch 13** · [ch13_particle_migration_and_ll_formation.ipynb](notebooks/ch13_particle_migration_and_ll_formation.ipynb) | [<img src="docs/images/ch13_particle_migration_sipm.png" width="400" alt="Chapter 13 particle migration SIPM"/>](docs/images/ch13_particle_migration_sipm.png) | **Tier 1** transient SIPM PDE convergence to exact steady Phillips radial invariant |
-| **Ch 14** · [ch14_ll_identifiability_and_error_propagation.ipynb](notebooks/ch14_ll_identifiability_and_error_propagation.ipynb) | [<img src="docs/images/ch14_ll_identifiability.png" width="400" alt="Chapter 14 LL identifiability"/>](docs/images/ch14_ll_identifiability.png) | **Tier 2** 1-pipe vs 2-pipe profile likelihood & Monte-Carlo-verified 95% pumping CI |
-| **Ch 15** · [ch15_nozzles_rectangular_dies_and_annular_mixers.ipynb](notebooks/ch15_nozzles_rectangular_dies_and_annular_mixers.ipynb) | [<img src="docs/images/ch15_nozzles_dies_and_annular.png" width="400" alt="Chapter 15 nozzles dies and annular mixers"/>](docs/images/ch15_nozzles_dies_and_annular.png) | **Tier 1** $O(h^2)$ 2D rectangular die vs Navier series & helical yield unblocking |
+## Gallery
 
-### Part IV · 3D Concrete Printing & Hardened Mechanics (Chapters 16–20)
+All 20 chapter verification figures are generated directly by executing the chapter notebooks (`180–240` DPI; click any panel for full resolution):
 
-| Chapter | Verification Figure (click for full resolution) | Tier Classification |
-| :--- | :--- | :--- |
-| **Ch 16** · [ch16_viscoelastic_extrudate_swell.ipynb](notebooks/ch16_viscoelastic_extrudate_swell.ipynb) | [<img src="docs/images/ch16_extrudate_swell.png" width="400" alt="Chapter 16 viscoelastic extrudate swell"/>](docs/images/ch16_extrudate_swell.png) | **Tier 1** SPD Lie-group $\det\mathbf{c} > 0$; **Tier 3** Comminal (2018) Tables 3–5 |
-| **Ch 17** · [ch17_multilayer_evp_and_coreshell_printability.ipynb](notebooks/ch17_multilayer_evp_and_coreshell_printability.ipynb) | [<img src="docs/images/ch17_multilayer_evp_3dcp.png" width="400" alt="Chapter 17 multi-layer EVP 3DCP"/>](docs/images/ch17_multilayer_evp_3dcp.png) | **Tier 1** `B-bar` area conservation; **Tier 2** core–shell synthesis; **Tier 3** Spangenberg (2021) & Haghighat (2027) |
-| **Ch 18** · [ch18_curing_offearth_3dp_and_wall_buckling.ipynb](notebooks/ch18_curing_offearth_3dp_and_wall_buckling.ipynb) | [<img src="docs/images/ch18_offearth_and_wall_buckling.png" width="400" alt="Chapter 18 off-Earth 3DP and wall buckling"/>](docs/images/ch18_offearth_and_wall_buckling.png) | **Tier 1** $O(h^4)$ Hermite Greenhill buckling; **Tier 3** Mollah (2026) lunar curing |
-| **Ch 19** · [ch19_reinforced_3dcp_beams_and_interlayers.ipynb](notebooks/ch19_reinforced_3dcp_beams_and_interlayers.ipynb) | [<img src="docs/images/ch19_reinforced_3dcp_beams.png" width="400" alt="Chapter 19 reinforced 3DCP beams"/>](docs/images/ch19_reinforced_3dcp_beams.png) | **Tier 1** $SO(2)$ Rankine–Hill rotation invariance; **Tier 3** `C1–C3` deep beams |
-| **Ch 20** · [ch20_minimass_graphic_statics_and_convex_fela.ipynb](notebooks/ch20_minimass_graphic_statics_and_convex_fela.ipynb) | [<img src="docs/images/ch20_minimass_and_fela.png" width="400" alt="Chapter 20 Minimass graphic statics and FELA"/>](docs/images/ch20_minimass_and_fela.png) | **Tier 1** CFT equilibrium & Sloan FELA $\le 2+\pi$; **Tier 3** Minimass `Beams 1–3` |
+<table align="center">
+<tbody>
+<tr>
+  <td align="center"><a href="docs/images/ch01_unified_viscoplasticity.png"><img src="docs/images/ch01_unified_viscoplasticity.png" width="400" alt="Chapter 01 unified viscoplasticity"></a><br><sub>Ch. 01: multiscale Krieger–Dougherty / Chateau–Ovarlez packing &amp; unified 4-parameter viscoplasticity</sub></td>
+  <td align="center"><a href="docs/images/ch02_thixotropy_and_evp.png"><img src="docs/images/ch02_thixotropy_and_evp.png" width="400" alt="Chapter 02 thixotropy and EVP"></a><br><sub>Ch. 02: Roussel thixotropic hysteresis, structural build-up, and Perzyna EVP start-up</sub></td>
+</tr>
+<tr>
+  <td align="center"><a href="docs/images/ch03_couette_inverse_asymptotics.png"><img src="docs/images/ch03_couette_inverse_asymptotics.png" width="400" alt="Chapter 03 Couette inverse and asymptotics"></a><br><sub>Ch. 03: 3-branch Modified Bingham Couette curves, G<sub>&infin;</sub>(n,&kappa;) intercept &amp; Heirman bias</sub></td>
+  <td align="center"><a href="docs/images/ch04_tikhonov_and_partial_plug.png"><img src="docs/images/ch04_tikhonov_and_partial_plug.png" width="400" alt="Chapter 04 Tikhonov and partial plug"></a><br><sub>Ch. 04: partial-plug shear profiles, monotone Tikhonov recovery &amp; SCC 95% confidence bands</sub></td>
+</tr>
+<tr>
+  <td align="center"><a href="docs/images/ch05_ribbed_pde_and_tribometry.png"><img src="docs/images/ch05_ribbed_pde_and_tribometry.png" width="400" alt="Chapter 05 ribbed PDE and tribometry"></a><br><sub>Ch. 05: 2D polar ribbed-rotor PDE shear-rate field &amp; two-fluid interface tribometry</sub></td>
+  <td align="center"><a href="docs/images/ch06_tall_cone_slump.png"><img src="docs/images/ch06_tall_cone_slump.png" width="400" alt="Chapter 06 tall cone slump"></a><br><sub>Ch. 06: tall-cone vs Pashias cylindrical slump &amp; bounded empirical Abrams correlations</sub></td>
+</tr>
+<tr>
+  <td align="center"><a href="docs/images/ch07_slump_flow_and_t500.png"><img src="docs/images/ch07_slump_flow_and_t500.png" width="400" alt="Chapter 07 slump flow and T500"></a><br><sub>Ch. 07: axisymmetric T<sub>500</sub> spreading dynamics, Roussel–Coussot arrest dome &amp; paste capillarity</sub></td>
+  <td align="center"><a href="docs/images/ch08_lcpc_and_formwork.png"><img src="docs/images/ch08_lcpc_and_formwork.png" width="400" alt="Chapter 08 LCPC box and formwork pressure"></a><br><sub>Ch. 08: planar LCPC-Box sidewall arrest &amp; Ovarlez–Roussel thixotropic formwork pressure</sub></td>
+</tr>
+<tr>
+  <td align="center"><a href="docs/images/ch09_vfunnel_and_lbox.png"><img src="docs/images/ch09_vfunnel_and_lbox.png" width="400" alt="Chapter 09 V-funnel and L-box"></a><br><sub>Ch. 09: V-funnel efflux curves &amp; L-box rebar passing-ability lubrication PDE</sub></td>
+  <td align="center"><a href="docs/images/ch10_squeeze_and_btrheom.png"><img src="docs/images/ch10_squeeze_and_btrheom.png" width="400" alt="Chapter 10 squeeze plastometry and BTRHEOM"></a><br><sub>Ch. 10: Stefan/Scott squeeze plastometry, slip vs no-slip regimes &amp; BTRHEOM rheometry</sub></td>
+</tr>
+<tr>
+  <td align="center"><a href="docs/images/ch11_single_fluid_pipe.png"><img src="docs/images/ch11_single_fluid_pipe.png" width="400" alt="Chapter 11 single fluid pipe"></a><br><sub>Ch. 11: power-mapped Tozzi–Hartt pipe quadrature, plug profiles &amp; Rabinowitsch inversion</sub></td>
+  <td align="center"><a href="docs/images/ch12_twofluid_pumping.png"><img src="docs/images/ch12_twofluid_pumping.png" width="400" alt="Chapter 12 two-fluid pumping"></a><br><sub>Ch. 12: Zhaidarbek–Wang two-fluid pumping unification across 23 Kwon tests &amp; 576 m Burj Khalifa</sub></td>
+</tr>
+<tr>
+  <td align="center"><a href="docs/images/ch13_particle_migration_sipm.png"><img src="docs/images/ch13_particle_migration_sipm.png" width="400" alt="Chapter 13 particle migration SIPM"></a><br><sub>Ch. 13: transient Phillips radial particle migration &amp; emergent wall lubrication conductance</sub></td>
+  <td align="center"><a href="docs/images/ch14_ll_identifiability.png"><img src="docs/images/ch14_ll_identifiability.png" width="400" alt="Chapter 14 LL identifiability"></a><br><sub>Ch. 14: 1-pipe vs 2-pipe profile likelihood identifiability &amp; Monte Carlo pumping uncertainty</sub></td>
+</tr>
+<tr>
+  <td align="center"><a href="docs/images/ch15_nozzles_dies_and_annular.png"><img src="docs/images/ch15_nozzles_dies_and_annular.png" width="400" alt="Chapter 15 nozzles dies and annular mixers"></a><br><sub>Ch. 15: 2D rectangular die Mosolov corner zones, helical shaft unblocking &amp; conical nozzles</sub></td>
+  <td align="center"><a href="docs/images/ch16_extrudate_swell.png"><img src="docs/images/ch16_extrudate_swell.png" width="400" alt="Chapter 16 viscoelastic extrudate swell"></a><br><sub>Ch. 16: Q2–Q1 Taylor–Hood Carreau, Oldroyd-B &amp; Giesekus free-surface extrudate swell</sub></td>
+</tr>
+<tr>
+  <td align="center"><a href="docs/images/ch17_multilayer_evp_3dcp.png"><img src="docs/images/ch17_multilayer_evp_3dcp.png" width="400" alt="Chapter 17 multi-layer EVP 3DCP"></a><br><sub>Ch. 17: B-bar Updated-Lagrangian multi-layer EVP deposition &amp; core–shell printability map</sub></td>
+  <td align="center"><a href="docs/images/ch18_offearth_and_wall_buckling.png"><img src="docs/images/ch18_offearth_and_wall_buckling.png" width="400" alt="Chapter 18 off-Earth 3DP and wall buckling"></a><br><sub>Ch. 18: Earth/Moon/Mars wall buckling vs plastic collapse &amp; lunar regolith curing</sub></td>
+</tr>
+<tr>
+  <td align="center"><a href="docs/images/ch19_reinforced_3dcp_beams.png"><img src="docs/images/ch19_reinforced_3dcp_beams.png" width="400" alt="Chapter 19 reinforced 3DCP beams"></a><br><sub>Ch. 19: orthotropic Rankine–Hill CM-2D vs discrete cohesive-interlayer IFM-2D 3DCP beams</sub></td>
+  <td align="center"><a href="docs/images/ch20_minimass_and_fela.png"><img src="docs/images/ch20_minimass_and_fela.png" width="400" alt="Chapter 20 Minimass graphic statics and FELA"></a><br><sub>Ch. 20: Minimass Constant Force Truss graphic statics &amp; Sloan 2D Lower-Bound convex FELA</sub></td>
+</tr>
+</tbody>
+</table>
 
----
+## Installation
 
-## Quick Start
+Requires Python 3.10 or later.
+
+```bash
+pip install -e .               # minimal NumPy + SciPy physics core (zero Matplotlib dependency)
+pip install -e ".[notebooks]"  # plus Matplotlib and Pillow for figure & GIF rendering
+pip install -e ".[test]"       # plus pytest and ruff verification tools
+pip install -e ".[book]"       # plus MyST (Jupyter Book 2) HTML site builder
+pytest -W error -q
+```
+
+## Quick start
 
 ```python
 import engrheoconcrete as erc
@@ -94,13 +147,125 @@ print(f"Required modified pressure gradient at 12 L/s: G = {g_req / 1e3:.3f} kPa
 # -> Required modified pressure gradient at 12 L/s: G = 47.593 kPa/m
 ```
 
-### Installation and Verification
+## What's inside
 
-```powershell
-# Minimal core install (numpy + scipy only; zero matplotlib dependency)
-python -m pip install .
+**Part I — Constitutive Rheology & Inverse Viscometry (Chapters 01–05)**
 
-# Development install with testing and plotting extras
-python -m pip install -e ".[test]"
-python -m pytest -v
+| Chapter | Topics | Independent Checks |
+|---|---|---|
+| [01. Multiscale suspensions & unified 4-parameter viscoplasticity](notebooks/ch01_suspensions_and_unified_viscoplasticity.ipynb) | Krieger–Dougherty & Chateau–Ovarlez–Trung packing homogenization, signed 4-parameter yield-stress law, Papanastasiou smoothness, monotonicity ceilings | signed odd parity, dilute Einstein slope, exact inverse stress–rate round-trip, Heirman (2009) `SCC24` series |
+| [02. Thixotropy, structural kinetics & EVP](notebooks/ch02_thixotropy_and_evp_kinetics.ipynb) | Roussel reversible flocculation + Perrot hydration build-up, common-abscissa spline hysteresis area, Perzyna elasto-visco-plastic start-up | $O(\Delta t^4)$ RK4 convergence against analytical constant-rate $\lambda(t)$, EVP elastic-to-viscoplastic transition |
+| [03. Coaxial-cylinder Couette inverse & asymptotics](notebooks/ch03_couette_inverse_and_asymptotics.ipynb) | exact Krieger–Elrod shear-rate integral, 3-branch Modified Bingham ($A \gtrless 0$), high-speed asymptotic torque intercept $G_\infty(n,\kappa)$, Heirman decoupling bias | machine-precision quadrature vs Reiner–Riwlin, Casson, Robertson–Stiff & 3-branch Modified Bingham closed forms |
+| [04. Partial-plug, Tikhonov recovery & uncertainty](notebooks/ch04_partial_plug_tikhonov_and_uncertainty.ipynb) | partial-plug shear localization, monotone Yeow–Ko–Tang Tikhonov nonparametric inversion, nonlinear Jacobian covariance & 95% flow-curve CIs | Skadsem & Saasen (2019) Table 1 exact wall shear rates, Heirman (2009) 31-mixture SCC database |
+| [05. Vanes, ribbed rotors & two-fluid tribometry](notebooks/ch05_vanes_ribs_and_twofluid_tribometry.ipynb) | 2D polar finite-volume viscoplastic ribbed-rotor PDE, inter-rib plug trapping, coaxial two-fluid interface tribometry & effective height $\hat{h}/h$ | $O(\Delta r^2)$ convergence to 1D Margules Couette, Wang et al. (2023) `ConTec` smooth/ribbed series |
+
+**Part II — Physics & Simulation of Flowability Tests (Chapters 06–10)**
+
+| Chapter | Topics | Independent Checks |
+|---|---|---|
+| [06. Tall-cone slump mechanics](notebooks/ch06_tall_cone_slump_mechanics.ipynb) | Pashias cylindrical slump formula, Christensen/Schowalter 1D conical frustum quadrature, yield-stress inversion, bounded empirical Abrams `*_fit` models | exact collapse onto Pashias identity as $R_t \to R_b$, monotone inverse recovery |
+| [07. Slump-flow spreading, surface tension & $T_{500}$](notebooks/ch07_slump_flow_spreading_and_t500.ipynb) | conservative 1D axisymmetric viscoplastic lubrication PDE, $T_{500}$ viscosity scaling, Roussel–Coussot arrest dome, paste capillary correction | Huppert (1982) $t^{1/8}$ Newtonian similarity front, viscosity-invariant arrest onto $h_\infty(r)$, Peng (2021) pastes |
+| [08. `LCPC-Box` channel & formwork pressure](notebooks/ch08_lcpc_channel_and_formwork_pressure.ipynb) | Roussel `LCPC-Box` sidewall-drag arrest integral, planar dam-break lubrication PDE, Ovarlez–Roussel passive thixotropic formwork pressure | volume conservation, sidewall arrest convergence, hydrostatic and self-supporting $z^*$ limits |
+| [09. V-funnel efflux & L-box passing ability](notebooks/ch09_vfunnel_marsh_cone_and_lbox.ipynb) | quasi-steady tapering V-funnel momentum + Bernoulli efflux ODE, 1D L-box lubrication PDE with localized porous-rebar screen drag | exact inviscid Torricelli emptying floor, grid-invariant rebar yield head drop |
+| [10. Squeeze plastometry & `BTRHEOM` rheometry](notebooks/ch10_squeeze_plastometry_and_btrheom.ipynb) | Stefan Newtonian & Scott power-law no-slip lubrication squeeze, Roussel perfect-slip biaxial squeeze, Hu et al. 4-parameter `BTRHEOM` parallel-plate torque | closed-form Stefan, Scott, Covey–Stanmore & `BTRHEOM` identities, scale-invariant inverse recovery |
+
+**Part III — Pipeline Concrete Pumping & Printhead Delivery (Chapters 11–15)**
+
+| Chapter | Topics | Independent Checks |
+|---|---|---|
+| [11. Single-fluid pipe flow & Tozzi–Hartt operator](notebooks/ch11_single_fluid_pipe_and_tozzi_hartt.ipynb) | piezometric modified pressure $\mathcal{P} = p + \rho g h$, 32-pt power-mapped Tozzi–Hartt stress quadrature, Weissenberg–Rabinowitsch wall-shear reconstruction | machine-precision match to Buckingham–Reiner, Herschel–Bulkley & 3-branch Modified Bingham closed forms |
+| [12. Two-fluid pumping unification & field circuits](notebooks/ch12_twofluid_pumping_unification_and_field.ipynb) | Zhaidarbek & Wang (2023) coaxial two-fluid superposition unifying Kaplan, Kwon, and Khatib–Khayat models across plug, core-shear, and LL regimes | exact algebraic reductions; 23 Kwon (2013) 350/548 m tests & 576 m vertical Burj Khalifa pumping test |
+| [13. Shear-induced particle migration (SIPM)](notebooks/ch13_particle_migration_and_ll_formation.ipynb) | Phillips radial collision vs viscosity-gradient flux balance, nonlocal axis regularization, semi-implicit mass-conserving transient radial PDE, emergent $\ell_{\text{eff}}$ | solid-volume conservation to $10^{-14}$ and transient $L_2$ convergence onto exact steady Phillips BVP |
+| [14. Lubrication-layer identifiability & uncertainty](notebooks/ch14_ll_identifiability_and_error_propagation.ipynb) | wall-slip conductance collinearity $\mathcal{S} = \ell/\mu_{\text{LL}}$, 1-pipe vs 2-pipe Fisher Information & profile likelihood, delta-method vs Monte Carlo pumping CIs | rank-deficiency diagnosis, $10^{\pm 6}$ unit-scale invariance, Monte Carlo coverage agreement |
+| [15. Converging nozzles, rectangular dies & annular mixers](notebooks/ch15_nozzles_rectangular_dies_and_annular_mixers.ipynb) | quadrant-symmetric 2D FVM rectangular-die Poisson solver, Mosolov corner dead zones, coupled $(u_z, u_\theta)$ helical rotating-shaft unblocking, Basterfield–Cogswell nozzles | $O(h^2)$ convergence to Navier rectangular Fourier series & Lamb concentric-annulus exact discharge |
+
+**Part IV — 3D Concrete Printing & Hardened Mechanics (Chapters 16–20)**
+
+| Chapter | Topics | Independent Checks |
+|---|---|---|
+| [16. Viscoelastic extrudate swell](notebooks/ch16_viscoelastic_extrudate_swell.ipynb) | body-fitted `Q2-Q1` Taylor–Hood free-surface Stokes FEM, SPD Lie-group log-conformation marching (Carreau, Oldroyd-B, Giesekus), Tanner planar theory | pointwise $\det\mathbf{c} > 0$, outlet mass conservation $< 1.5\%$, Comminal et al. (2018) Tables 3–5 |
+| [17. Multi-layer EVP deposition & core–shell 3DCP](notebooks/ch17_multilayer_evp_and_coreshell_printability.ipynb) | Updated-Lagrangian `B-bar Q1` deviatoric Perzyna radial return, platen contact equilibrium, coaxial core–shell pumping memory, empirical printability maps | locking-free cross-section area conservation, Spangenberg (2021) & Haghighat (2027) benchmarks |
+| [18. Off-Earth curing & self-weight wall buckling](notebooks/ch18_curing_offearth_3dp_and_wall_buckling.ipynb) | Earth/Moon/Mars/Phobos self-weight elastic wall buckling vs bottom-layer plastic collapse, $C^1$ cubic Hermite stability FEM, lunar regolith geopolymer curing | $O(h^4)$ convergence to Bessel $J_{-1/3}$ Greenhill factor $7.83735$, Mollah et al. (2026) Table 4 |
+| [19. Reinforced 3DCP beams & discrete interlayers](notebooks/ch19_reinforced_3dcp_beams_and_interlayers.ipynb) | orthotropic Rankine–Hill smeared continuum (`CM-2D`) vs discrete cohesive-frictional zero-thickness interlayer (`IFM-2D`) + bonded rebar deep-beam FEM | $SO(2)$ arbitrary-angle frame-rotation invariance, van den Heever et al. (2022) `C1–C3` deep beams |
+| [20. Minimass graphic statics & convex FELA](notebooks/ch20_minimass_graphic_statics_and_convex_fela.ipynb) | Constant Force Truss form-finding & Maxwell reciprocal diagram, Eurocode 2 stepped-chord capacity, Sloan 2D discontinuous-stress Lower-Bound HiGHS LP FELA | nodal force closure to $10^{-13}$, Coward & Sørensen (2023) `Beams 1–3`, strict lower bound $N_c \le 2 + \pi$ |
+
+Executed worked solutions (60 exercises with mathematical strategy notes and `assert` checks):
+[01](solutions/ch01_suspensions_and_unified_viscoplasticity_solutions.ipynb) · [02](solutions/ch02_thixotropy_and_evp_kinetics_solutions.ipynb) · [03](solutions/ch03_couette_inverse_and_asymptotics_solutions.ipynb) · [04](solutions/ch04_partial_plug_tikhonov_and_uncertainty_solutions.ipynb) · [05](solutions/ch05_vanes_ribs_and_twofluid_tribometry_solutions.ipynb) · [06](solutions/ch06_tall_cone_slump_mechanics_solutions.ipynb) · [07](solutions/ch07_slump_flow_spreading_and_t500_solutions.ipynb) · [08](solutions/ch08_lcpc_channel_and_formwork_pressure_solutions.ipynb) · [09](solutions/ch09_vfunnel_marsh_cone_and_lbox_solutions.ipynb) · [10](solutions/ch10_squeeze_plastometry_and_btrheom_solutions.ipynb) · [11](solutions/ch11_single_fluid_pipe_and_tozzi_hartt_solutions.ipynb) · [12](solutions/ch12_twofluid_pumping_unification_and_field_solutions.ipynb) · [13](solutions/ch13_particle_migration_and_ll_formation_solutions.ipynb) · [14](solutions/ch14_ll_identifiability_and_error_propagation_solutions.ipynb) · [15](solutions/ch15_nozzles_rectangular_dies_and_annular_mixers_solutions.ipynb) · [16](solutions/ch16_viscoelastic_extrudate_swell_solutions.ipynb) · [17](solutions/ch17_multilayer_evp_and_coreshell_printability_solutions.ipynb) · [18](solutions/ch18_curing_offearth_3dp_and_wall_buckling_solutions.ipynb) · [19](solutions/ch19_reinforced_3dcp_beams_and_interlayers_solutions.ipynb) · [20](solutions/ch20_minimass_graphic_statics_and_convex_fela_solutions.ipynb).
+
+## The package (`engrheoconcrete`)
+
+All 20 physics modules depend solely on **NumPy and SciPy** (verified in CI by an isolated minimal-wheel job from `/tmp`); Matplotlib is lazy-loaded only when `engrheoconcrete.plotting` helpers are accessed.
+
+| Module | Chapter | Purpose |
+|---|---|---|
+| `engrheoconcrete.constitutive` | 01 | Krieger–Dougherty & Chateau–Ovarlez–Trung packing laws, signed 4-parameter `UnifiedYieldStressFluid`, smooth Papanastasiou regularization, monotonicity ceilings |
+| `engrheoconcrete.thixotropy` | 02 | Roussel reversible flocculation + Perrot hydration RK4 solver, common-abscissa cubic-spline hysteresis area, Perzyna EVP step response |
+| `engrheoconcrete.couette` | 03 | `CouetteGeometry`, endpoint-desingularized Krieger–Elrod quadrature, Reiner–Riwlin, Casson, Robertson–Stiff, Parabolic & 3-branch Modified Bingham closed forms, $G_\infty(n,\kappa)$ |
+| `engrheoconcrete.couette_inverse` | 04 | scale-invariant exact parametric Couette NLLS, Heirman decoupled HB fit, monotone Yeow–Ko–Tang Tikhonov recovery, Skadsem & Heirman datasets |
+| `engrheoconcrete.tribometry` | 05 | coaxial two-fluid Couette tribometer forward/inverse solvers, 2D polar finite-volume ribbed-rotor PDE, Wang et al. (2023) `ConTec` benchmark table |
+| `engrheoconcrete.slump` | 06 | `SlumpConeGeometry`, Pashias cylindrical slump, 1D conical frustum quadrature & inverse solver, bounded Abrams empirical `*_fit` correlations |
+| `engrheoconcrete.spreading` | 07 | Roussel–Coussot arrest profile & capillary yield equation, Huppert $t^{1/8}$ similarity front, conservative 1D axisymmetric viscoplastic lubrication PDE, Peng (2021) table |
+| `engrheoconcrete.channel_formwork` | 08 | Roussel `LCPC-Box` analytical sidewall profile, planar channel dam-break PDE, Ovarlez–Roussel passive thixotropic formwork pressure |
+| `engrheoconcrete.confined_tests` | 09 | `VFunnelGeometry` quasi-steady efflux ODE + Torricelli limit, 1D L-box lubrication PDE with localized porous-rebar screen drag |
+| `engrheoconcrete.squeeze_plastometry` | 10 | Stefan, Scott, Roussel perfect-slip, and general no-slip lubrication squeeze plastometry; `BTRHEOM` parallel-plate closed-form/quadrature torque & inverse fit |
+| `engrheoconcrete.pipe_single` | 11 | piezometric modified pressure gradient, 32-pt power-mapped Tozzi–Hartt quadrature, closed-form pipe laws, radial velocity profiles, Weissenberg–Rabinowitsch reconstruction |
+| `engrheoconcrete.pipe_twofluid` | 12 | `TwoFluidPipeConfig`, Zhaidarbek & Wang (2023) coaxial two-fluid superposition, Kaplan / Kwon / Khatib–Khayat reductions, 23 Kwon tests & 576 m Burj Khalifa benchmark |
+| `engrheoconcrete.sipm` | 13 | Phillips radial shear-induced particle-migration steady BVP, mass-conserving semi-implicit transient PDE, emergent effective lubrication conductance |
+| `engrheoconcrete.ll_identifiability` | 14 | wall-slip conductance, multi-diameter Fisher Information Matrix, profile likelihood over $\ell$, scale-invariant delta-method covariance propagation |
+| `engrheoconcrete.nozzles_dies` | 15 | Basterfield–Cogswell conical nozzle pressure integration, Navier rectangular Fourier series, quadrant-symmetric 2D FVM viscoplastic die solver, helical annular rotating-shaft solver |
+| `engrheoconcrete.swell` | 16 | Giesekus shear/planar-extensional functions, Tanner planar swell, body-fitted `Q2-Q1` free-surface Stokes + SPD Lie-group conformation solvers, Comminal (2018) Tables 3–5 |
+| `engrheoconcrete.evp_deposition` | 17 | Updated-Lagrangian `B-bar Q1` multi-layer Perzyna EVP filament deposition, coaxial core–shell pumping memory, Haghighat (2027) printability map |
+| `engrheoconcrete.curing_buckling` | 18 | Bessel $J_{-1/3}$ Greenhill self-weight factor, $C^1$ cubic Hermite Suiker wall buckling vs plastic collapse solver, altered-gravity lunar regolith curing (Mollah, 2026) |
+| `engrheoconcrete.reinforced_beams` | 19 | frame-invariant orthotropic Rankine–Hill continuum (`CM-2D`) and discrete cohesive-frictional interlayer (`IFM-2D`) + rebar FEM for 3DCP beams (van den Heever, 2022) |
+| `engrheoconcrete.truss_fela` | 20 | Constant Force Truss graphic statics, Eurocode 2 Minimass stepped-chord analysis (Coward & Sørensen, 2023), nondimensionalized Sloan 2D Lower-Bound HiGHS LP FELA |
+| `engrheoconcrete.plotting` | all | lazy-loaded publication Matplotlib styling, Okabe–Ito palette, `panel_label`, and sign-aware `slope_triangle` |
+
+## Companion books
+
+**Rheology, Suspensions & Polymer Fluid Mechanics Series**
+
+| Repository | Focus |
+|---|---|
+| [computational-rheology-fundamentals](https://github.com/ktwyw/computational-rheology-fundamentals) | *Computational Rheology Trilogy, Vol. I* — constitutive laws, channel flows, linear viscoelastic memory, Prony identifiability, and inverse checks |
+| [computational-rheology-applied](https://github.com/ktwyw/computational-rheology-applied) | *Computational Rheology Trilogy, Vol. II* — frame-indifferent tensor models, Brownian dynamics, shear banding, yield-stress ADMM, log-conformation viscoelastic flow, and suspensions |
+| [computational-rheology-advanced](https://github.com/ktwyw/computational-rheology-advanced) | *Computational Rheology Trilogy, Vol. III* — viscoelastic PDEs, mixed & spectral elements, curvilinear benchmarks, and mesoscopic melts |
+| [rheology-constitutive-laws](https://github.com/ktwyw/rheology-constitutive-laws) | Stress, finite deformation, elastic solids, viscous & yield-stress liquids, and linear & nonlinear viscoelastic constitutive laws across 16 chapters |
+| [rheometry-by-computing](https://github.com/ktwyw/rheometry-by-computing) | Rheological measurement, working equations, end/slip/inertia corrections, and signal analysis across 18 chapters |
+| [rheology-complex-fluids](https://github.com/ktwyw/rheology-complex-fluids) | Microstructural rheology of dilute & concentrated suspensions, emulsions, colloids, fractal gels, polymer solutions, and entangled melts across 16 chapters |
+| **`engrheoconcrete`** *(this repo)* | Multiscale cementitious suspension rheology, Couette inverse viscometry, slump/flowability lubrication PDEs, two-fluid pipeline concrete pumping, 3D concrete printing buildability, and hardened convex limit analysis across 20 chapters |
+
+**Related yield-stress & processing companions**
+
+- [generalized-yield-stress-fluids-family](https://github.com/ktwyw/generalized-yield-stress-fluids-family) · [herschel-bulkley-determinant-fit](https://github.com/ktwyw/herschel-bulkley-determinant-fit) · [hb1926](https://github.com/ktwyw/hb1926): initial-guess-free fitting and centenary edition of yield-stress constitutive laws.
+- [melt-printing](https://github.com/ktwyw/melt-printing) · [screw-extrusion](https://github.com/ktwyw/screw-extrusion) · [sheet-die-design](https://github.com/ktwyw/sheet-die-design): fluid mechanics and heat transfer of extrusion and filament additive manufacturing.
+
+## Scope and limitations
+
+- **Part I–II (Viscometry & Flowability, Ch. 01–10):** Continuum suspension laws assume macroscopically homogeneous shear without discrete coarse-aggregate jamming (`D_max` comparable to narrow gaps); `LCPC-Box`, slump-flow, and L-box solvers employ depth-integrated shallow viscoplastic lubrication (`H/R << 1`), with L-box rebar resistance represented via a calibrated 1D localized porous-screen drag proxy rather than 3D discrete-element contact.
+- **Part III (Pipeline Pumping & Dies, Ch. 11–15):** Two-fluid pipeline equations assume steady, isothermal, fully developed coaxial laminar flow with an established mortar lubrication layer; transient piston stroke compressibility, bend secondary flows, and coarse-aggregate bridging blockages require 3D multiphase CFD-DEM.
+- **Part IV (3DCP & Hardened Mechanics, Ch. 16–20):** Planar extrudate swell, `B-bar` multi-layer EVP deposition, and 2D reinforced beam / Lower-Bound FELA solvers operate in 2D plane-strain or plane-stress cross-sections designed to run in seconds on a laptop CPU so every matrix operator and yield constraint remains inspectable.
+
+---
+
+## Author
+
+**Yanwei Wang**, School of Engineering, Nazarbayev University, Astana, Kazakhstan · [wangyanwei@gmail.com](mailto:wangyanwei@gmail.com) · [NU Researcher Profile](https://research.nu.edu.kz/en/persons/yanwei-wang/) · [GitHub @ktwyw](https://github.com/ktwyw) · ORCID [0000-0002-8488-9833](https://orcid.org/0000-0002-8488-9833)
+
+## Citing
+
+If you use this open textbook or `engrheoconcrete` in teaching or research, please cite it via [`CITATION.cff`](CITATION.cff) (or click **Cite this repository** in the GitHub sidebar), or:
+
+```bibtex
+@software{Wang2027engrheoconcrete,
+  author  = {Wang, Yanwei},
+  title   = {engrheoconcrete: Computational Rheology and Mechanics of Concrete — Flowability Tests, Pipeline Pumping, and 3D Printing},
+  version = {1.0.0},
+  year    = {2027},
+  url     = {https://github.com/ktwyw/engrheoconcrete}
+}
 ```
+
+## License
+
+- **Code** (`src/`, `scripts/`, `tests/`, and notebook code cells): [MIT License](LICENSE).
+- **Original textbook prose, derivations, animations, and generated figures** (`docs/`, `notebooks/`, `solutions/`): [CC BY 4.0](DATA_LICENSE.md) (excluding quoted third-party experimental and numerical reference tables documented in [DATA_LICENSE.md](DATA_LICENSE.md)).

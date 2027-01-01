@@ -5,11 +5,11 @@ Implements:
       force polygon construction, and Eurocode 2 three-stage second-order top-chord
       compression capacity analysis for post-tensioned Minimass 3DPC beams (Coward &
       Sorensen, 2023, Structures 58, 105624).
-    - Strict statically admissible 2D P1 continuous-stress Lower-Bound Finite-Element
-      Limit Analysis (FELA) solved via SciPy HiGHS sparse linear programming with an
-      inscribed P-gon Tresca yield surface and weak horizontal 3DCP interlayer planes
-      (Andersen, 2022; Larsen et al., 2026), verified directly against Prandtl's exact
-      strip-punch collapse factor N_c = 2 + pi = 5.14159265.
+    - Strict statically admissible 2D Sloan (1988) discontinuous-stress Lower-Bound
+      Finite-Element Limit Analysis (FELA) solved via SciPy HiGHS sparse linear
+      programming with an inscribed P-gon Tresca yield surface and weak horizontal 3DCP
+      interlayer planes (Andersen, 2022; Larsen et al., 2026), verified directly against
+      Prandtl's exact strip-punch collapse factor N_c = 2 + pi = 5.14159265.
 """
 
 from __future__ import annotations
@@ -140,10 +140,11 @@ class MinimassBeamSpec:
     paper_pred_web_kn: float
     load_half_spacing_m: float = 0.500
     web_width_mm: float = 100.0
-    strand_area_mm2: float = 150.0
+    strand_area_mm2: float = 140.0
     strand_e_mpa: float = 195_000.0
     strand_fpk_mpa: float = 1860.0
     concrete_fcube_mpa: float = 46.7
+    end_block_mm: float = 500.0
 
 
 MINIMASS_BEAMS: tuple[MinimassBeamSpec, ...] = (
@@ -220,14 +221,16 @@ def compute_stepped_chord_capacity_curve(
     loads_kn: np.ndarray,
     e_in_mm: float,
     first_order_moment_fraction: float = 0.015,
+    end_block_mm: float | None = None,
 ) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
     """Compute axial chord demand C(P), mid-span deflection delta(P), and EC2 3-stage capacity N_Rd(P)."""
     f_cm, e_cm = concrete_properties_from_cube(spec.concrete_fcube_mpa)
     h_f = spec.h_chord_mm
     b_f = spec.b_chord_mm
     l_mm = spec.span_m * 1000.0
-    a_mm = 0.5 * l_mm - spec.load_half_spacing_m * 1000.0
-    mid_flat_mm = 2.0 * spec.load_half_spacing_m * 1000.0
+    half_s_mm = min(spec.load_half_spacing_m * 1000.0, 0.45 * l_mm)
+    a_mm = 0.5 * l_mm - half_s_mm
+    mid_flat_mm = 2.0 * half_s_mm
 
     z_0 = spec.h_total_mm - 0.5 * h_f
     web_len_mm = spec.h_total_mm - h_f
@@ -238,15 +241,18 @@ def compute_stepped_chord_capacity_curve(
     ea_chord_n = b_f * h_f * e_cm
     ea_web_n = (spec.web_width_mm**2) * e_cm
 
+    eb_raw = spec.end_block_mm if end_block_mm is None else float(end_block_mm)
+    eb_clamped = min(max(eb_raw, 0.0), 0.24 * l_mm)
+
     t_real_per_n = a_mm / (2.0 * z_0)
     w_real_per_n = 2.0 * t_real_per_n * np.sin(0.5 * alpha_c)
     t_virt = l_mm / (4.0 * z_0)
     w_virt = 2.0 * t_virt * np.sin(0.5 * alpha_c)
-    active_cable_mm = cable_len_mm - 500.0
+    active_cable_mm = max(cable_len_mm - eb_clamped, 0.5 * cable_len_mm)
 
     compliance_mm_per_n = (
         (t_real_per_n * t_virt * active_cable_mm) / ea_tendon_n
-        + (t_real_per_n * t_virt * (l_mm - 500.0)) / ea_chord_n
+        + (t_real_per_n * t_virt * (l_mm - eb_clamped)) / ea_chord_n
         + 2.0 * (w_real_per_n * w_virt * web_len_mm) / ea_web_n
     )
     stiffness_kn_per_mm = 1.0 / (compliance_mm_per_n * 1000.0)
@@ -293,13 +299,18 @@ def analyze_minimass_beam(
     spec: MinimassBeamSpec,
     max_load_kn: float = 400.0,
     n_points: int = 401,
+    end_block_mm: float | None = None,
 ) -> MinimassAnalysisResult:
     """Run full stiffness and second-order failure prediction for a Minimass beam."""
     loads_kn = np.linspace(0.0, max_load_kn, n_points)
     e_l300_mm = (spec.span_m * 1000.0) / 300.0
 
-    c_kn, delta_mm, cap_e0 = compute_stepped_chord_capacity_curve(spec, loads_kn, e_in_mm=0.0)
-    _, _, cap_el300 = compute_stepped_chord_capacity_curve(spec, loads_kn, e_in_mm=e_l300_mm)
+    c_kn, delta_mm, cap_e0 = compute_stepped_chord_capacity_curve(
+        spec, loads_kn, e_in_mm=0.0, end_block_mm=end_block_mm
+    )
+    _, _, cap_el300 = compute_stepped_chord_capacity_curve(
+        spec, loads_kn, e_in_mm=e_l300_mm, end_block_mm=end_block_mm
+    )
 
     def _crossing_load(cap_arr: np.ndarray) -> float:
         diff = cap_arr - c_kn
@@ -315,7 +326,7 @@ def analyze_minimass_beam(
     p_fail_e0 = _crossing_load(cap_e0)
     p_fail_el300 = _crossing_load(cap_el300)
     stiffness = float(loads_kn[-1] / delta_mm[-1])
-    tendon_cap_kn = spec.n_tendons * 140.0 * 0.96 * spec.strand_fpk_mpa / 1000.0
+    tendon_cap_kn = spec.n_tendons * spec.strand_area_mm2 * 0.96 * spec.strand_fpk_mpa / 1000.0
 
     return MinimassAnalysisResult(
         spec=spec,
@@ -367,71 +378,73 @@ def solve_2d_lower_bound_fela_punch(
     nx = len(xs) - 1
     ny_c = len(ys) - 1
 
-    coords_list: list[tuple[float, float]] = []
-    corner_id = np.empty((nx + 1, ny_c + 1), dtype=int)
-    idx = 0
-    for i in range(nx + 1):
-        for j in range(ny_c + 1):
-            corner_id[i, j] = idx
-            coords_list.append((float(xs[i]), float(ys[j])))
-            idx += 1
-    n_corner = idx
+    xx, yy = np.meshgrid(xs, ys, indexing="ij")
+    corner_coords = np.column_stack([xx.ravel(), yy.ravel()])
+    n_corner = len(corner_coords)
+    corner_id = np.arange(n_corner, dtype=int).reshape(nx + 1, ny_c + 1)
 
-    tris: list[tuple[int, int, int]] = []
-    for i in range(nx):
-        for j in range(ny_c):
-            n00, n10 = int(corner_id[i, j]), int(corner_id[i + 1, j])
-            n11, n01 = int(corner_id[i + 1, j + 1]), int(corner_id[i, j + 1])
-            nc = idx
-            coords_list.append((0.5 * float(xs[i] + xs[i + 1]), 0.5 * float(ys[j] + ys[j + 1])))
-            idx += 1
-            tris.extend([(n00, n10, nc), (n10, n11, nc), (n11, n01, nc), (n01, n00, nc)])
+    xc = 0.5 * (xs[:-1] + xs[1:])
+    yc = 0.5 * (ys[:-1] + ys[1:])
+    xxc, yyc = np.meshgrid(xc, yc, indexing="ij")
+    coords = np.vstack([corner_coords, np.column_stack([xxc.ravel(), yyc.ravel()])])
 
-    coords = np.asarray(coords_list, dtype=float)
-    n_tri = len(tris)
+    n00 = corner_id[:-1, :-1].ravel()
+    n10 = corner_id[1:, :-1].ravel()
+    n11 = corner_id[1:, 1:].ravel()
+    n01 = corner_id[:-1, 1:].ravel()
+    nc = n_corner + np.arange(nx * ny_c, dtype=int)
+    tris_arr = np.empty((4 * nx * ny_c, 3), dtype=int)
+    tris_arr[0::4] = np.column_stack([n00, n10, nc])
+    tris_arr[1::4] = np.column_stack([n10, n11, nc])
+    tris_arr[2::4] = np.column_stack([n11, n01, nc])
+    tris_arr[3::4] = np.column_stack([n01, n00, nc])
+
+    n_tri = len(tris_arr)
     n_disc_nodes = 3 * n_tri
-    n_vars = 3 * n_disc_nodes  # 9 stress DOFs per triangle
+    # Dimensionless stress basis per vertex: (p, d1, d2) with tilde_sxx = p + d1, tilde_syy = p - d1, tilde_txy = d2
+    n_vars = 3 * n_disc_nodes
 
-    eq_rows: list[int] = []
-    eq_cols: list[int] = []
-    eq_vals: list[float] = []
-    rhs_eq: list[float] = []
-    r_eq = 0
+    p0 = coords[tris_arr[:, 0]]
+    p1 = coords[tris_arr[:, 1]]
+    p2 = coords[tris_arr[:, 2]]
+    two_a = (p1[:, 0] - p0[:, 0]) * (p2[:, 1] - p0[:, 1]) - (p2[:, 0] - p0[:, 0]) * (p1[:, 1] - p0[:, 1])
+    gx = np.column_stack([p1[:, 1] - p2[:, 1], p2[:, 1] - p0[:, 1], p0[:, 1] - p1[:, 1]]) / two_a[:, None]
+    gy = np.column_stack([p2[:, 0] - p1[:, 0], p0[:, 0] - p2[:, 0], p1[:, 0] - p0[:, 0]]) / two_a[:, None]
 
-    # Map undirected geometric edge (min_u, max_u) -> list of (tri_idx, loc_a, loc_b)
+    # 1. Vectorized element PDE equilibrium div(sigma) = 0
+    bases = 9 * np.arange(n_tri, dtype=int)[:, None] + 3 * np.arange(3, dtype=int)[None, :]
+    eq_r0 = np.repeat(2 * np.arange(n_tri, dtype=int), 9)
+    eq_c0 = np.column_stack([
+        bases[:, 0], bases[:, 0] + 1, bases[:, 0] + 2,
+        bases[:, 1], bases[:, 1] + 1, bases[:, 1] + 2,
+        bases[:, 2], bases[:, 2] + 1, bases[:, 2] + 2,
+    ]).ravel()
+    eq_v0 = np.column_stack([
+        gx[:, 0], gx[:, 0], gy[:, 0],
+        gx[:, 1], gx[:, 1], gy[:, 1],
+        gx[:, 2], gx[:, 2], gy[:, 2],
+    ]).ravel()
+    eq_r1 = eq_r0 + 1
+    eq_c1 = eq_c0
+    eq_v1 = np.column_stack([
+        gy[:, 0], -gy[:, 0], gx[:, 0],
+        gy[:, 1], -gy[:, 1], gx[:, 1],
+        gy[:, 2], -gy[:, 2], gx[:, 2],
+    ]).ravel()
+
+    r_eq = 2 * n_tri
     edge_map: dict[tuple[int, int], list[tuple[int, int, int]]] = {}
-
-    for t_id, (n0, n1, n2) in enumerate(tris):
-        x0, y0 = coords[n0]
-        x1, y1 = coords[n1]
-        x2, y2 = coords[n2]
-        two_a = (x1 - x0) * (y2 - y0) - (x2 - x0) * (y1 - y0)
-        gx = np.array([y1 - y2, y2 - y0, y0 - y1], dtype=float) / two_a
-        gy = np.array([x2 - x1, x0 - x2, x1 - x0], dtype=float) / two_a
-
-        # 1. Exact element PDE equilibrium
-        for loc_k in range(3):
-            base = 9 * t_id + 3 * loc_k
-            if abs(gx[loc_k]) > 1e-15:
-                eq_rows.extend([r_eq, r_eq + 1])
-                eq_cols.extend([base, base + 2])
-                eq_vals.extend([float(gx[loc_k]), float(gx[loc_k])])
-            if abs(gy[loc_k]) > 1e-15:
-                eq_rows.extend([r_eq, r_eq + 1])
-                eq_cols.extend([base + 2, base + 1])
-                eq_vals.extend([float(gy[loc_k]), float(gy[loc_k])])
-        rhs_eq.extend([0.0, 0.0])
-        r_eq += 2
-
-        g_nodes = (n0, n1, n2)
-        for la, lb in ((0, 1), (1, 2), (2, 0)):
-            ua, ub = g_nodes[la], g_nodes[lb]
-            key = (ua, ub) if ua < ub else (ub, la_swap := ua)  # noqa: F841
+    tris_list = tris_arr.tolist()
+    for t_id, (u0, u1, u2) in enumerate(tris_list):
+        for la, lb, ua, ub in ((0, 1, u0, u1), (1, 2, u1, u2), (2, 0, u2, u0)):
             if ua < ub:
                 edge_map.setdefault((ua, ub), []).append((t_id, la, lb))
             else:
                 edge_map.setdefault((ub, ua), []).append((t_id, lb, la))
 
+    bc_rows: list[int] = []
+    bc_cols: list[int] = []
+    bc_vals: list[float] = []
     c_obj = np.zeros(n_vars, dtype=float)
 
     # 2. Interior edge traction continuity & boundary conditions
@@ -447,110 +460,124 @@ def solve_2d_lower_bound_fela_punch(
             for loc1, loc2 in ((l1a, l2a), (l1b, l2b)):
                 b1 = 9 * t1 + 3 * loc1
                 b2 = 9 * t2 + 3 * loc2
-                # tx = sxx * nx + txy * ny continuous
-                eq_rows.extend([r_eq, r_eq, r_eq, r_eq])
-                eq_cols.extend([b1, b1 + 2, b2, b2 + 2])
-                eq_vals.extend([nx_e, ny_e, -nx_e, -ny_e])
-                rhs_eq.append(0.0)
-                r_eq += 1
-                # ty = txy * nx + syy * ny continuous
-                eq_rows.extend([r_eq, r_eq, r_eq, r_eq])
-                eq_cols.extend([b1 + 2, b1 + 1, b2 + 2, b2 + 1])
-                eq_vals.extend([nx_e, ny_e, -nx_e, -ny_e])
-                rhs_eq.append(0.0)
-                r_eq += 1
+                bc_rows.extend([r_eq] * 6 + [r_eq + 1] * 6)
+                bc_cols.extend([b1, b1 + 1, b1 + 2, b2, b2 + 1, b2 + 2, b1, b1 + 1, b1 + 2, b2, b2 + 1, b2 + 2])
+                bc_vals.extend([nx_e, nx_e, ny_e, -nx_e, -nx_e, -ny_e, ny_e, -ny_e, nx_e, -ny_e, ny_e, -nx_e])
+                r_eq += 2
         elif len(adj) == 1:
             t1, l1a, l1b = adj[0]
-            # Symmetry axis x = 0: txy = 0 at both edge endpoints
             if abs(xa) < 1e-12 and abs(xb) < 1e-12:
                 for loc1 in (l1a, l1b):
-                    eq_rows.append(r_eq)
-                    eq_cols.append(9 * t1 + 3 * loc1 + 2)
-                    eq_vals.append(1.0)
-                    rhs_eq.append(0.0)
+                    bc_rows.append(r_eq)
+                    bc_cols.append(9 * t1 + 3 * loc1 + 2)
+                    bc_vals.append(1.0)
                     r_eq += 1
-            # Top surface y = 0
             elif abs(ya) < 1e-12 and abs(yb) < 1e-12:
                 x_mid = 0.5 * (xa + xb)
                 for loc1 in (l1a, l1b):
                     b1 = 9 * t1 + 3 * loc1
-                    # Smooth punch & free surface both have txy = 0
-                    eq_rows.append(r_eq)
-                    eq_cols.append(b1 + 2)
-                    eq_vals.append(1.0)
-                    rhs_eq.append(0.0)
+                    bc_rows.append(r_eq)
+                    bc_cols.append(b1 + 2)
+                    bc_vals.append(1.0)
                     r_eq += 1
                     if x_mid > b_half:
-                        # Free surface outside punch: syy = 0 (discontinuous right at x = b_half)
-                        eq_rows.append(r_eq)
-                        eq_cols.append(b1 + 1)
-                        eq_vals.append(1.0)
-                        rhs_eq.append(0.0)
+                        bc_rows.extend([r_eq, r_eq])
+                        bc_cols.extend([b1, b1 + 1])
+                        bc_vals.extend([1.0, -1.0])
                         r_eq += 1
                 if x_mid < b_half:
-                    # Punch load objective: minimize +int_0^{b_half} syy(x, 0) dx
-                    c_obj[9 * t1 + 3 * l1a + 1] += 0.5 * elen
-                    c_obj[9 * t1 + 3 * l1b + 1] += 0.5 * elen
+                    for loc1 in (l1a, l1b):
+                        b1 = 9 * t1 + 3 * loc1
+                        c_obj[b1] += 0.5 * elen
+                        c_obj[b1 + 1] -= 0.5 * elen
 
-    a_eq = sp.csc_matrix((eq_vals, (eq_rows, eq_cols)), shape=(r_eq, n_vars))
-    b_eq = np.asarray(rhs_eq, dtype=float)
+    a_eq = sp.csc_matrix(
+        (
+            np.concatenate([eq_v0, eq_v1, np.asarray(bc_vals, dtype=float)]),
+            (
+                np.concatenate([eq_r0, eq_r1, np.asarray(bc_rows, dtype=int)]),
+                np.concatenate([eq_c0, eq_c1, np.asarray(bc_cols, dtype=int)]),
+            ),
+        ),
+        shape=(r_eq, n_vars),
+    )
 
-    # 3. Strictly inscribed P-gon Tresca yield circle + weak horizontal interlayer shear cap
-    r_inscribed = cohesion_cu * float(np.cos(np.pi / n_yield_planes))
+    # 3. Dimensionless inscribed P-gon Tresca yield circle + weak horizontal interlayer shear cap
+    #    Solve via exact Lagrangian Dual HiGHS-IPM in tilde_sigma = sigma / cohesion_cu.
+    r_inscribed = float(np.cos(np.pi / n_yield_planes))
     thetas = 2.0 * np.pi * np.arange(n_yield_planes) / n_yield_planes
-    cos_t = 0.5 * np.cos(thetas)
+    cos_t = np.cos(thetas)
     sin_t = np.sin(thetas)
 
-    ub_rows: list[int] = []
-    ub_cols: list[int] = []
-    ub_vals: list[float] = []
-    rhs_ub: list[float] = []
-    r_ub = 0
+    dn_idx = np.arange(n_disc_nodes, dtype=int)[:, None]
+    m_idx = np.arange(n_yield_planes, dtype=int)[None, :]
+    row_grid = dn_idx * n_yield_planes + m_idx
+    b_d1 = np.broadcast_to(3 * dn_idx + 1, (n_disc_nodes, n_yield_planes))
+    b_d2 = b_d1 + 1
 
-    c_inter = interlayer_shear_ratio * cohesion_cu
-    for dn in range(n_disc_nodes):
-        base = 3 * dn
-        for m in range(n_yield_planes):
-            ub_rows.extend([r_ub, r_ub, r_ub])
-            ub_cols.extend([base, base + 1, base + 2])
-            ub_vals.extend([float(cos_t[m]), float(-cos_t[m]), float(sin_t[m])])
-            rhs_ub.append(r_inscribed)
-            r_ub += 1
-        if interlayer_shear_ratio < 0.9999:
-            for sgn in (1.0, -1.0):
-                ub_rows.append(r_ub)
-                ub_cols.append(base + 2)
-                ub_vals.append(sgn)
-                rhs_ub.append(c_inter)
-                r_ub += 1
+    ub_r_list = [row_grid.ravel(), row_grid.ravel()]
+    ub_c_list = [b_d1.ravel(), b_d2.ravel()]
+    ub_v_list = [
+        np.broadcast_to(cos_t[None, :], (n_disc_nodes, n_yield_planes)).ravel(),
+        np.broadcast_to(sin_t[None, :], (n_disc_nodes, n_yield_planes)).ravel(),
+    ]
+    r_ub = n_disc_nodes * n_yield_planes
+    b_ub_parts = [np.full(r_ub, r_inscribed, dtype=float)]
 
-    a_ub = sp.csc_matrix((ub_vals, (ub_rows, ub_cols)), shape=(r_ub, n_vars))
-    b_ub = np.asarray(rhs_ub, dtype=float)
+    if interlayer_shear_ratio < 0.9999:
+        r_inter = r_ub + np.arange(2 * n_disc_nodes, dtype=int)
+        c_inter_cols = np.repeat(3 * np.arange(n_disc_nodes, dtype=int) + 2, 2)
+        v_inter = np.tile(np.array([1.0, -1.0]), n_disc_nodes)
+        ub_r_list.append(r_inter)
+        ub_c_list.append(c_inter_cols)
+        ub_v_list.append(v_inter)
+        b_ub_parts.append(np.full(2 * n_disc_nodes, float(interlayer_shear_ratio), dtype=float))
+        r_ub += 2 * n_disc_nodes
 
-    bounds = [(-25.0 * cohesion_cu, 25.0 * cohesion_cu)] * n_vars
-    res = linprog(c_obj, A_ub=a_ub, b_ub=b_ub, A_eq=a_eq, b_eq=b_eq, bounds=bounds, method="highs")
+    a_ub = sp.csc_matrix(
+        (np.concatenate(ub_v_list), (np.concatenate(ub_r_list), np.concatenate(ub_c_list))),
+        shape=(r_ub, n_vars),
+    )
+    b_ub = np.concatenate(b_ub_parts)
+
+    # Box bounds [-25, 25] on mean stress p (deviatoric (d1, d2) are already bounded to [-1, 1] by yield polygon)
+    p_cols = 3 * np.arange(n_disc_nodes, dtype=int)
+    e_p = sp.csc_matrix((np.ones(n_disc_nodes), (p_cols, np.arange(n_disc_nodes))), shape=(n_vars, n_disc_nodes))
+    a_dual = sp.hstack([a_ub.T, a_eq.T, e_p, -e_p], format="csc")
+    c_dual = np.concatenate([b_ub, np.zeros(r_eq, dtype=float), np.full(2 * n_disc_nodes, 25.0, dtype=float)])
+    lb_d = np.concatenate([np.zeros(r_ub, dtype=float), np.full(r_eq, -np.inf), np.zeros(2 * n_disc_nodes, dtype=float)])
+    ub_d = np.full(len(c_dual), np.inf, dtype=float)
+    bounds_dual = np.column_stack([lb_d, ub_d])
+
+    res = linprog(c_dual, A_eq=a_dual, b_eq=-c_obj, bounds=bounds_dual, method="highs-ipm")
     if not res.success:
         raise RuntimeError(f"Lower-bound FELA HiGHS LP did not converge: {res.message}")
 
-    q_collapse = float(-res.fun / b_half)
-    nc_factor = q_collapse / cohesion_cu
+    nc_factor = float(res.fun / b_half)
+    q_collapse = nc_factor * cohesion_cu
 
-    # Average discontinuous nodal tau_max onto geometric corner nodes for plotting
-    sol = res.x.reshape((n_disc_nodes, 3))
-    tau_disc = np.hypot(0.5 * (sol[:, 0] - sol[:, 1]), sol[:, 2])
+    # Recover exact primal dimensionless stresses (p, d1, d2) from dual equality multipliers
+    sol = (-np.asarray(res.eqlin.marginals, dtype=float)).reshape((n_disc_nodes, 3))
+    tau_disc = np.hypot(sol[:, 1], sol[:, 2])
+    tau_xy_disc = sol[:, 2]
     tau_corner = np.zeros(n_corner, dtype=float)
+    tau_xy_corner = np.zeros(n_corner, dtype=float)
     cnt_corner = np.zeros(n_corner, dtype=float)
-    for t_id, g_nodes in enumerate(tris):
+    for t_id, g_nodes in enumerate(tris_list):
         for loc_k, gn in enumerate(g_nodes):
             if gn < n_corner:
                 tau_corner[gn] += tau_disc[3 * t_id + loc_k]
+                tau_xy_corner[gn] += tau_xy_disc[3 * t_id + loc_k]
                 cnt_corner[gn] += 1.0
-    tau_corner /= np.maximum(cnt_corner, 1.0)
+    denom_c = np.maximum(cnt_corner, 1.0)
+    tau_corner_pa = (tau_corner / denom_c) * cohesion_cu
+    tau_xy_corner_pa = (tau_xy_corner / denom_c) * cohesion_cu
 
     return {
         "q_collapse_pa": q_collapse,
         "nc_lower_bound": nc_factor,
         "prandtl_exact_nc": PRANDTL_EXACT_NC,
         "coords": coords[:n_corner],
-        "tau_max": tau_corner,
+        "tau_max": tau_corner_pa,
+        "tau_xy_corner_pa": tau_xy_corner_pa,
     }

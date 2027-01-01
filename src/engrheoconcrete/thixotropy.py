@@ -104,6 +104,28 @@ def simulate_roussel_thixotropy(
     }
 
 
+def _deduplicate_sorted_xy(
+    x_sorted: np.ndarray,
+    y_sorted: np.ndarray,
+    tol: float,
+) -> tuple[np.ndarray, np.ndarray]:
+    """Collapse duplicate or nearly identical sorted abscissae by averaging their ordinates."""
+    if len(x_sorted) == 0:
+        raise ValueError("Shear-rate branch cannot be empty.")
+    x_uniq: list[float] = []
+    y_uniq: list[float] = []
+    start = 0
+    n_pts = len(x_sorted)
+    while start < n_pts:
+        end = start + 1
+        while end < n_pts and (x_sorted[end] - x_sorted[end - 1]) <= tol:
+            end += 1
+        x_uniq.append(float(np.mean(x_sorted[start:end])))
+        y_uniq.append(float(np.mean(y_sorted[start:end])))
+        start = end
+    return np.asarray(x_uniq, dtype=float), np.asarray(y_uniq, dtype=float)
+
+
 def common_abscissa_hysteresis_area(
     gdot_up: np.ndarray,
     tau_up: np.ndarray,
@@ -116,11 +138,17 @@ def common_abscissa_hysteresis_area(
     tu = np.asarray(tau_up, dtype=float)
     gd = np.asarray(gdot_down, dtype=float)
     td = np.asarray(tau_down, dtype=float)
+    if len(gu) != len(tu) or len(gd) != len(td) or len(gu) < 2 or len(gd) < 2:
+        raise ValueError("Upward and downward branches require matching lengths >= 2.")
 
-    iu = np.argsort(gu)
-    idn = np.argsort(gd)
-    gu_s, tu_s = gu[iu], tu[iu]
-    gd_s, td_s = gd[idn], td[idn]
+    iu = np.argsort(gu, kind="mergesort")
+    idn = np.argsort(gd, kind="mergesort")
+    span = max(float(np.ptp(gu)), float(np.ptp(gd)), 1.0)
+    tol_g = 1e-14 * span
+    gu_s, tu_s = _deduplicate_sorted_xy(gu[iu], tu[iu], tol_g)
+    gd_s, td_s = _deduplicate_sorted_xy(gd[idn], td[idn], tol_g)
+    if len(gu_s) < 2 or len(gd_s) < 2:
+        raise ValueError("Upward and downward shear-rate branches require at least two distinct abscissae.")
 
     g_min = max(float(gu_s[0]), float(gd_s[0]))
     g_max = min(float(gu_s[-1]), float(gd_s[-1]))
@@ -146,7 +174,7 @@ def simulate_stepped_vs_ramp_protocol(
     g_max = float(levels[0])
     g_min = float(levels[-1])
 
-    # 1. Continuous triangular ramp (0 -> g_max -> 0) without pre-shear
+    # 1. Continuous triangular ramp (g_min -> g_max -> g_min) without pre-shear
     t_up = np.linspace(1e-3, ramp_half_time_s, 180)
     t_dn = np.linspace(ramp_half_time_s, 2.0 * ramp_half_time_s - 1e-3, 180)
     t_ramp = np.concatenate([t_up, t_dn[1:]])
@@ -182,8 +210,11 @@ def simulate_stepped_vs_ramp_protocol(
         t_end = pre_shear_s + (idx + 1) * step_hold_s
         mask = (t_step >= t_end - 0.35 * step_hold_s) & (t_step <= t_end)
         tau_step_eq[idx] = float(np.mean(sim_step["tau_pa"][mask]))
-        lam_ss = params.floc_rate_1_s / max(params.alpha_break * gd_val - params.k_hyd_1_s, 1e-12)
-        tau_true_ss[idx] = (1.0 + lam_ss) * params.tau_0_dyn + params.mu_p * gd_val
+        if params.k_hyd_1_s >= params.alpha_break * gd_val:
+            tau_true_ss[idx] = np.inf
+        else:
+            lam_ss = params.floc_rate_1_s / (params.alpha_break * gd_val - params.k_hyd_1_s)
+            tau_true_ss[idx] = (1.0 + lam_ss) * params.tau_0_dyn + params.mu_p * gd_val
 
     return {
         "ramp": sim_ramp,

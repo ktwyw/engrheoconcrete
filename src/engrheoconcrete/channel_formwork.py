@@ -84,10 +84,13 @@ def simulate_planar_channel_dambreak_pde(
     x_domain_m: float = 1.20,
     nx: int = 120,
     t_end_s: float = 12.0,
+    max_steps: int = 300_000,
 ) -> dict[str, object]:
     """Conservative 1D planar viscoplastic lubrication PDE solver for channel dam-break / LCPC-Box."""
     if nx < 20 or x_domain_m <= x_gate_m:
         raise ValueError("Require nx >= 20 and x_domain_m > x_gate_m.")
+    if tau_0_pa < 0.0 or k_cons <= 0.0 or n_idx <= 0.0 or rho_kg_m3 <= 0.0 or g_m_s2 <= 0.0:
+        raise ValueError("Require tau_0_pa >= 0 and positive k_cons, n_idx, rho_kg_m3, and g_m_s2.")
 
     x_edges = np.linspace(0.0, x_domain_m, nx + 1)
     dx = float(x_edges[1] - x_edges[0])
@@ -98,19 +101,21 @@ def simulate_planar_channel_dambreak_pde(
     h *= area_target / (float(np.sum(h)) * dx)
 
     t_cur = 0.0
-    max_steps = 300_000
     for _ in range(max_steps):
         if t_cur >= t_end_s:
             break
         slope_face = -(h[1:] - h[:-1]) / dx
         h_upw = np.where(slope_face >= 0.0, h[:-1], h[1:])
+        s_abs = np.abs(slope_face)
+        h_peak = max(float(np.max(h)), 1e-12)
+
         # Side-wall yield drag increases effective threshold tau_eff = tau_0 * (1 + 2*h_upw / W)
+        tau_eff_vec = tau_0_pa * (1.0 + 2.0 * h_upw / width_m) if include_sidewalls else np.full_like(h_upw, tau_0_pa)
+        tau_base = rho_kg_m3 * g_m_s2 * h_upw * s_abs
+        act = (h_upw > 1e-12) & (s_abs > 1e-14) & (tau_base > tau_eff_vec)
+
         if include_sidewalls:
-            s_abs = np.abs(slope_face)
-            tau_eff_vec = tau_0_pa * (1.0 + 2.0 * h_upw / width_m)
-            tau_base = rho_kg_m3 * g_m_s2 * h_upw * s_abs
             q_face = np.zeros_like(h_upw)
-            act = (h_upw > 1e-12) & (s_abs > 1e-14) & (tau_base > tau_eff_vec)
             if np.any(act):
                 ha, sa, te = h_upw[act], s_abs[act], tau_eff_vec[act]
                 zy = np.maximum(ha - te / (rho_kg_m3 * g_m_s2 * sa), 0.0)
@@ -121,17 +126,35 @@ def simulate_planar_channel_dambreak_pde(
         else:
             q_face = viscoplastic_lubrication_flux(h_upw, slope_face, tau_0_pa, k_cons, n_idx, rho_kg_m3, g_m_s2)
 
-        max_q = float(np.max(np.abs(q_face)))
-        if t_cur > 0.0 and (max_q / max(float(np.max(h)), 1e-8)) <= 2e-6:
+        if np.any(act):
+            ha, sa, te = h_upw[act], s_abs[act], tau_eff_vec[act]
+            zy = np.maximum(ha - te / (rho_kg_m3 * g_m_s2 * sa), 0.0)
+            zy_max = float(np.max(zy))
+        else:
+            zy_max = 0.0
+
+        if (tau_0_pa > 0.0 and zy_max <= 1e-6 * h_peak) or not np.any(act):
             t_cur = t_end_s
             break
-        d_eff = float(np.max(np.abs(q_face) / np.maximum(np.abs(slope_face), 1e-4)))
-        dt = min(0.28 * (dx**2) / max(d_eff, 1e-10), t_end_s - t_cur, 0.025)
+
+        d_poly = (
+            ((ha - zy) ** 2) * (zy ** (1.0 / n_idx))
+            + (2.0 / (n_idx + 1.0)) * (ha - zy) * (zy ** ((n_idx + 1.0) / n_idx))
+            + (1.0 / (2.0 * n_idx + 1.0)) * (zy ** ((2.0 * n_idx + 1.0) / n_idx))
+        )
+        d_face = ((rho_kg_m3 * g_m_s2 / k_cons) ** (1.0 / n_idx)) * (sa ** ((1.0 - n_idx) / n_idx)) * d_poly
+        d_max = float(np.max(d_face))
+        dt = min(0.40 * (dx**2) / max(d_max, 1e-300), t_end_s - t_cur)
 
         flux = np.zeros(nx + 1, dtype=float)
         flux[1:-1] = q_face
         h = np.maximum(h - (dt / dx) * (flux[1:] - flux[:-1]), 0.0)
         t_cur += dt
+
+    if t_cur < t_end_s - 1e-9:
+        raise RuntimeError(
+            f"Planar channel lubrication PDE reached max_steps={max_steps} at t={t_cur:.4f}s < {t_end_s}s."
+        )
 
     thresh = 1.5e-4
     wet = np.nonzero(h > thresh)[0]
@@ -166,19 +189,40 @@ def ovarlez_roussel_formwork_pressure(
 ) -> dict[str, np.ndarray]:
     """Ovarlez & Roussel (2006, Mater. Struct. 39, 269-279) thixotropic lateral formwork pressure.
 
-    Integrates vertical Janssen equilibrium ``d(sigma_z)/dz = rho*g - perimeter/area * tau_0(t_rest(z))``
-    with ``t_rest(z) = z / V_cast`` and ``tau_0(t) = tau_0_init + A_thix * t``, clamping shear transfer
-    so lateral pressure remains non-negative.
+    Integrates vertical Janssen equilibrium ``d(sigma_z)/dz = max(rho*g - (P/A) * tau_0(t_rest(z)), 0)``
+    with ``t_rest(z) = z / V_cast`` and ``tau_0(t) = tau_0_init + A_thix * t``. Passive wall shear
+    cannot exceed local concrete unit weight ``rho * g``: below the self-supporting depth ``z*``
+    where ``(P/A) * tau_0(z*) == rho * g``, ``dP_lat/dz = 0`` and lateral pressure plateaus at
+    ``P_max = P_lat(z*)``.
     """
-    if wall_thickness_m <= 0.0 or casting_rate_m_h <= 0.0 or a_thix_pa_s < 0.0 or tau_0_init_pa < 0.0:
+    if (
+        wall_thickness_m <= 0.0
+        or casting_rate_m_h <= 0.0
+        or a_thix_pa_s < 0.0
+        or tau_0_init_pa < 0.0
+        or rho_kg_m3 <= 0.0
+        or g_m_s2 <= 0.0
+        or (wall_length_m is not None and wall_length_m <= 0.0)
+    ):
         raise ValueError("Invalid formwork geometry, casting rate, or thixotropy parameter.")
 
     z = np.asarray(z_depth_m, dtype=float)
+    if np.any(z < 0.0):
+        raise ValueError("Depth array z_depth_m must be non-negative.")
+
     v_m_s = casting_rate_m_h / 3600.0
     perim_over_area = (2.0 / wall_thickness_m) + (0.0 if wall_length_m is None else 2.0 / wall_length_m)
+    gamma_w = rho_kg_m3 * g_m_s2
+    p_hydro = gamma_w * z
 
-    p_hydro = rho_kg_m3 * g_m_s2 * z
-    # Exact integral of perim_over_area * (tau_0_init + A_thix * z / V_cast) from 0 to z:
-    shear_relief = perim_over_area * (tau_0_init_pa * z + 0.5 * (a_thix_pa_s / v_m_s) * (z**2))
-    p_lat = np.maximum(p_hydro - shear_relief, 0.0)
+    if perim_over_area * tau_0_init_pa >= gamma_w:
+        p_lat = np.zeros_like(z, dtype=float)
+    elif a_thix_pa_s == 0.0:
+        p_lat = (gamma_w - perim_over_area * tau_0_init_pa) * z
+    else:
+        z_star = (v_m_s / a_thix_pa_s) * ((gamma_w / perim_over_area) - tau_0_init_pa)
+        z_eff = np.minimum(z, z_star)
+        shear_relief = perim_over_area * (tau_0_init_pa * z_eff + 0.5 * (a_thix_pa_s / v_m_s) * (z_eff**2))
+        p_lat = np.maximum(gamma_w * z_eff - shear_relief, 0.0)
+
     return {"z_m": z, "p_hydrostatic_pa": p_hydro, "p_lateral_pa": p_lat}

@@ -135,20 +135,20 @@ def invert_yield_stress_from_slump_1d(
     """Invert the 1D conical/cylindrical hydrostatic slump law for tau_0 [Pa]."""
     if not (0.0 <= slump_m < geom.height_m):
         raise ValueError("Require 0 <= slump_m < geom.height_m for unique yield-stress inversion.")
+    rb = geom.r_bot_m
+    tau_base = float(yield_factor * rho_kg_m3 * g_m_s2 * geom.volume_m3 / (np.pi * rb**2))
     if slump_m == 0.0:
         # Return incipient yield threshold at cone base
-        rt, rb, h0 = geom.r_top_m, geom.r_bot_m, geom.height_m
-        vol_tot = geom.volume_m3
-        return float(yield_factor * rho_kg_m3 * g_m_s2 * vol_tot / (np.pi * rb**2))
+        return tau_base
 
-    tau_hi = yield_factor * rho_kg_m3 * g_m_s2 * geom.height_m * 2.0
+    tau_hi = max(tau_base, float(yield_factor * rho_kg_m3 * g_m_s2 * geom.height_m * 2.0))
     return float(
         brentq(
             lambda t0: conical_slump_1d_exact(geom, t0, rho_kg_m3, g_m_s2, yield_factor)["slump_m"] - slump_m,
             0.0,
             tau_hi,
-            xtol=1e-12,
-            rtol=1e-12,
+            xtol=1e-13 * max(tau_hi, 1e-300),
+            rtol=1e-13,
         )
     )
 
@@ -163,16 +163,14 @@ def ferraris_delarrard_abrams_yield_stress_fit(slump_mm: float, rho_kg_m3: float
 
 
 def roussel_2006_abrams_yield_stress_fit(slump_mm: float, rho_kg_m3: float) -> float:
-    """3D numerical-simulation linear Abrams slump fit (Roussel, 2006 Mater. Struct. 39, 501-509) [Tier 3 _fit].
+    """3D numerical-simulation linear Abrams slump fit (Roussel, 2006, Mater. Struct. 39, 501-509) [Tier 3 _fit].
 
-    Valid in the intermediate Abrams slump regime ``50 <= S <= 250 mm``:
-        s/H_0 = 1.0 - 0.39 * (tau_0 / (rho * g * H_0) * ...)  =>  tau_0 = rho * (300 - S_mm) / 270 * g ...
-        Specifically Roussel (2006 Eq. 7): tau_0 [Pa] = (rho / 270.0) * ... -> dimensionless tau_0* = (25.5 - 0.083*S_mm) ...
-        Exact Roussel (2006 Eq. 8): S [mm] = 255 - 176 * (tau_0 / rho_SG), where rho_SG = rho / 1000.
+    Inverts Roussel (2006, Eq. 8), ``S_mm = 255 - 176 * (tau_0 / rho)`` with ``rho`` in ``kg/m^3``,
+    yielding ``tau_0 = rho * (255 - S_mm) / 176`` [Pa] over the intermediate Abrams slump
+    domain ``50 <= S_mm <= 250 mm``.
     """
     if not (50.0 <= slump_mm <= 250.0):
         raise ValueError("Roussel (2006) linear Abrams slump fit is restricted to [50, 250] mm.")
     if rho_kg_m3 <= 0.0:
         raise ValueError("Density rho_kg_m3 must be positive.")
-    rho_sg = rho_kg_m3 / 1000.0
-    return float(rho_sg * (255.0 - slump_mm) / 0.176)
+    return float(rho_kg_m3 * (255.0 - slump_mm) / 176.0)

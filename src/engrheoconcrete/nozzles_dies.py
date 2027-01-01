@@ -36,7 +36,9 @@ def nozzle_extrusion_pressure_drop(
 ) -> dict[str, float]:
     """Integrate two-fluid shear pressure drop and optional Basterfield-Cogswell extensional loss in a conical nozzle.
 
-    Supplies the mechanistic P_extrusion(Q) term omitted in Eq. (4) of Liu et al. (2027).
+    Combines coaxial two-fluid lubrication shear integration with converging extensional
+    entry pressure following Cogswell (1972, Polym. Eng. Sci. 12, 64-73) and Basterfield,
+    Lawrence & Adams (2005, Chem. Eng. Sci. 60, 2599-2607).
     """
     if r_inlet_m <= 0.0 or r_outlet_m <= 0.0 or nozzle_length_m <= 0.0 or n_stations < 4:
         raise ValueError("Nozzle radii and length must be positive and n_stations >= 4.")
@@ -139,12 +141,19 @@ def solve_2d_rectangular_die_viscoplastic(
         eta_l = np.asarray(ll_fluid.apparent_viscosity_papanastasiou(gd_grid, m_reg=m_reg), dtype=float)
         return np.where(is_ll_cell, eta_l, eta_b)
 
+    eta_floor = 1e-30 * max(
+        bulk.mu_p,
+        bulk.tau_0,
+        abs(bulk.k_cons),
+        0.0 if ll_fluid is None else max(ll_fluid.mu_p, ll_fluid.tau_0, abs(ll_fluid.k_cons)),
+        1e-30,
+    )
     u = np.zeros((nx_half, ny_half), dtype=float)
     gdot_c = np.ones((nx_half, ny_half), dtype=float)
     n_tot = nx_half * ny_half
 
     for it in range(max_picard):
-        eta_c = np.maximum(eval_eta_cell(gdot_c), 1e-6)
+        eta_c = np.maximum(eval_eta_cell(gdot_c), eta_floor)
         mat = lil_matrix((n_tot, n_tot), dtype=float)
         rhs = np.full(n_tot, grad_p_pa_m * dx * dy, dtype=float)
 
@@ -267,7 +276,9 @@ def solve_helical_annular_printhead(
     r_nodes = np.linspace(r_inner_m, r_outer_m, nr + 1)
     dr = float(r_nodes[1] - r_nodes[0])
     r_mid = 0.5 * (r_nodes[:-1] + r_nodes[1:])
+    inv_r2_diff = 0.5 * ((1.0 / (r_nodes[:-1] ** 2)) - (1.0 / (r_nodes[1:] ** 2)))
 
+    eta_floor = 1e-30 * max(fluid.mu_p, fluid.tau_0, abs(fluid.k_cons), 1e-30)
     uz = np.zeros(nr + 1, dtype=float)
     w_ang = np.linspace(omega_inner_rad_s, 0.0, nr + 1)
     gdot_mid = np.maximum(np.abs(r_mid * (w_ang[1:] - w_ang[:-1]) / dr), 1.0)
@@ -276,7 +287,7 @@ def solve_helical_annular_printhead(
     r_int = r_nodes[1:-1]
 
     for it in range(max_iter):
-        eta_mid = np.maximum(np.asarray(fluid.apparent_viscosity_papanastasiou(gdot_mid, m_reg=m_reg), dtype=float), 1e-6)
+        eta_mid = np.maximum(np.asarray(fluid.apparent_viscosity_papanastasiou(gdot_mid, m_reg=m_reg), dtype=float), eta_floor)
 
         # 1. Axial momentum tridiagonal solve for interior nodes uz[1:-1]
         a_z = r_mid * eta_mid / dr
@@ -290,9 +301,9 @@ def solve_helical_annular_printhead(
                 mat_z[k, k + 1] = -a_z[k + 1]
         uz_int_new = np.linalg.solve(mat_z, rhs_z)
 
-        # 2. Azimuthal angular-velocity solve: r^3 * eta * dw/dr = const => exact integral on faces
-        inv_r3_eta = dr / ((r_mid**3) * eta_mid)
-        cum_int = np.concatenate([[0.0], np.cumsum(inv_r3_eta)])
+        # 2. Azimuthal angular-velocity solve: r^3 * eta * dw/dr = C_torque => exact radial integral
+        shell_ang_comp = inv_r2_diff / eta_mid
+        cum_int = np.concatenate([[0.0], np.cumsum(shell_ang_comp)])
         w_new = omega_inner_rad_s * (1.0 - cum_int / cum_int[-1])
 
         uz_new = np.zeros(nr + 1, dtype=float)
@@ -303,7 +314,7 @@ def solve_helical_annular_printhead(
         w_upd = omega_rel * w_new + (1.0 - omega_rel) * w_ang
 
         duz_dr = (uz_upd[1:] - uz_upd[:-1]) / dr
-        r_dw_dr = r_mid * (w_upd[1:] - w_upd[:-1]) / dr
+        r_dw_dr = (w_upd[1:] - w_upd[:-1]) / (inv_r2_diff * (r_mid**2))
         gdot_next = np.hypot(duz_dr, r_dw_dr)
 
         chg = float(
@@ -314,15 +325,21 @@ def solve_helical_annular_printhead(
         if it > 1 and chg < tol:
             break
 
+    eta_mid_final = np.maximum(
+        np.asarray(fluid.apparent_viscosity_papanastasiou(gdot_mid, m_reg=m_reg), dtype=float),
+        eta_floor,
+    )
+    shell_comp_final = inv_r2_diff / eta_mid_final
+    total_ang_comp = float(np.sum(shell_comp_final))
+    w_ang = omega_inner_rad_s * (1.0 - np.concatenate([[0.0], np.cumsum(shell_comp_final)]) / total_ang_comp)
     utheta = r_nodes * w_ang
     q_axial = float(2.0 * np.pi * np.trapezoid(uz * r_nodes, r_nodes))
-    eta_mid_final = np.asarray(fluid.apparent_viscosity_papanastasiou(gdot_mid, m_reg=m_reg), dtype=float)
-    torque_per_length = float(2.0 * np.pi * (r_mid[0] ** 3) * eta_mid_final[0] * abs((w_ang[1] - w_ang[0]) / dr))
+    torque_per_length = float(2.0 * np.pi * abs(omega_inner_rad_s) / total_ang_comp)
 
     # Mean apparent Taylor / rotational Reynolds number check (Basso & Franco, 2024 laminar boundary)
     gap = r_outer_m - r_inner_m
     eta_mean = float(np.mean(eta_mid_final))
-    re_rot = float(rho_kg_m3 * abs(omega_inner_rad_s) * r_inner_m * gap / max(eta_mean, 1e-9))
+    re_rot = float(rho_kg_m3 * abs(omega_inner_rad_s) * r_inner_m * gap / max(eta_mean, eta_floor))
     ta_number = float(re_rot * np.sqrt(gap / r_inner_m))
 
     return {

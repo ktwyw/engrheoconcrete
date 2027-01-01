@@ -21,6 +21,7 @@ PALETTE = {
 
 def set_plot_style() -> None:
     """Apply clean textbook Matplotlib defaults."""
+    mpl.rcdefaults()
     mpl.rcParams.update(
         {
             "figure.dpi": 140,
@@ -64,12 +65,16 @@ def slope_triangle(
     x1 = x0 * (10.0**decade_span)
     y1 = y0 * ((x1 / x0) ** order)
     ax.plot([x0, x1, x1, x0], [y0, y0, y1, y0], color=color, lw=1.1, ls="-")
+    if order >= 0.0:
+        y_lbl, va_lbl = y0 * 0.86, "top"
+    else:
+        y_lbl, va_lbl = y0 / 0.86, "bottom"
     ax.text(
         np.sqrt(x0 * x1),
-        y0 * 0.86,
+        y_lbl,
         f"slope {order:g}",
         color=color,
         fontsize=8.2,
         ha="center",
-        va="top",
+        va=va_lbl,
     )

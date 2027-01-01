@@ -3,7 +3,7 @@
 Implements:
     - Phillips, Armstrong, Brown, Graham & Abbott (1992, Phys. Fluids A 4, 30-40)
       collision-plus-viscosity-gradient diffusive particle-flux balance in circular
-      pipe flow (Spangenberg, Roussel, Comminal et al., 2012, CCR 42, 633-641),
+      pipe flow (Spangenberg, Roussel, Hattel et al., 2012, CCR 42, 633-641),
       regularized at the pipe axis with finite-particle nonlocal shear floor
       gdot_eff(r) = hypot(gdot(r), (a_part / R) * gdot_w).
     - Independent exact steady-state BVP solver solving the separable Phillips
@@ -53,10 +53,10 @@ def solve_phillips_sipm_steady_bvp(
     The constant I_0 is determined uniquely by cross-sectional particle conservation
     2 * int_0^1 phi(xi) * xi dxi = phi_bar.
     """
-    if not (0.0 < phi_bar < phi_max < 1.0):
-        raise ValueError("Require 0 < phi_bar < phi_max < 1.")
-    if k_c <= 0.0 or k_eta <= k_c or a_over_r <= 0.0 or nr < 16:
-        raise ValueError("Require 0 < k_c < k_eta, a_over_r > 0, and nr >= 16.")
+    if not (0.0 < phi_bar < phi_max <= 1.0):
+        raise ValueError("Require 0 < phi_bar < phi_max <= 1.")
+    if k_c <= 0.0 or k_eta <= k_c or a_over_r <= 0.0 or intrinsic_visc <= 0.0 or pipe_radius_m <= 0.0 or nr < 16:
+        raise ValueError("Require 0 < k_c < k_eta, a_over_r > 0, intrinsic_visc > 0, pipe_radius_m > 0, and nr >= 16.")
 
     alpha = (k_eta / k_c) - 1.0
     r_edges = np.linspace(0.0, pipe_radius_m, nr + 1)
@@ -136,6 +136,10 @@ def simulate_phillips_sipm_transient_pde(
     and advances cell-averaged ring concentrations via a conservative semi-implicit tridiagonal
     Backward-Euler linearization conserving 2 * int_0^1 phi * xi dxi == phi_bar to machine precision.
     """
+    if not (0.0 < phi_bar < phi_max <= 1.0):
+        raise ValueError("Require 0 < phi_bar < phi_max <= 1.")
+    if k_c <= 0.0 or k_eta <= k_c or a_over_r <= 0.0 or intrinsic_visc <= 0.0 or pipe_radius_m <= 0.0:
+        raise ValueError("Require 0 < k_c < k_eta, a_over_r > 0, intrinsic_visc > 0, and pipe_radius_m > 0.")
     if nr < 16 or strain_end <= 0.0 or n_steps < 10:
         raise ValueError("Require nr >= 16, strain_end > 0, and n_steps >= 10.")
 
@@ -252,7 +256,7 @@ def stratified_sipm_flow_and_effective_ll(
                 lambda ell: two_fluid_flow_rate(TwoFluidPipeConfig(fl_bulk, fl_ll, r_pipe, ell), grad_p_pa_m) - q_sipm,
                 0.0,
                 0.999 * r_pipe,
-                xtol=1e-9,
+                xtol=1e-12 * r_pipe,
             )
         )
 

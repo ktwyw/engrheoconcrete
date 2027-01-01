@@ -117,6 +117,7 @@ def simulate_axisymmetric_slump_flow_pde(
     nr: int = 120,
     t_end_s: float = 12.0,
     target_spread_diameter_m: float = 0.50,
+    max_steps: int = 250_000,
 ) -> dict[str, object]:
     """Conservative finite-volume solver for 1D axisymmetric viscoplastic slump-flow spreading.
 
@@ -157,7 +158,6 @@ def simulate_axisymmetric_slump_flow_pde(
     t_target: float | None = None
     r_target = 0.5 * target_spread_diameter_m
 
-    max_steps = 250_000
     for _ in range(max_steps):
         if t_cur >= t_end_s:
             break
@@ -165,8 +165,7 @@ def simulate_axisymmetric_slump_flow_pde(
         h_upw = np.where(slope_face >= 0.0, h[:-1], h[1:])
         q_face = viscoplastic_lubrication_flux(h_upw, slope_face, tau_0_pa, k_cons, n_idx, rho_kg_m3, g_m_s2)
 
-        max_q = float(np.max(np.abs(q_face)))
-        h_peak = max(float(np.max(h)), 1e-8)
+        h_peak = max(float(np.max(h)), 1e-12)
         s_abs_face = np.abs(slope_face)
         zy_face = np.where(
             (h_upw > 1e-12) & (s_abs_face > 1e-14),
@@ -174,7 +173,7 @@ def simulate_axisymmetric_slump_flow_pde(
             0.0,
         )
         zy_max = float(np.max(zy_face))
-        if zy_max <= 1e-8 or (t_cur > 0.0 and (max_q / h_peak) <= 5e-6):
+        if (tau_0_pa > 0.0 and zy_max <= 1e-6 * h_peak) or zy_max <= 0.0:
             t_cur = t_end_s
             t_hist.append(t_cur)
             r_front_hist.append(rf_prev)
@@ -188,7 +187,7 @@ def simulate_axisymmetric_slump_flow_pde(
             * (h_peak**2)
             * (s_eff ** ((1.0 - n_idx) / n_idx))
         )
-        dt = min(0.22 * (dr**2) / max(d_scale, 1e-14), t_end_s - t_cur)
+        dt = min(0.22 * (dr**2) / max(d_scale, 1e-300), t_end_s - t_cur)
 
         flux_r = np.zeros(nr + 1, dtype=float)
         flux_r[1:-1] = 2.0 * np.pi * r_faces * q_face

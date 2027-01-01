@@ -98,17 +98,22 @@ def couette_angular_velocity_single(
         return 0.0
 
     m_pow = 1.0
-    if gd_2 == 0.0 and abs(fluid.k_cons) > 0.0 and fluid.n_idx < 1.0:
-        m_pow = max(1.0, np.ceil(1.5 / max(fluid.n_idx, 0.05)))
+    if abs(fluid.k_cons) > 0.0:
+        m_pow = max(2.0, float(np.ceil(3.0 / max(fluid.n_idx, 0.05))))
 
     u = _GL01_X
-    dgd = gd_1 - gd_2
     if m_pow == 1.0:
+        dgd = gd_1 - gd_2
         gd_nodes = gd_2 + dgd * u
         jac = np.full_like(u, dgd)
     else:
-        gd_nodes = gd_2 + dgd * np.power(u, m_pow)
-        jac = dgd * m_pow * np.power(u, m_pow - 1.0)
+        inv_m = 1.0 / m_pow
+        w_1 = gd_1**inv_m
+        w_2 = gd_2**inv_m if gd_2 > 0.0 else 0.0
+        dw = w_1 - w_2
+        w_nodes = w_2 + dw * u
+        gd_nodes = np.power(w_nodes, m_pow)
+        jac = dw * m_pow * np.power(w_nodes, m_pow - 1.0)
 
     f_val = np.asarray(fluid.shear_stress(gd_nodes), dtype=float)
     fp_val = np.asarray(fluid.shear_stress_derivative_pos(gd_nodes), dtype=float)
@@ -141,18 +146,46 @@ def couette_torque_for_speed(
 
     area_in = 2.0 * np.pi * geom.h_eff_m * (geom.r_inner_m**2)
     t_low = area_in * fluid.tau_0
-    gdot_scale = 2.0 * (2.0 * np.pi * n_abs) / max(1.0 - geom.kappa**2, 1e-4)
-    tau_est = float(fluid.shear_stress(gdot_scale))
-    t_high = max(area_in * tau_est * 1.5, t_low * 1.5, 1e-12)
-    while couette_speed_rps(fluid, geom, t_high, allow_plug=True) < n_abs:
-        t_high *= 2.2
+    ceil_gd = fluid.monotonicity_ceiling_gdot
+
+    if np.isfinite(ceil_gd):
+        if ceil_gd <= 0.0:
+            raise ValueError("Constitutive law has zero monotonicity ceiling.")
+        tau_ceil = float(fluid.shear_stress(ceil_gd))
+        t_max = area_in * tau_ceil
+        n_max = abs(couette_speed_rps(fluid, geom, t_max, allow_plug=True))
+        if n_abs > n_max:
+            raise ValueError(
+                f"Requested speed {n_abs:.6g} rps exceeds monotonicity-ceiling speed {n_max:.6g} rps."
+            )
+        if n_abs == n_max:
+            return sgn * t_max
+        gdot_scale = min(
+            2.0 * (2.0 * np.pi * n_abs) / max(1.0 - geom.kappa**2, 1e-4),
+            0.95 * ceil_gd,
+        )
+        tau_est = float(fluid.shear_stress(gdot_scale))
+        t_high = min(max(area_in * tau_est * 1.5, t_low + 0.1 * (t_max - t_low)), t_max)
+        while abs(couette_speed_rps(fluid, geom, t_high, allow_plug=True)) < n_abs:
+            t_high = min(t_high + 0.5 * (t_max - t_high), t_max)
+            if t_max - t_high <= 1e-15 * t_max:
+                t_high = t_max
+                break
+    else:
+        gdot_scale = 2.0 * (2.0 * np.pi * n_abs) / max(1.0 - geom.kappa**2, 1e-4)
+        tau_est = float(fluid.shear_stress(gdot_scale))
+        if tau_est <= fluid.tau_0:
+            raise ValueError("Degenerate zero-viscosity fluid cannot sustain nonzero Couette speed.")
+        t_high = max(area_in * tau_est * 1.5, t_low * 1.5)
+        while abs(couette_speed_rps(fluid, geom, t_high, allow_plug=True)) < n_abs:
+            t_high *= 2.2
 
     t_sol = float(
         brentq(
-            lambda t_try: couette_speed_rps(fluid, geom, t_try, allow_plug=True) - n_abs,
+            lambda t_try: abs(couette_speed_rps(fluid, geom, t_try, allow_plug=True)) - n_abs,
             t_low,
             t_high,
-            xtol=1e-14 * max(t_high, 1e-30),
+            xtol=1e-14 * t_high,
             rtol=1e-14,
         )
     )
@@ -258,7 +291,12 @@ def couette_speed_parabolic(
     """Exact Parabolic model gdot = a + b*tau + c*tau^2 speed N(T) [rps] (Li 2019 Eq. 30; Peng 2021 Eq. 22)."""
     h, r1, r2 = geom.h_eff_m, geom.r_inner_m, geom.r_outer_m
     disc = max(b_p**2 - 4.0 * a_p * c_p, 0.0)
-    tau_0 = (-b_p + np.sqrt(disc)) / (2.0 * c_p) if abs(c_p) > 1e-15 else -a_p / b_p
+    if b_p >= 0.0 and (b_p + np.sqrt(disc)) > 0.0:
+        tau_0 = (-2.0 * a_p) / (b_p + np.sqrt(disc))
+    elif c_p != 0.0:
+        tau_0 = (-b_p + np.sqrt(disc)) / (2.0 * c_p)
+    else:
+        tau_0 = 0.0
     sgn = 1.0 if torque_nm >= 0.0 else -1.0
     t_abs = abs(torque_nm)
     if t_abs <= 2.0 * np.pi * h * (r1**2) * max(tau_0, 0.0):
@@ -287,13 +325,15 @@ def couette_speed_modified_bingham_closed_form(
     allow_plug: bool = True,
 ) -> float:
     """Branch-complete exact Modified Bingham Couette speed N(T) [rps] across A > 0, A = 0, and A < 0."""
-    scale_ref = max(mu_p**2, abs(4.0 * c_quad * tau_0), 1e-30)
-    if abs(c_quad) <= 1e-15 * max(mu_p, 1.0):
+    h, r1, r2 = geom.h_eff_m, geom.r_inner_m, geom.r_outer_m
+    t_abs = abs(torque_nm)
+    tau_1_abs = t_abs / (2.0 * np.pi * h * r1**2)
+    stress_ref = max(mu_p, tau_0, tau_1_abs)
+    if c_quad == 0.0 or abs(c_quad) <= 1e-15 * stress_ref:
         return couette_speed_reiner_riwlin(tau_0, mu_p, geom, torque_nm, allow_plug=allow_plug)
 
-    h, r1, r2 = geom.h_eff_m, geom.r_inner_m, geom.r_outer_m
+    scale_ref = max(mu_p**2, abs(4.0 * c_quad * tau_0), abs(4.0 * c_quad * tau_1_abs))
     sgn = 1.0 if torque_nm >= 0.0 else -1.0
-    t_abs = abs(torque_nm)
     if t_abs <= 2.0 * np.pi * h * (r1**2) * tau_0:
         return 0.0
 

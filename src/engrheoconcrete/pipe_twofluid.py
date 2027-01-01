@@ -97,11 +97,26 @@ def solve_pressure_gradient_for_flow_rate(
     """Solve modified pressure gradient G = Delta_P_mod / L [Pa/m] for a target discharge Q [m^3/s]."""
     if target_q_m3_s <= 0.0:
         return 0.0
-    g_min = (2.0 * cfg.lubrication.tau_0) / cfg.pipe_radius_m
-    g_hi = max(g_min * 2.0 + 100.0, 1e4)
+    r_pipe = cfg.pipe_radius_m
+    r_int = r_pipe - cfg.ll_thickness_m
+    g_min = (
+        (2.0 * cfg.bulk.tau_0 / r_pipe)
+        if cfg.ll_thickness_m == 0.0
+        else min(2.0 * cfg.lubrication.tau_0 / r_pipe, 2.0 * cfg.bulk.tau_0 / r_int)
+    )
+    gdot_app = 4.0 * target_q_m3_s / (np.pi * (r_pipe**3))
+    tau_est = max(
+        abs(float(cfg.lubrication.shear_stress(max(gdot_app, 1e-30)))),
+        abs(float(cfg.bulk.shear_stress(max(gdot_app, 1e-30)))),
+    )
+    g_hi = max(2.0 * g_min, 2.0 * tau_est / r_pipe, 1e-30)
     while two_fluid_flow_rate(cfg, g_hi) < target_q_m3_s:
         g_hi *= 2.5
-    return float(brentq(lambda gv: two_fluid_flow_rate(cfg, gv) - target_q_m3_s, g_min, g_hi, xtol=1e-7, rtol=1e-11))
+
+    def _residual(gv: float) -> float:
+        return two_fluid_flow_rate(cfg, gv) - target_q_m3_s
+
+    return float(brentq(_residual, g_min, g_hi, xtol=1e-12 * max(g_hi, 1e-30), rtol=1e-12))
 
 
 def _integrate_gdot_interval(
@@ -130,26 +145,40 @@ def compute_twofluid_radial_profiles(
     """Compute radial stress, discontinuous shear-rate jump, and continuous axial velocity across [0, R]."""
     r_pipe = cfg.pipe_radius_m
     r_int = r_pipe - cfg.ll_thickness_m
-    r_plug = (2.0 * cfg.bulk.tau_0 / grad_p_pa_m) if grad_p_pa_m > 0.0 else np.inf
+    r_plug = min(r_pipe, 2.0 * cfg.bulk.tau_0 / grad_p_pa_m) if grad_p_pa_m > 0.0 else r_pipe
 
     r_bulk = np.linspace(0.0, r_int, n_bulk_pts)
-    r_ll = np.linspace(r_int + 1e-9 * r_pipe, r_pipe, n_ll_pts)
+    if cfg.ll_thickness_m <= 0.0 or n_ll_pts <= 0:
+        r_ll = np.empty(0, dtype=float)
+    else:
+        eps_r = min(1e-9 * r_pipe, 0.01 * cfg.ll_thickness_m)
+        r_ll = np.linspace(r_int + eps_r, r_pipe, n_ll_pts)
     r_all = np.concatenate([r_bulk, r_ll])
 
     tau_all = 0.5 * max(grad_p_pa_m, 0.0) * r_all
     gdot_bulk = np.asarray(cfg.bulk.shear_rate(0.5 * max(grad_p_pa_m, 0.0) * r_bulk), dtype=float)
-    gdot_ll = np.asarray(cfg.lubrication.shear_rate(0.5 * max(grad_p_pa_m, 0.0) * r_ll), dtype=float)
+    gdot_ll = (
+        np.asarray(cfg.lubrication.shear_rate(0.5 * max(grad_p_pa_m, 0.0) * r_ll), dtype=float)
+        if len(r_ll) > 0
+        else np.empty(0, dtype=float)
+    )
     gdot_all = np.concatenate([gdot_bulk, gdot_ll])
 
     v_int = _integrate_gdot_interval(cfg.lubrication, r_int, r_pipe, grad_p_pa_m)
-    uz_ll = np.array([_integrate_gdot_interval(cfg.lubrication, float(rv), r_pipe, grad_p_pa_m) for rv in r_ll])
+    uz_ll = (
+        np.array([_integrate_gdot_interval(cfg.lubrication, float(rv), r_pipe, grad_p_pa_m) for rv in r_ll])
+        if len(r_ll) > 0
+        else np.empty(0, dtype=float)
+    )
     uz_bulk = np.array([v_int + _integrate_gdot_interval(cfg.bulk, float(rv), r_int, grad_p_pa_m) for rv in r_bulk])
     uz_all = np.concatenate([uz_bulk, uz_ll])
 
     q_m3_s = two_fluid_flow_rate(cfg, grad_p_pa_m)
-    tau_w = 0.5 * grad_p_pa_m * r_pipe
-    if tau_w <= cfg.lubrication.tau_0:
+    r_y_ll = (2.0 * cfg.lubrication.tau_0 / grad_p_pa_m) if grad_p_pa_m > 0.0 else r_pipe
+    if q_m3_s <= 0.0:
         regime = "no_flow"
+    elif cfg.ll_thickness_m > 0.0 and r_plug >= r_int and (r_int < r_y_ll < r_pipe):
+        regime = "Case I (plug core + partial LL plug)"
     elif r_plug >= r_int:
         regime = "Case I (CVC plug core)"
     else:

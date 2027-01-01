@@ -1,49 +1,141 @@
+# Jupyter Book 2 (mystmd) configuration
 version: 1
 project:
-  id: engrheoconcrete-2026
+  id: engrheoconcrete-2027
   title: "Computational Rheology and Mechanics of Concrete"
   subtitle: "Flowability Tests, Pipeline Pumping, and 3D Printing — A Learning-by-Computing Approach"
+  description: "20 executed chapter notebooks and 20 worked-solution notebooks (60 exercises) covering cementitious suspension rheology, Couette inverse viscometry, slump and flowability PDEs, two-fluid pipeline concrete pumping, 3D concrete printing buildability, and convex limit analysis."
+  keywords:
+    - concrete rheology
+    - yield-stress fluids
+    - Couette inverse problem
+    - slump flow
+    - concrete pumping
+    - lubrication layer
+    - 3D concrete printing
+    - learning by computing
   authors:
     - name: Yanwei Wang
       email: wangyanwei@gmail.com
       orcid: 0000-0002-8488-9833
+      url: https://research.nu.edu.kz/en/persons/yanwei-wang/
       affiliations:
         - School of Engineering, Nazarbayev University, Astana, Kazakhstan
   github: https://github.com/ktwyw/engrheoconcrete
   license:
     code: MIT
     content: CC-BY-4.0
+  numbering:
+    equation: false
+  exclude:
+    - README.md
+    - CHANGELOG.md
+    - CONTRIBUTING.md
+    - DATA_LICENSE.md
+    - _build/**
   toc:
     - file: docs/index.md
-    - title: "Part I: Constitutive Rheology & Inverse Viscometry"
+      title: "Welcome & Overview"
+    - title: "Part I — Constitutive Rheology & Inverse Viscometry"
       children:
         - file: notebooks/ch01_suspensions_and_unified_viscoplasticity.ipynb
+          title: "01 · Suspensions & unified viscoplasticity"
         - file: notebooks/ch02_thixotropy_and_evp_kinetics.ipynb
+          title: "02 · Thixotropy & EVP kinetics"
         - file: notebooks/ch03_couette_inverse_and_asymptotics.ipynb
+          title: "03 · Couette inverse & asymptotics"
         - file: notebooks/ch04_partial_plug_tikhonov_and_uncertainty.ipynb
+          title: "04 · Partial plug & Tikhonov recovery"
         - file: notebooks/ch05_vanes_ribs_and_twofluid_tribometry.ipynb
-    - title: "Part II: Physics & Simulation of Flowability Tests"
+          title: "05 · Ribbed rotors & tribometry"
+    - title: "Part II — Physics & Simulation of Flowability Tests"
       children:
         - file: notebooks/ch06_tall_cone_slump_mechanics.ipynb
+          title: "06 · Tall-cone slump mechanics"
         - file: notebooks/ch07_slump_flow_spreading_and_t500.ipynb
+          title: "07 · Slump-flow spreading & T500"
         - file: notebooks/ch08_lcpc_channel_and_formwork_pressure.ipynb
+          title: "08 · LCPC box & formwork pressure"
         - file: notebooks/ch09_vfunnel_marsh_cone_and_lbox.ipynb
+          title: "09 · V-funnel efflux & L-box passing"
         - file: notebooks/ch10_squeeze_plastometry_and_btrheom.ipynb
-    - title: "Part III: Pipeline Concrete Pumping & Printhead Delivery"
+          title: "10 · Squeeze plastometry & BTRHEOM"
+    - title: "Part III — Pipeline Concrete Pumping & Printhead Delivery"
       children:
         - file: notebooks/ch11_single_fluid_pipe_and_tozzi_hartt.ipynb
+          title: "11 · Single-fluid pipe & Tozzi–Hartt"
         - file: notebooks/ch12_twofluid_pumping_unification_and_field.ipynb
+          title: "12 · Two-fluid pumping unification"
         - file: notebooks/ch13_particle_migration_and_ll_formation.ipynb
+          title: "13 · Particle migration (SIPM)"
         - file: notebooks/ch14_ll_identifiability_and_error_propagation.ipynb
+          title: "14 · LL identifiability & uncertainty"
         - file: notebooks/ch15_nozzles_rectangular_dies_and_annular_mixers.ipynb
-    - title: "Part IV: 3D Concrete Printing & Hardened Mechanics"
+          title: "15 · Nozzles, dies & annular mixers"
+    - title: "Part IV — 3D Concrete Printing & Hardened Mechanics"
       children:
         - file: notebooks/ch16_viscoelastic_extrudate_swell.ipynb
+          title: "16 · Viscoelastic extrudate swell"
         - file: notebooks/ch17_multilayer_evp_and_coreshell_printability.ipynb
+          title: "17 · Multi-layer EVP & core–shell 3DCP"
         - file: notebooks/ch18_curing_offearth_3dp_and_wall_buckling.ipynb
+          title: "18 · Off-Earth curing & wall buckling"
         - file: notebooks/ch19_reinforced_3dcp_beams_and_interlayers.ipynb
+          title: "19 · Reinforced 3DCP beams & interlayers"
         - file: notebooks/ch20_minimass_graphic_statics_and_convex_fela.ipynb
-    - file: docs/references.md
+          title: "20 · Minimass trusses & convex FELA"
+    - title: "Worked Solutions (60 Exercises)"
+      children:
+        - file: solutions/ch01_suspensions_and_unified_viscoplasticity_solutions.ipynb
+          title: "Sol 01 · Suspensions & viscoplasticity"
+        - file: solutions/ch02_thixotropy_and_evp_kinetics_solutions.ipynb
+          title: "Sol 02 · Thixotropy & EVP kinetics"
+        - file: solutions/ch03_couette_inverse_and_asymptotics_solutions.ipynb
+          title: "Sol 03 · Couette inverse & asymptotics"
+        - file: solutions/ch04_partial_plug_tikhonov_and_uncertainty_solutions.ipynb
+          title: "Sol 04 · Partial plug & Tikhonov"
+        - file: solutions/ch05_vanes_ribs_and_twofluid_tribometry_solutions.ipynb
+          title: "Sol 05 · Ribbed rotors & tribometry"
+        - file: solutions/ch06_tall_cone_slump_mechanics_solutions.ipynb
+          title: "Sol 06 · Tall-cone slump mechanics"
+        - file: solutions/ch07_slump_flow_spreading_and_t500_solutions.ipynb
+          title: "Sol 07 · Slump-flow spreading & T500"
+        - file: solutions/ch08_lcpc_channel_and_formwork_pressure_solutions.ipynb
+          title: "Sol 08 · LCPC box & formwork pressure"
+        - file: solutions/ch09_vfunnel_marsh_cone_and_lbox_solutions.ipynb
+          title: "Sol 09 · V-funnel efflux & L-box"
+        - file: solutions/ch10_squeeze_plastometry_and_btrheom_solutions.ipynb
+          title: "Sol 10 · Squeeze & BTRHEOM"
+        - file: solutions/ch11_single_fluid_pipe_and_tozzi_hartt_solutions.ipynb
+          title: "Sol 11 · Single-fluid pipe & Tozzi–Hartt"
+        - file: solutions/ch12_twofluid_pumping_unification_and_field_solutions.ipynb
+          title: "Sol 12 · Two-fluid pumping unification"
+        - file: solutions/ch13_particle_migration_and_ll_formation_solutions.ipynb
+          title: "Sol 13 · Particle migration (SIPM)"
+        - file: solutions/ch14_ll_identifiability_and_error_propagation_solutions.ipynb
+          title: "Sol 14 · LL identifiability & uncertainty"
+        - file: solutions/ch15_nozzles_rectangular_dies_and_annular_mixers_solutions.ipynb
+          title: "Sol 15 · Nozzles, dies & annular mixers"
+        - file: solutions/ch16_viscoelastic_extrudate_swell_solutions.ipynb
+          title: "Sol 16 · Viscoelastic extrudate swell"
+        - file: solutions/ch17_multilayer_evp_and_coreshell_printability_solutions.ipynb
+          title: "Sol 17 · Multi-layer EVP & core–shell"
+        - file: solutions/ch18_curing_offearth_3dp_and_wall_buckling_solutions.ipynb
+          title: "Sol 18 · Off-Earth curing & buckling"
+        - file: solutions/ch19_reinforced_3dcp_beams_and_interlayers_solutions.ipynb
+          title: "Sol 19 · Reinforced 3DCP beams"
+        - file: solutions/ch20_minimass_graphic_statics_and_convex_fela_solutions.ipynb
+          title: "Sol 20 · Minimass trusses & FELA"
+    - title: "Appendices"
+      children:
+        - file: docs/notation.md
+          title: "Notation & Dimensionless Groups"
+        - file: docs/validation.md
+          title: "Independent Validation Checks"
+        - file: docs/references.md
+          title: "Primary Bibliography"
 site:
   template: book-theme
-  title: "engrheoconcrete"
+  title: "Computational Rheology and Mechanics of Concrete"
+  options:
+    logo_text: "Concrete Rheology by Computing"

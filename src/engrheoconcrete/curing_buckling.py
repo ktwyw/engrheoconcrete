@@ -6,7 +6,7 @@ Implements:
       and Ross 128b gravities (Mollah, Seta & Spangenberg, 2026, Acta Astronautica 244,
       524-538).
     - Exact Greenhill (1881) / Suiker (2018) self-weight critical buckling height
-      H_cr = (7.837347 * E * I / (rho * g * A))^(1/3) for uniform vertical walls.
+      H_cr = (7.83734743894348 * E * I / (rho * g * A))^(1/3) for uniform vertical walls.
     - 1D C^1 Hermite cubic Euler-Bernoulli beam FEM generalized eigenvalue solver for
       Suiker (2018, Int. J. Mech. Sci. 137, 145-170) & Roussel (2018) wall buildability,
       coupling age-hardening stiffness E(z) = E_0 + E_dot * (H - z)/V_up against plastic
@@ -35,7 +35,7 @@ from .evp_deposition import (
 )
 
 # Exact Greenhill dimensionless self-weight cantilever buckling eigenvalue (3 * j_{-1/3, 1} / 2)^2
-GREENHILL_SELF_WEIGHT_FACTOR: float = 7.8373474390489
+GREENHILL_SELF_WEIGHT_FACTOR: float = 7.83734743894348
 
 
 @dataclass(frozen=True)
@@ -97,8 +97,8 @@ def greenhill_uniform_wall_critical_height(
     """Exact Greenhill (1881) / Suiker (2018) self-weight elastic buckling height H_cr [m] for uniform E."""
     if e_modulus_pa <= 0.0 or wall_width_m <= 0.0 or rho_kg_m3 <= 0.0 or g_m_s2 <= 0.0:
         raise ValueError("Modulus, wall width, density, and gravity must be strictly positive.")
-    i_over_a = (wall_width_m**2) / 12.0
-    return float(((GREENHILL_SELF_WEIGHT_FACTOR * e_modulus_pa * i_over_a) / (rho_kg_m3 * g_m_s2)) ** (1.0 / 3.0))
+    inertia_over_area = (wall_width_m**2) / 12.0
+    return float(((GREENHILL_SELF_WEIGHT_FACTOR * e_modulus_pa * inertia_over_area) / (rho_kg_m3 * g_m_s2)) ** (1.0 / 3.0))
 
 
 def _wall_buckling_load_multiplier(
@@ -146,7 +146,7 @@ def _wall_buckling_load_multiplier(
 
     for e in range(n_elem):
         z_pts = (e + xi_q) * le
-        t_age = np.maximum(height_m - z_pts, 0.0) / max(vertical_build_rate_m_s, 1e-12)
+        t_age = np.maximum(height_m - z_pts, 0.0) / max(vertical_build_rate_m_s, 1e-30)
         e_loc = e0_pa + e_rate_pa_s * t_age
         n_comp = rho_kg_m3 * g_m_s2 * wall_width_m * np.maximum(height_m - z_pts, 0.0)
 
@@ -185,28 +185,31 @@ def solve_suiker_wall_stability(
 
     # 1. Elastic self-weight buckling height H_buckle solving lambda_cr(H) = 1.0
     h_lo = 0.1 * greenhill_uniform_wall_critical_height(e0_pa, wall_width_m, rho_kg_m3, g_m_s2)
-    h_hi = max(2.0 * h_lo, 0.20)
+    h_hi = 2.0 * h_lo
+    h_cap = 1e6 * max(h_lo, 1e-6)
     while _wall_buckling_load_multiplier(h_hi, wall_width_m, rho_kg_m3, g_m_s2, e0_pa, e_rate_pa_s, vertical_build_rate_m_s, n_elem) > 1.0:
         h_hi *= 2.2
-        if h_hi > 200.0:
+        if h_hi > h_cap:
             break
     if _wall_buckling_load_multiplier(h_hi, wall_width_m, rho_kg_m3, g_m_s2, e0_pa, e_rate_pa_s, vertical_build_rate_m_s, n_elem) > 1.0:
         h_buckle = float("inf")
     else:
-        h_buckle = float(
-            brentq(
-                lambda hv: _wall_buckling_load_multiplier(hv, wall_width_m, rho_kg_m3, g_m_s2, e0_pa, e_rate_pa_s, vertical_build_rate_m_s, n_elem)
-                - 1.0,
-                h_lo,
-                h_hi,
-                xtol=1e-8,
-                rtol=1e-8,
+        def _buckling_res(hv: float) -> float:
+            return (
+                _wall_buckling_load_multiplier(
+                    hv, wall_width_m, rho_kg_m3, g_m_s2, e0_pa, e_rate_pa_s, vertical_build_rate_m_s, n_elem
+                )
+                - 1.0
             )
-        )
+
+        h_buckle = float(brentq(_buckling_res, h_lo, h_hi, xtol=1e-12 * max(h_lo, 1e-30), rtol=1e-11))
 
     # 2. Plastic bottom-layer collapse height: (rho * g / sqrt(3)) * H = tau_0 + (A_thix / V_up) * H
-    net_grav_slope = (rho_kg_m3 * g_m_s2 / np.sqrt(3.0)) - (a_thix_pa_s / vertical_build_rate_m_s)
-    h_plastic = float(tau0_pa / net_grav_slope) if net_grav_slope > 1e-12 else float("inf")
+    grav_slope = rho_kg_m3 * g_m_s2 / np.sqrt(3.0)
+    thix_slope = a_thix_pa_s / vertical_build_rate_m_s
+    net_grav_slope = grav_slope - thix_slope
+    slope_scale = max(grav_slope, abs(thix_slope), 1e-300)
+    h_plastic = float(tau0_pa / net_grav_slope) if net_grav_slope > 1e-14 * slope_scale else float("inf")
 
     h_crit = min(h_buckle, h_plastic)
     mode = "elastic_buckling" if h_buckle <= h_plastic else "plastic_collapse"
@@ -223,7 +226,7 @@ def _biviscous_stokes_velocity(
     elems: np.ndarray,
     elem_tau_b: np.ndarray,
     eta_p: float,
-    gdot_c: float,
+    gdot_c: np.ndarray | float,
     rho: float,
     gravity: float,
     dir_dofs: np.ndarray,
@@ -243,7 +246,7 @@ def _biviscous_stokes_velocity(
     dy_deta = ye @ _DN_DETA_Q1.T
     dz_dxi = ze @ _DN_DXI_Q1.T
     dz_deta = ze @ _DN_DETA_Q1.T
-    det_j = np.maximum(1e-13, dy_dxi * dz_deta - dy_deta * dz_dxi)
+    det_j = np.maximum(1e-14, dy_dxi * dz_deta - dy_deta * dz_dxi)
     inv_det = 1.0 / det_j
 
     dn_dy = (dz_deta[:, :, None] * _DN_DXI_Q1[None, :, :] - dz_dxi[:, :, None] * _DN_DETA_Q1[None, :, :]) * inv_det[:, :, None]
@@ -253,7 +256,7 @@ def _biviscous_stokes_velocity(
     dy0_deta = ye @ _DN0_DETA_Q1
     dz0_dxi = ze @ _DN0_DXI_Q1
     dz0_deta = ze @ _DN0_DETA_Q1
-    det_j0 = np.maximum(1e-13, dy0_dxi * dz0_deta - dy0_deta * dz0_dxi)
+    det_j0 = np.maximum(1e-14, dy0_dxi * dz0_deta - dy0_deta * dz0_dxi)
     inv_det0 = 1.0 / det_j0
     dn0_dy = (dz0_deta[:, None] * _DN0_DXI_Q1[None, :] - dz0_dxi[:, None] * _DN0_DETA_Q1[None, :]) * inv_det0[:, None]
     dn0_dz = (-dy0_deta[:, None] * _DN0_DXI_Q1[None, :] + dy0_dxi[:, None] * _DN0_DETA_Q1[None, :]) * inv_det0[:, None]
@@ -283,19 +286,21 @@ def _biviscous_stokes_velocity(
     free_mask[dir_dofs] = False
     free_dofs = np.where(free_mask)[0]
 
-    mu_gp = np.repeat((eta_p + elem_tau_b / gdot_c)[:, None], 4, axis=1)
+    gdot_c_el = np.broadcast_to(np.asarray(gdot_c, dtype=float), (ne,))
+    mu_gp = np.repeat((eta_p + elem_tau_b / gdot_c_el)[:, None], 4, axis=1)
     vel = np.zeros(n_dof, dtype=float)
     vel[dir_dofs] = dir_vals
     mass_lump = np.sum(det_j[:, :, None] * _N_Q1[None, :, :], axis=1)
 
     for _it in range(n_picard):
         mu_el_mean = np.mean(mu_gp, axis=1)
-        kappa_pen = 60.0 * mu_el_mean
+        # Stiff selective-reduced B-bar bulk penalty enforces div(v) ~ 0 natively without post-step area hacks
+        kappa_pen = 5000.0 * mu_el_mean
         k_vol_el = (4.0 * det_j0 * kappa_pen)[:, None, None] * (b_vol[:, :, None] * b_vol[:, None, :])
 
         w_2mu = det_j * (2.0 * mu_gp)
-        cb = np.einsum("st,eqtj->eqsj", _C_DEV, b_gp)
-        k_dev_el = np.einsum("eq,eqsi,eqsj->eij", w_2mu, b_gp, cb)
+        cb_mat = np.einsum("st,eqtj->eqsj", _C_DEV, b_gp)
+        k_dev_el = np.einsum("eq,eqsi,eqsj->eij", w_2mu, b_gp, cb_mat)
         k_el = k_dev_el + k_vol_el
 
         if out_of_plane_drag is not None:
@@ -304,8 +309,10 @@ def _biviscous_stokes_velocity(
                 k_el[:, 2 * a, 2 * a] += drag_w
                 k_el[:, 2 * a + 1, 2 * a + 1] += drag_w
 
-        k_mat = sp.csc_matrix((k_el.ravel(), (ii, jj)), shape=(n_dof, n_dof))
-        rhs_free = f_ext[free_dofs] - k_mat[free_dofs][:, dir_dofs] @ dir_vals
+        # Normalize linear system by median viscosity scale so SuperLU pivoting is strictly invariant to stress unit scaling
+        mu_scale = max(float(np.median(mu_el_mean)), 1e-300)
+        k_mat = sp.csc_matrix(((k_el / mu_scale).ravel(), (ii, jj)), shape=(n_dof, n_dof))
+        rhs_free = (f_ext[free_dofs] / mu_scale) - k_mat[free_dofs][:, dir_dofs] @ dir_vals
 
         vel_next = np.zeros(n_dof, dtype=float)
         vel_next[dir_dofs] = dir_vals
@@ -313,8 +320,8 @@ def _biviscous_stokes_velocity(
 
         ve = vel_next[edofs]
         d_2d = np.einsum("eqsi,ei->eqs", b_gp, ve)
-        gdot = np.sqrt(2.0 * (d_2d[:, :, 0] ** 2 + d_2d[:, :, 1] ** 2) + d_2d[:, :, 2] ** 2 + 1e-18)
-        mu_target = eta_p + elem_tau_b[:, None] / np.maximum(gdot, gdot_c)
+        gdot = np.sqrt(2.0 * (d_2d[:, :, 0] ** 2 + d_2d[:, :, 1] ** 2) + d_2d[:, :, 2] ** 2)
+        mu_target = eta_p + elem_tau_b[:, None] / np.maximum(gdot, gdot_c_el[:, None])
         mu_gp = 0.35 * mu_gp + 0.65 * mu_target
         vel = vel_next
 
@@ -324,11 +331,8 @@ def _biviscous_stokes_velocity(
 def _smooth_layer_interiors(
     coords: np.ndarray,
     layer_maps: list[np.ndarray],
-    n_weld: int,
-    target_areas: list[float],
-    elems: np.ndarray,
-    elem_layer_id: np.ndarray,
 ) -> np.ndarray:
+    """Apply boundary-preserving Coons transfinite interior mesh quality smoothing without altering boundary contour."""
     out = coords.copy()
     for mp in layer_maps:
         nz_l, nx_l = mp.shape[0] - 1, mp.shape[1] - 1
@@ -353,18 +357,6 @@ def _smooth_layer_interiors(
         )
         blk[1:-1, 1:-1, :] = 0.35 * blk[1:-1, 1:-1, :] + 0.65 * coons[1:-1, 1:-1, :]
         out[mp[1:-1, 1:-1]] = blk[1:-1, 1:-1]
-
-        z_crown = float(out[mp[-1, 0], 1])
-        for j_r in range(nz_l + 1):
-            z_cap = float(out[mp[j_r, 0], 1]) + 0.04 * (z_crown / max(nz_l, 1))
-            out[mp[j_r, :], 1] = np.minimum(out[mp[j_r, :], 1], z_cap)
-
-    total_target = float(np.sum(target_areas))
-    total_cur = _polygon_area_elems(out, elems)
-    if total_cur > 1e-12:
-        g_ratio = float(np.clip(total_target / total_cur, 0.92, 1.12))
-        if abs(g_ratio - 1.0) > 1e-4:
-            out[:, 0] *= g_ratio
     return out
 
 
@@ -407,7 +399,6 @@ def simulate_regolith_printing(
     top_row_nodes: np.ndarray | None = None
     layer_maps: list[np.ndarray] = []
     layer_birth_times: list[float] = []
-    target_half_areas: list[float] = []
 
     contours_mm: list[np.ndarray] = []
     areas_mm2: list[float] = []
@@ -435,7 +426,6 @@ def simulate_regolith_printing(
         )
         layer_maps.append(mp_k)
         layer_birth_times.append(t_now)
-        target_half_areas.append(half_area)
 
         sym_nodes = sorted({int(mp[j, 0]) for mp in layer_maps for j in range(mp.shape[0])})
 
@@ -462,7 +452,7 @@ def simulate_regolith_printing(
                 dir_map[2 * nid] = 0.0
             for i in range(nx_l + 1):
                 nid = int(layer_maps[0][0, i])
-                if i <= n_weld or coords[nid, 1] <= 1e-6:
+                if i <= n_weld or coords[nid, 1] <= 1e-6 * h_m:
                     dir_map[2 * nid] = 0.0
                     dir_map[2 * nid + 1] = -coords[nid, 1] / dt_sq
 
@@ -481,14 +471,15 @@ def simulate_regolith_printing(
                 mixture.eta_p,
                 gdot_c,
                 mixture.rho,
-                0.0 if k == 1 else gravity,
+                gravity,
                 d_dofs,
                 d_vals,
                 out_of_plane_drag=drag_3d,
             )
             coords = coords + dt_sq * vel.reshape(-1, 2)
+            coords[:, 0] = np.maximum(0.0, coords[:, 0])
             coords[:, 1] = np.maximum(0.0, coords[:, 1])
-            coords = _smooth_layer_interiors(coords, layer_maps, n_weld, target_half_areas, elems, elem_layer_id)
+            coords = _smooth_layer_interiors(coords, layer_maps)
 
         if k == 1 and w_b1_ref is None:
             w_b1_ref = _measure_bottom_layer_width_mm(coords, layer_maps[0])
@@ -500,31 +491,37 @@ def simulate_regolith_printing(
 
         rem_travel_s = max(0.0, pass_time_s - (0.35 * d_m / v_m))
         total_hold_s = rem_travel_s + post_layer_wait_s
-        if total_hold_s > 1e-6:
+        if total_hold_s > 1e-9:
             p_h_est = mixture.rho * gravity * (k * h_m)
-            slump_ratio = p_h_est / max(mixture.tau_0, 1.0)
-            n_hold = 24 if (post_layer_wait_s > 10.0 or slump_ratio > 6.0) else 10
-            dt_hold = total_hold_s / n_hold
-            for _hstep in range(n_hold):
-                t_now += dt_hold
+            slump_ratio = p_h_est / max(mixture.tau_0, 1e-30 * max(p_h_est, 1e-30))
+            n_hold_nom = 24 if (post_layer_wait_s > 10.0 or slump_ratio > 6.0) else 10
+            dt_nom = total_hold_s / n_hold_nom
+            cfl_cap = 0.14 * h_m
+            t_rem = total_hold_s
+            n_sub_guard = 0
+
+            while t_rem > 1e-12 * total_hold_s and n_sub_guard < 400:
+                n_sub_guard += 1
+                dt_try = min(dt_nom, t_rem)
                 elem_tau_b = np.empty(len(elems), dtype=float)
                 for lid in range(1, k + 1):
-                    tc_l = max(0.0, t_now - layer_birth_times[lid - 1])
+                    tc_l = max(0.0, (t_now + 0.5 * dt_try) - layer_birth_times[lid - 1])
                     elem_tau_b[elem_layer_id == lid] = mixture.tau_0 + curing_alpha_pa_s * tc_l
 
                 z_top_cur = float(np.max(coords[:, 1]))
                 el_zc = np.mean(coords[elems, 1], axis=1)
                 p_hydro_local = mixture.rho * gravity * np.maximum(0.0, z_top_cur - el_zc)
-                eff_gdot_c = np.where(elem_tau_b > p_hydro_local, gdot_c * 0.12, gdot_c)
+                ratio_tau = elem_tau_b / np.maximum(p_hydro_local, 1e-30 * np.maximum(elem_tau_b, 1e-300))
+                eff_gdot_c = gdot_c * (0.12 + 0.88 / (1.0 + np.minimum(ratio_tau, 1e6) ** 4))
 
                 dir_map = {}
                 for nid in sym_nodes:
                     dir_map[2 * nid] = 0.0
                 for i in range(nx_l + 1):
                     nid = int(layer_maps[0][0, i])
-                    if i <= n_weld or coords[nid, 1] <= 1e-6:
+                    if i <= n_weld or coords[nid, 1] <= 1e-6 * h_m:
                         dir_map[2 * nid] = 0.0
-                        dir_map[2 * nid + 1] = -coords[nid, 1] / dt_hold
+                        dir_map[2 * nid + 1] = 0.0
 
                 d_dofs = np.asarray(sorted(dir_map.keys()), dtype=int)
                 d_vals = np.asarray([dir_map[d] for d in d_dofs], dtype=float)
@@ -541,15 +538,20 @@ def simulate_regolith_printing(
                     d_vals,
                     out_of_plane_drag=None,
                 )
-                step_disp = dt_hold * vel.reshape(-1, 2)
-                max_step_norm = float(np.max(np.linalg.norm(step_disp, axis=1)))
-                cfl_cap = 0.14 * h_m
-                if max_step_norm > cfl_cap:
-                    step_disp *= cfl_cap / max_step_norm
-                coords = coords + step_disp
+                v_xy = vel.reshape(-1, 2)
+                v_max = float(np.max(np.linalg.norm(v_xy, axis=1)))
+                if v_max * dt_try > cfl_cap:
+                    dt_actual = max(cfl_cap / v_max, 1e-3 * total_hold_s)
+                    dt_actual = min(dt_actual, dt_try)
+                else:
+                    dt_actual = dt_try
+
+                coords = coords + dt_actual * v_xy
                 coords[:, 0] = np.maximum(0.0, coords[:, 0])
                 coords[:, 1] = np.maximum(0.0, coords[:, 1])
-                coords = _smooth_layer_interiors(coords, layer_maps, n_weld, target_half_areas, elems, elem_layer_id)
+                coords = _smooth_layer_interiors(coords, layer_maps)
+                t_now += dt_actual
+                t_rem -= dt_actual
                 if w_b1_ref is not None:
                     time_hist.append(t_now)
                     w_hist.append(_measure_bottom_layer_width_mm(coords, layer_maps[0]))

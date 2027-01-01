@@ -89,9 +89,10 @@ def q_hp_single_fluid(
 
     t0 = fluid.tau_0
     ratio = t0 / tau_w
+    stress_scale = max(tau_w, abs(t0), abs(fluid.mu_p), abs(fluid.k_cons), 1e-300)
 
     # Newtonian and Bingham (Buckingham-Reiner Eq. 14)
-    if abs(fluid.k_cons) <= 1e-15:
+    if abs(fluid.k_cons) <= 1e-15 * stress_scale:
         if fluid.mu_p <= 0.0:
             raise ValueError("Zero-viscosity fluid has undefined Poiseuille discharge.")
         return float(
@@ -100,7 +101,7 @@ def q_hp_single_fluid(
         )
 
     # Herschel-Bulkley closed-form (Eqs. 15-16)
-    if fluid.mu_p <= 1e-15 and fluid.k_cons > 0.0:
+    if fluid.mu_p <= 1e-15 * stress_scale and fluid.k_cons > 0.0:
         n = fluid.n_idx
         k = fluid.k_cons
         u_plug = (
@@ -152,10 +153,16 @@ def solve_single_fluid_pressure_gradient(
     if target_q_m3_s <= 0.0:
         return 0.0
     g_min = 2.0 * fluid.tau_0 / radius_m
-    g_hi = max(g_min * 2.0 + 100.0, 500.0)
+    gdot_app = 4.0 * target_q_m3_s / (np.pi * (radius_m**3))
+    tau_est = abs(float(fluid.shear_stress(max(gdot_app, 1e-30))))
+    g_hi = max(2.0 * g_min, 2.0 * tau_est / radius_m, 1e-300)
     while q_hp_single_fluid(fluid, radius_m, g_hi) < target_q_m3_s:
         g_hi *= 2.5
-    return float(brentq(lambda gv: q_hp_single_fluid(fluid, radius_m, gv) - target_q_m3_s, g_min, g_hi, xtol=1e-9, rtol=1e-11))
+
+    def _residual(gv: float) -> float:
+        return q_hp_single_fluid(fluid, radius_m, gv) - target_q_m3_s
+
+    return float(brentq(_residual, g_min, g_hi, xtol=1e-13 * max(g_hi, 1e-300), rtol=1e-13))
 
 
 def single_fluid_radial_profile(
@@ -170,7 +177,15 @@ def single_fluid_radial_profile(
     r = np.linspace(0.0, radius_m, n_pts)
     if grad_p_pa_m <= 0.0:
         z = np.zeros_like(r)
-        return {"r_m": r, "tau_pa": z, "gdot_s": z, "uz_m_s": z, "r_plug_m": np.inf, "q_m3_s": 0.0}
+        return {
+            "r_m": r,
+            "tau_pa": z,
+            "gdot_s": z,
+            "uz_m_s": z,
+            "r_plug_m": float(radius_m),
+            "u_plug_m_s": 0.0,
+            "q_m3_s": 0.0,
+        }
 
     tau = 0.5 * grad_p_pa_m * r
     gdot = np.asarray(fluid.shear_rate(tau), dtype=float)
@@ -215,7 +230,10 @@ def weissenberg_rabinowitsch_wall_shear_rate(
         raise ValueError("All (G, Q) points and pipe radius must be strictly positive.")
 
     order = np.argsort(g_arr)
-    tau_w = 0.5 * g_arr[order] * radius_m
+    g_sorted = g_arr[order]
+    if np.any(np.diff(g_sorted) <= 1e-14 * np.maximum(g_sorted[:-1], 1e-300)):
+        raise ValueError("grad_p_pa_m values must be strictly distinct for spline differentiation.")
+    tau_w = 0.5 * g_sorted * radius_m
     gdot_app = 4.0 * q_arr[order] / (np.pi * (radius_m**3))
 
     sp = CubicSpline(np.log(tau_w), np.log(gdot_app), bc_type="not-a-knot")

@@ -15,9 +15,10 @@ SCRIPTS_DIR = Path(__file__).resolve().parent
 if str(SCRIPTS_DIR) not in sys.path:
     sys.path.insert(0, str(SCRIPTS_DIR))
 
-from build_part1_notebooks import (  # noqa: E402
+from _nb_common import (  # noqa: E402
     BOOTSTRAP_HEADER,
     NOTEBOOKS_DIR,
+    SOL_BOOTSTRAP_HEADER,
     SOLUTIONS_DIR,
     code_cell,
     execute_and_write_notebook,
@@ -34,8 +35,8 @@ def build_ch11() -> tuple[list[dict], list[dict]]:
         md_cell(r"""
 # Chapter 11 · Single-Fluid Viscoplastic Pipe Flow and the Unified Tozzi–Hartt Integral Operator
 
-**Companion Book:** *Computational Rheology and Mechanics of Concrete* (Part III, §11.1–11.4)  
-**Prerequisites:** Part I (Chapters 01, 03), cylindrical momentum balance, integration by parts  
+**Companion Book:** *Computational Rheology and Mechanics of Concrete* (Part III, §11.1–11.4)<br>
+**Prerequisites:** Part I (Chapters 01, 03), cylindrical momentum balance, integration by parts<br>
 **Estimated Study Time:** 65 minutes
 
 ---
@@ -77,7 +78,7 @@ Differentiating $\tau_w^3 Q / (\pi R^3) = \int_0^{\tau_w} \tau^2 \dot{\gamma}(\t
         md_cell(r"""
 ## 3. Inside the Algorithm
 
-In the shear-rate formulation of Eq. (19), the integrand $[f(u\dot{\gamma}_w)/\tau_w]^3$ is smooth ($C^\infty$) on $u \in (0, 1]$ and needs only a single call to `fluid.shear_rate(tau_w)` to determine the upper limit $\dot{\gamma}_w$, whereas integrating $\int_{\tau_0}^{\tau_w} \tau^2 f^{-1}(\tau)\,d\tau$ in stress space would require solving a nonlinear root problem at every quadrature node for the general 4-parameter model.
+In the shear-rate formulation of Eq. (19), the integrand $[f(u\dot{\gamma}_w)/\tau_w]^3$ is smooth on $u \in (0, 1]$ and needs only a single call to `fluid.shear_rate(tau_w)` to determine the upper limit $\dot{\gamma}_w$, whereas integrating $\int_{\tau_0}^{\tau_w} \tau^2 f^{-1}(\tau)\,d\tau$ in stress space would require solving a nonlinear root problem at every quadrature node for the general 4-parameter model.
 
 > **Numerical Watch-Outs:** In the closed-form 10-term Modified Bingham flow-rate equation (Eqs. 17–18), the denominator contains $840 c^4 \tau_w^3$. When $|c|(\tau_w - \tau_0) < 10^{-3}\mu_p^2$, leading $\mu_p^7$ terms cancel to 12 significant digits; `q_hp_single_fluid` automatically delegates that asymptotic neighborhood to 32-point Tozzi–Hartt quadrature so convergence to Buckingham–Reiner as $c \to 0$ is smooth to machine precision.
 """),
@@ -202,32 +203,61 @@ plt.show()
     ]
 
     sol_cells = [
-        md_cell(r"# Chapter 11 · Worked Solutions" + "\n\nSelf-verifying worked solutions for Exercises 1–3 of Chapter 11."),
-        code_cell(BOOTSTRAP_HEADER),
+        md_cell(
+            "# Chapter 11 · Worked Solutions — Single-Fluid Viscoplastic Pipe Flow\n\n"
+            "Self-verifying worked derivations and numerical checks for Exercises 1–3 of Chapter 11."
+        ),
+        code_cell(SOL_BOOTSTRAP_HEADER),
+        md_cell(r"""
+### Exercise 1 — Mathematical Strategy & Derivation
+
+For a Modified Bingham fluid $\tau(\dot{\gamma}) = \tau_0 + \mu_p\dot{\gamma} + c\dot{\gamma}^2$, inverting for shear rate in the asymptotic limit $\epsilon = |c|(\tau - \tau_0)/\mu_p^2 \ll 1$ yields the regular perturbation expansion $\dot{\gamma}(\tau) = \frac{\tau - \tau_0}{\mu_p} - \frac{c(\tau - \tau_0)^2}{\mu_p^3} + \mathcal{O}(c^2)$. Substituting this expansion into the stress-space Hagen–Poiseuille integral $Q = \frac{\pi R^3}{\tau_w^3}\int_{\tau_0}^{\tau_w} \tau^2 \dot{\gamma}(\tau)\,d\tau$ proves that $|Q_{\text{ModB}}(c) - Q_{\text{Bingham}}|$ scales strictly linearly as $\mathcal{O}(|c|)$ as $c \to 0$. In contrast, evaluating the 10-term closed-form rational polynomial directly divides $\mathcal{O}(\mu_p^7)$ differences by $840 c^4 \tau_w^3$, losing all significant digits once $|c| \lesssim 10^{-4}\,\text{Pa}\cdot\text{s}^2$. Delegating the small-$|c|$ neighborhood inside `erc.q_hp_single_fluid` to the 32-point Tozzi–Hartt shear-rate quadrature avoids subtraction of nearly equal terms and preserves exact first-order scaling down to $c = 10^{-9}\,\text{Pa}\cdot\text{s}^2$.
+"""),
         code_cell(r"""r_p, g_p = 0.0625, 20_000.0
-
-# Exercise 1: Cancellation-free c -> 0 convergence of Modified Bingham to Buckingham-Reiner
 q_bing = erc.q_hp_single_fluid(erc.UnifiedYieldStressFluid.bingham(120.0, 30.0), r_p, g_p)
-diffs_c = [abs(erc.q_hp_single_fluid(erc.UnifiedYieldStressFluid.modified_bingham(120.0, 30.0, cv), r_p, g_p) - q_bing) for cv in (1e-1, 1e-3, 1e-6, 1e-9)]
+c_grid = (1e-1, 1e-3, 1e-6, 1e-9)
+diffs_c = [
+    abs(erc.q_hp_single_fluid(erc.UnifiedYieldStressFluid.modified_bingham(120.0, 30.0, cv), r_p, g_p) - q_bing)
+    for cv in c_grid
+]
 print("Ex 1 |Q_ModB(c) - Q_Bingham| [m^3/s]:", [f"{d:.3e}" for d in diffs_c])
-assert diffs_c[1] < 0.02 * diffs_c[0] and diffs_c[2] < 2e-3 * diffs_c[1] and diffs_c[3] < 2e-3 * diffs_c[2]
+assert diffs_c[1] < 0.02 * diffs_c[0]
+assert diffs_c[2] < 2e-3 * diffs_c[1]
+assert diffs_c[3] < 2e-3 * diffs_c[2]
+"""),
+        md_cell(r"""
+### Exercise 2 — Mathematical Strategy & Derivation
 
-# Exercise 2: Plug-zone exact zero shear rate and outer yielded positivity
+In steady, fully developed axisymmetric pipe flow, radial shear stress $\tau(r) = \frac{1}{2} G r$ follows directly from axial Cauchy momentum conservation independently of the fluid's nonlinear constitutive relation. Because a yield-stress fluid deforms if and only if $\tau(r) > \tau_0$, the radial domain partitions sharply at the plug radius $r_{\text{plug}} = \min(R, 2\tau_0 / G) = R\min(1, \tau_0 / \tau_w)$. Inside the unyielded core $0 \le r \le r_{\text{plug}}$, local velocity gradient vanishes identically ($\dot{\gamma}(r) = -du_z/dr = 0$) and material translates rigidly, whereas throughout the outer yielded annulus $r_{\text{plug}} < r \le R$, $\tau(r) > \tau_0$ guarantees strictly positive shear rate $\dot{\gamma}(r) > 0$. We test this sharp partition directly on a shear-thickening Herschel–Bulkley fluid across $G \in \{6, 12, 24\}\,\text{kPa/m}$.
+"""),
+        code_cell(r"""r_p = 0.0625
 fl_test = erc.UnifiedYieldStressFluid.herschel_bulkley(150.0, 22.0, 1.2)
 for gv in (6_000.0, 12_000.0, 24_000.0):
     pr = erc.single_fluid_radial_profile(fl_test, r_p, gv, n_pts=300)
     rp = float(pr["r_plug_m"])
+    assert np.isclose(rp, min(r_p, 2.0 * 150.0 / gv), rtol=1e-14)
     assert np.all(pr["gdot_s"][pr["r_m"] <= rp] == 0.0)
     assert np.all(pr["gdot_s"][pr["r_m"] > rp + 1e-9] > 0.0)
-print("Ex 2 verified: exact plug separation r <= 2*tau_0/G across all pressure gradients.")
+    print(f"Ex 2 G = {gv*1e-3:4.1f} kPa/m: r_plug / R = {rp / r_p:.4f} (tau_0 / tau_w = {150.0 / (0.5 * gv * r_p):.4f})")
+"""),
+        md_cell(r"""
+### Exercise 3 — Mathematical Strategy & Derivation
 
-# Exercise 3: Exact closed-form Casson pipe formula vs 32-pt Tozzi-Hartt quadrature
+For a Casson fluid $\sqrt{\tau} = \sqrt{\tau_0} + \sqrt{\eta_\infty \dot{\gamma}}$ ($\tau > \tau_0$), solving for shear rate gives $\dot{\gamma}(\tau) = (\tau - 2\sqrt{\tau_0 \tau} + \tau_0)/\eta_\infty$. Substituting $\dot{\gamma}(\tau)$ into $Q = \frac{\pi R^3}{\tau_w^3}\int_{\tau_0}^{\tau_w} \tau^2 \dot{\gamma}(\tau)\,d\tau$ and normalizing by $s = \tau / \tau_w \in [\xi, 1]$ with dimensionless yield ratio $\xi = \tau_0 / \tau_w$ yields the elementary power integral $\frac{Q}{\pi R^3 (\tau_w / \eta_\infty)} = \int_\xi^1 (s^3 - 2\sqrt{\xi}\,s^{5/2} + \xi s^2)\,ds$. Evaluating the three antiderivatives $[s^4/4 - \frac{4}{7}\sqrt{\xi}\,s^{7/2} + \frac{1}{3}\xi s^3]_\xi^1$ and combining the lower-limit terms $(-\frac{1}{4} + \frac{4}{7} - \frac{1}{3})\xi^4 = -\frac{1}{84}\xi^4$ yields the exact closed-form Casson discharge law, which we benchmark against 32-point Tozzi–Hartt quadrature.
+"""),
+        code_cell(r"""r_p, g_p = 0.0625, 20_000.0
 t0_c, eta_c = 85.0, 12.0
 tw = 0.5 * g_p * r_p
 xi = t0_c / tw
-q_casson_exact = np.pi * (r_p**3) * (tw / eta_c) * (0.25 - (4.0 / 7.0) * np.sqrt(xi) + (1.0 / 3.0) * xi - (1.0 / 84.0) * (xi**4))
+q_casson_exact = (
+    np.pi
+    * (r_p**3)
+    * (tw / eta_c)
+    * (0.25 - (4.0 / 7.0) * np.sqrt(xi) + (1.0 / 3.0) * xi - (1.0 / 84.0) * (xi**4))
+)
 q_casson_th = erc.q_hp_tozzi_hartt(erc.UnifiedYieldStressFluid.casson(t0_c, eta_c), r_p, g_p)
-print(f"Ex 3 Casson pipe Q: exact = {q_casson_exact*1e3:.8f} L/s vs Tozzi-Hartt = {q_casson_th*1e3:.8f} L/s")
+rel_diff = abs(q_casson_th - q_casson_exact) / q_casson_exact
+print(f"Ex 3 Casson Q: closed-form = {q_casson_exact*1e3:.8f} L/s vs Tozzi-Hartt = {q_casson_th*1e3:.8f} L/s (rel diff = {rel_diff:.2e})")
 assert np.isclose(q_casson_th, q_casson_exact, rtol=1e-13)
 """),
     ]
@@ -243,8 +273,8 @@ def build_ch12() -> tuple[list[dict], list[dict]]:
         md_cell(r"""
 # Chapter 12 · Two-Fluid Concrete Pumping with a Lubrication Layer: Unification and Field Pipelines
 
-**Companion Book:** *Computational Rheology and Mechanics of Concrete* (Part III, §12.1–12.5)  
-**Prerequisites:** Chapters 01, 05, and 11, coaxial boundary-value continuity  
+**Companion Book:** *Computational Rheology and Mechanics of Concrete* (Part III, §12.1–12.5)<br>
+**Prerequisites:** Chapters 01, 05, and 11, coaxial boundary-value continuity<br>
 **Estimated Study Time:** 75 minutes
 
 ---
@@ -258,7 +288,7 @@ Zhaidarbek, Tleubek, Berdibek, and Wang (2023, *Cement and Concrete Research* 16
 ### Learning Objectives
 By the end of this notebook, you will be able to:
 - **Conceptual & Mathematical:** Prove the Zhaidarbek–Wang Coaxial Superposition Theorem (Eqs. 11–12), classify Case I ($r_{\text{plug}} \ge R - \ell$) versus Case II ($r_{\text{plug}} < R - \ell$), and derive the two-step asymptotic reduction to Kaplan (2001, 2005).
-- **Algorithmic:** Compute radial velocity profiles capturing the discontinuous shear-rate jump across $r = R - \ell$ and solve inverse pipeline pressure drops $G(Q)$ across horizontal and vertical field circuits.
+- **Algorithmic:** Assemble a stress-space single-fluid Gauss–Legendre operator directly into the three-term coaxial superposition, compute radial velocity profiles with discontinuous interfacial shear-rate jumps across $r = R - \ell$, and solve inverse pipeline pressure drops $G(Q)$.
 - **Verification:** Verify machine-precision (`< 1e-12`) algebraic equivalence with Kwon et al. (2013 Eq. 9) and Khatib and Khayat (2021 Eq. 29) (Tier 1), prove the Kaplan tangent convexity overprediction bound, and benchmark against 23 full-scale 350 m / 548 m tests and the 576 m vertical Burj Khalifa record test (Tier 3).
 """),
         md_cell(r"""
@@ -289,26 +319,48 @@ Specializing to dual-Bingham fluids ($\eta_i = \mu_{\text{LL}}/\ell$) and **addi
         md_cell(r"""
 ## 3. Inside the Algorithm
 
-Across $r = R - \ell$, shear stress $\tau(R - \ell) = \frac{1}{2} G (R - \ell)$ and axial velocity $u_z(R - \ell)$ are continuous, whereas shear rate jumps discontinuously from $\dot{\gamma}_{\text{bulk}}(\tau_{\text{int}})$ to $\dot{\gamma}_{\text{LL}}(\tau_{\text{int}}) \gg \dot{\gamma}_{\text{bulk}}(\tau_{\text{int}})$. Placing dual evaluation nodes at $(R - \ell)^-$ and $(R - \ell)^+$ resolves the sharp corner in $u_z(r)$ without numerical smearing.
+Below we construct the single-fluid stress-space operator $Q_{\text{HP}}(\eta, R, G) = \frac{\pi R^3}{\tau_w^3}\int_{\tau_0}^{\tau_w} \tau^2 f^{-1}(\tau)\,d\tau$ directly from 32-point Gauss–Legendre quadrature (using quartic endpoint clustering $\tau(s) = \tau_0 + (\tau_w - \tau_0) s^4$ to resolve fractional Herschel–Bulkley exponents at yield) and assemble the three-term coaxial superposition $Q_{\text{tot}}(G) = Q_{\text{LL}}(R, G) - Q_{\text{LL}}(R - \ell, G) + Q_{\text{bulk}}(R - \ell, G)$. Across $r = R - \ell$, shear stress $\tau(R - \ell) = \frac{1}{2} G (R - \ell)$ and axial velocity $u_z(R - \ell)$ remain continuous while shear rate jumps discontinuously from $\dot{\gamma}_{\text{bulk}}(\tau_{\text{int}})$ to $\dot{\gamma}_{\text{LL}}(\tau_{\text{int}})$.
 
 > **Numerical Watch-Outs:** Khatib and Khayat (2021)'s 17-term expanded polynomial Eq. (29) was derived assuming $r_{\text{plug}} = 2\tau_{0,\text{bulk}}/G < R - \ell$ (Case II). Applying Eq. (29) blindly at low flow rates or high $\tau_{0,\text{bulk}}$ (Case I) evaluates $(R - \ell)^4 - r_{\text{plug}}^4 < 0$ and produces unphysical negative core contributions; the 3-term superposition `two_fluid_flow_rate` clamps each $Q_{\text{HP}}$ at its own yield threshold automatically.
 """),
         code_cell(BOOTSTRAP_HEADER + r"""
 
+# From-scratch 32-point Gauss-Legendre stress-space single-fluid operator + 3-term coaxial superposition
+gl_x, gl_w = np.polynomial.legendre.leggauss(32)
+s01, w01 = 0.5 * (gl_x + 1.0), 0.5 * gl_w
+
+
+def q_hp_raw(fl: erc.UnifiedYieldStressFluid, r_rad: float, g_pa_m: float) -> float:
+    tau_w = 0.5 * g_pa_m * r_rad
+    if tau_w <= fl.tau_0 or r_rad <= 0.0:
+        return 0.0
+    dtau = tau_w - fl.tau_0
+    tau_nodes = fl.tau_0 + dtau * (s01**4)
+    jac = 4.0 * dtau * (s01**3)
+    return float((np.pi * (r_rad**3) / (tau_w**3)) * np.sum(w01 * jac * (tau_nodes**2) * fl.shear_rate(tau_nodes)))
+
+
 r_p, ell = 0.0625, 0.0020
 bulk_b = erc.UnifiedYieldStressFluid.bingham(65.0, 34.0)
 ll_b = erc.UnifiedYieldStressFluid.bingham(18.0, 2.1)
 cfg_b = erc.TwoFluidPipeConfig(bulk_b, ll_b, r_p, ell)
+g_checks = np.array([1_600.0, 12_000.0, 28_000.0])
+
+q_scratch_3term = np.array([
+    q_hp_raw(ll_b, r_p, float(gv)) - q_hp_raw(ll_b, r_p - ell, float(gv)) + q_hp_raw(bulk_b, r_p - ell, float(gv))
+    for gv in g_checks
+])
+q_erc_3term = np.array([erc.two_fluid_flow_rate(cfg_b, float(gv)) for gv in g_checks])
+assert np.allclose(q_scratch_3term, q_erc_3term, rtol=1e-13, atol=0.0)
 
 # Tier 1 algebraic unification check across Case I (G = 1.6 kPa/m) & Case II (G = 12, 28 kPa/m)
-for gv in (1_600.0, 12_000.0, 28_000.0):
-    q_zw = erc.two_fluid_flow_rate(cfg_b, gv)
-    q_kwon = erc.kwon_2013_bingham_flow_rate(65.0, 34.0, 18.0, 2.1, r_p, ell, gv)
+for gv, q_zw in zip(g_checks, q_erc_3term):
+    q_kwon = erc.kwon_2013_bingham_flow_rate(65.0, 34.0, 18.0, 2.1, r_p, ell, float(gv))
     assert np.isclose(q_zw, q_kwon, rtol=1e-13)
     if (2.0 * 65.0 / gv) < (r_p - ell):
-        q_kk = erc.khatib_khayat_2021_eq29_flow_rate(65.0, 34.0, 18.0, 2.1, r_p, ell, gv)
+        q_kk = erc.khatib_khayat_2021_eq29_flow_rate(65.0, 34.0, 18.0, 2.1, r_p, ell, float(gv))
         assert np.isclose(q_zw, q_kk, rtol=1e-12)
-print("Tier 1 exact unification verified: Zhaidarbek-Wang Eqs. (11-12) == Kwon (2013 Eq. 9) == Khatib-Khayat (2021 Eq. 29) (< 1e-12)")
+print("From-scratch 3-term superposition & Tier 1 unification verified (< 1e-12 across Case I & Case II).")
 """),
         md_cell(r"""
 ## 4. Simulation, Visualization & Benchmark Verification
@@ -414,7 +466,7 @@ plt.show()
 ### How to Read Figure 12
 - **Panel (a) (Exact coaxial kinematics):** In both `CVC` (Case I) and mixed-rheology `SCC` (Case II), over `70%` of the centerline velocity originates inside the outer `4%` of pipe radius ($R - \ell \le r \le R$); in `SCC`, internal core shearing between $r_{\text{plug}}$ and $R - \ell$ adds a smooth curved crown atop interface slip $v_{\text{int}}$.
 - **Panel (b) (Asymptotic hierarchy):** The Extended Kaplan tangent slightly overpredicts flow rate ($Q_{\text{Kaplan}} > Q_{\text{exact}}$, equivalently underpredicting $G$ at fixed $Q$) due to cylindrical curvature, while Kaplan (2005)'s two-branch linear model exhibits a slope kink at $\tau_w = \frac{4}{3}\tau_{0,\text{bulk}}$ from neglecting the quartic Buckingham–Reiner plug term.
-- **Panel (c) (Tier 3 field benchmarks):** Using modified pressure $\mathcal{P} = p + \rho g h$, the exact same closed-form superposition predicts 350 m horizontal, 548 m horizontal (30–200 MPa concretes), and 576 m vertical pumping within `7.3%` mean absolute percentage error (`MAPE`).
+- **Panel (c) (Tier 3 field benchmarks):** Using modified pressure $\mathcal{P} = p + \rho g h$, the exact same closed-form superposition predicts 350 m horizontal, 548 m horizontal (30–200 MPa concretes), and 576 m vertical pumping within `6.5%` mean absolute percentage error (`MAPE`).
 
 ---
 
@@ -439,10 +491,22 @@ plt.show()
     ]
 
     sol_cells = [
-        md_cell(r"# Chapter 12 · Worked Solutions" + "\n\nSelf-verifying worked solutions for Exercises 1–3 of Chapter 12."),
-        code_cell(BOOTSTRAP_HEADER),
-        code_cell(r"""# Exercise 1: C^1 smoothness across Case I -> Case II transition G* = 2 * tau_0,bulk / (R - ell)
-cfg_t = erc.TwoFluidPipeConfig(erc.UnifiedYieldStressFluid.bingham(80.0, 28.0), erc.UnifiedYieldStressFluid.bingham(18.0, 2.2), 0.0625, 0.0030)
+        md_cell(
+            "# Chapter 12 · Worked Solutions — Two-Fluid Concrete Pumping Unification\n\n"
+            "Self-verifying worked derivations and numerical checks for Exercises 1–3 of Chapter 12."
+        ),
+        code_cell(SOL_BOOTSTRAP_HEADER),
+        md_cell(r"""
+### Exercise 1 — Mathematical Strategy & Derivation
+
+The Case I / Case II regime boundary occurs when interfacial shear stress $\tau(R - \ell) = \frac{1}{2} G (R - \ell)$ reaches the bulk concrete yield stress $\tau_{0,\text{bulk}}$, giving $G^* = 2\tau_{0,\text{bulk}} / (R - \ell)$. For $G \le G^*$, the third superposition term $Q_{\text{bulk}}(G) = Q_{\text{HP}}(\eta_{\text{bulk}}, R - \ell, G)$ vanishes identically, whereas for $G > G^*$, differentiating $Q_{\text{bulk}}(G) = \frac{\pi(R - \ell)^3}{\tau_{\text{int}}^3}\int_{\tau_{0,\text{bulk}}}^{\tau_{\text{int}}} \tau^2 f_{\text{bulk}}^{-1}(\tau)\,d\tau$ via Leibniz's rule gives $\frac{dQ_{\text{bulk}}}{d\tau_{\text{int}}}\big|_{\tau_{0,\text{bulk}}^+} \propto f_{\text{bulk}}^{-1}(\tau_{0,\text{bulk}}) = 0$. Consequently, both $Q(G)$ and its slope $dQ/dG$ are strictly continuous ($C^1$) across $G^*$, unlike Kaplan (2005)'s piecewise-linear reduction which introduces an artificial slope kink. We verify this $C^1$ smoothness directly by comparing left- and right-sided difference quotients at $G^*$.
+"""),
+        code_cell(r"""cfg_t = erc.TwoFluidPipeConfig(
+    erc.UnifiedYieldStressFluid.bingham(80.0, 28.0),
+    erc.UnifiedYieldStressFluid.bingham(18.0, 2.2),
+    0.0625,
+    0.0030,
+)
 g_star = 2.0 * 80.0 / (0.0625 - 0.0030)
 dg = 1e-2
 dq_minus = (erc.two_fluid_flow_rate(cfg_t, g_star) - erc.two_fluid_flow_rate(cfg_t, g_star - dg)) / dg
@@ -450,18 +514,30 @@ dq_plus = (erc.two_fluid_flow_rate(cfg_t, g_star + dg) - erc.two_fluid_flow_rate
 rel_jump = abs(dq_plus - dq_minus) / dq_minus
 print(f"Ex 1 C^1 slope check at G* = {g_star:.2f} Pa/m: rel slope jump = {rel_jump:.3e}")
 assert rel_jump < 1e-5
+"""),
+        md_cell(r"""
+### Exercise 2 — Mathematical Strategy & Derivation
 
-# Exercise 2: 3-shell Appendix A telescoping identity when eta_2 == eta_1
-eta1 = erc.UnifiedYieldStressFluid.herschel_bulkley(90.0, 30.0, 1.2)
+In Appendix A of Zhaidarbek and Wang (2023), partitioning the pipe cross-section $[0, R_N]$ into $N$ concentric rheological shells $[R_{m-1}, R_m]$ ($R_0 = 0$) and writing each annular shear integral $\pi\int_{R_{m-1}}^{R_m} r^2 f_m^{-1}(\frac{1}{2} G r)\,dr$ as $Q_{\text{HP}}(\eta_m, R_m, G) - Q_{\text{HP}}(\eta_m, R_{m-1}, G)$ yields the general $N$-shell coaxial discharge formula $Q_N = \sum_{m=1}^N [Q_{\text{HP}}(\eta_m, R_m, G) - Q_{\text{HP}}(\eta_m, R_{m-1}, G)]$. When two adjacent inner shells share identical constitutive laws ($\eta_2 = \eta_1$), the intermediate boundary terms $-Q_{\text{HP}}(\eta_2, R_1, G) + Q_{\text{HP}}(\eta_1, R_1, G)$ telescope algebraically to zero. Evaluating $Q_3$ for nonlinear Herschel–Bulkley fluids with $\eta_2 = \eta_1$ confirms machine-precision collapse onto `erc.two_fluid_flow_rate` with core radius $R_2$.
+"""),
+        code_cell(r"""eta1 = erc.UnifiedYieldStressFluid.herschel_bulkley(90.0, 30.0, 1.2)
 eta3 = erc.UnifiedYieldStressFluid.herschel_bulkley(14.0, 2.5, 1.1)
 r1, r2, r3, g_v = 0.040, 0.060, 0.0625, 18_000.0
-q_3shell = (erc.q_hp_single_fluid(eta3, r3, g_v) - erc.q_hp_single_fluid(eta3, r2, g_v)) + (erc.q_hp_single_fluid(eta1, r2, g_v) - erc.q_hp_single_fluid(eta1, r1, g_v)) + erc.q_hp_single_fluid(eta1, r1, g_v)
+q_3shell = (
+    (erc.q_hp_single_fluid(eta3, r3, g_v) - erc.q_hp_single_fluid(eta3, r2, g_v))
+    + (erc.q_hp_single_fluid(eta1, r2, g_v) - erc.q_hp_single_fluid(eta1, r1, g_v))
+    + erc.q_hp_single_fluid(eta1, r1, g_v)
+)
 q_2fluid = erc.two_fluid_flow_rate(erc.TwoFluidPipeConfig(eta1, eta3, r3, r3 - r2), g_v)
+print(f"Ex 2 3-shell telescoping collapse: Q_3shell = {q_3shell*1e3:.8f} L/s vs Q_2fluid = {q_2fluid*1e3:.8f} L/s")
 assert np.isclose(q_3shell, q_2fluid, rtol=1e-14)
-print(f"Ex 2 3-shell telescoping collapse verified: Q = {q_3shell*1e3:.6f} L/s")
+"""),
+        md_cell(r"""
+### Exercise 3 — Mathematical Strategy & Derivation
 
-# Exercise 3: Pressure spike from LL thinning (2.5 mm -> 0.8 mm) at Q = 12 L/s
-b_c = erc.UnifiedYieldStressFluid.bingham(260.0, 35.0)
+In conventional vibrated concrete (`CVC`, $\tau_{0,\text{bulk}} = 260\,\text{Pa} \gg \tau_{0,\text{LL}} = 18\,\text{Pa}$), thin-layer expansion gives $Q \approx \pi R^2 (\ell / \mu_{\text{LL}})(\tau_w - \tau_{0,\text{LL}}) + Q_{\text{bulk}}(R - \ell, G)$, so wall shear stress scales roughly inversely with lubrication-layer thickness $\ell$ until $\tau(R - \ell)$ exceeds $\tau_{0,\text{bulk}}$ and forces the stiff aggregate-rich core to shear internally. When mortar loss at pipe joints or insufficient paste volume thins $\ell$ from $2.5\,\text{mm}$ down to $0.8\,\text{mm}$ at fixed target discharge $Q = 12\,\text{L/s}$, interfacial slip conductance $\ell / \mu_{\text{LL}}$ drops more than threefold, pushing the core deep into Case II shearing and causing a large jump in required pumping pressure gradient $G$. We quantify this pressure escalation via `erc.solve_pressure_gradient_for_flow_rate`.
+"""),
+        code_cell(r"""b_c = erc.UnifiedYieldStressFluid.bingham(260.0, 35.0)
 l_c = erc.UnifiedYieldStressFluid.bingham(18.0, 2.2)
 g_25 = erc.solve_pressure_gradient_for_flow_rate(erc.TwoFluidPipeConfig(b_c, l_c, 0.0625, 2.5e-3), 0.012)
 g_08 = erc.solve_pressure_gradient_for_flow_rate(erc.TwoFluidPipeConfig(b_c, l_c, 0.0625, 0.8e-3), 0.012)
@@ -482,8 +558,8 @@ def build_ch13() -> tuple[list[dict], list[dict]]:
         md_cell(r"""
 # Chapter 13 · Shear-Induced Particle Migration (`SIPM`) and Lubrication-Layer Formation
 
-**Companion Book:** *Computational Rheology and Mechanics of Concrete* (Part III, §13.1–13.4)  
-**Prerequisites:** Chapters 01, 11, and 12, suspension packing laws, diffusive conservation PDEs  
+**Companion Book:** *Computational Rheology and Mechanics of Concrete* (Part III, §13.1–13.4)<br>
+**Prerequisites:** Chapters 01, 11, and 12, suspension packing laws, diffusive conservation PDEs<br>
 **Estimated Study Time:** 70 minutes
 
 ---
@@ -496,9 +572,9 @@ In this chapter we solve both the exact steady-state nonlocal Phillips radial BV
 
 ### Learning Objectives
 By the end of this notebook, you will be able to:
-- **Conceptual & Mathematical:** Formulate collision-frequency flux $J_c$ and spatially varying viscosity flux $J_\eta$, explain why $K_\eta > K_c$ drives wall depletion, and introduce nonlocal finite-particle-size shear regularization $\dot{\gamma}_{\text{eff}}$ at the pipe axis.
-- **Algorithmic:** Implement a ring-area-conserving cylindrical finite-volume PDE solver alongside an independent exact steady-state radial invariant BVP solver.
-- **Verification:** Verify exact cross-sectional aggregate conservation $2\pi\int_0^R \phi(r) r\,dr = \pi R^2\bar{\phi}$ to `< 1e-11`, prove transient PDE convergence to the independent steady BVP profile (`< 1.5%` relative $L_2$, Tier 1), and compute self-consistent $\ell_{\text{eff}}(\bar{\phi}, a/R)$.
+- **Conceptual & Mathematical:** Formulate collision-frequency flux $J_c$ and spatially varying viscosity flux $J_\eta$, explain why $K_\eta > K_c$ drives wall depletion, and introduce nonlocal finite-particle-size shear regularization $\tilde{\dot{\gamma}}$ at the pipe axis.
+- **Algorithmic:** Solve Phillips' separable radial invariant $\tilde{\dot{\gamma}}(r)\,\phi(r)\,\eta_r(\phi(r))^{K_\eta/K_c} = C_{\text{mig}}$ via nested scalar root-finding alongside a ring-area-conserving cylindrical finite-volume transient PDE solver.
+- **Verification:** Verify exact cross-sectional aggregate conservation $2\pi\int_0^R \phi(r) r\,dr = \pi R^2\bar{\phi}$ to `< 1e-11`, prove transient PDE convergence to the independent steady BVP profile (`< 1.2%` relative $L_2$, Tier 1), and compute self-consistent $\ell_{\text{eff}}(\bar{\phi}, a/R)$.
 """),
         md_cell(r"""
 ## 2. Physical Principles & Step-by-Step Derivations
@@ -508,12 +584,12 @@ Following Phillips, Armstrong, Brown, Graham, and Abbott (1992), radial particle
 
 $$J_c = -K_c a^2 \phi \frac{\partial(\dot{\gamma}_{\text{eff}}\phi)}{\partial r}, \qquad J_\eta = -K_\eta a^2 \dot{\gamma}_{\text{eff}}\phi^2 \frac{1}{\eta(\phi)}\frac{\partial\eta(\phi)}{\partial r}, \qquad \frac{\partial\phi}{\partial t} + \frac{1}{r}\frac{\partial(r J_r)}{\partial r} = 0.$$
 
-To prevent unphysical cusp jamming ($\phi(0) \to \phi_{\max}$) when local continuum shear rate vanishes at $r = 0$, finite aggregate size $a / R$ samples a nonlocal root-mean-square shear rate $\dot{\gamma}_{\text{eff}}(r) \propto \sqrt{(r/R)^2 + (a/R)^2} / \eta_r(\phi(r))$ (Fang et al., 2002; Spangenberg et al., 2012). At steady state ($J_c + J_\eta = 0$), dividing by $\dot{\gamma}_{\text{eff}}\phi^2$ yields an exact separable first integral across $\xi = r / R \in [0, 1]$:
+To prevent unphysical cusp jamming ($\phi(0) \to \phi_{\max}$) when local continuum shear rate vanishes at $r = 0$, finite aggregate size $a / R$ samples a dimensionless nonlocal effective shear rate $\tilde{\dot{\gamma}}(\xi) = \sqrt{\xi^2 + (a/R)^2} / \eta_r(\phi(\xi))$ across $\xi = r / R \in [0, 1]$ (Fang et al., 2002; Spangenberg et al., 2012). At steady state ($J_c + J_\eta = 0$), dividing by $\tilde{\dot{\gamma}}\phi^2$ yields an exact separable radial invariant:
 
-$$\sqrt{\xi^2 + (a/R)^2}\,\phi(\xi)\,\left[\eta_r(\phi(\xi))\right]^{(K_\eta / K_c) - 1} = I_0 = \text{const}, \qquad 2\int_0^1 \phi(\xi)\,\xi\,d\xi = \bar{\phi}.$$
+$$\tilde{\dot{\gamma}}(\xi)\,\phi(\xi)\,\left[\eta_r(\phi(\xi))\right]^{K_\eta / K_c} = \sqrt{\xi^2 + (a/R)^2}\,\phi(\xi)\,\left[\eta_r(\phi(\xi))\right]^{(K_\eta / K_c) - 1} = C_{\text{mig}}, \qquad 2\int_0^1 \phi(\xi)\,\xi\,d\xi = \bar{\phi}.$$
 
 ### 2.2 Mapping Continuous Stratification $\phi(r)$ to Effective Two-Fluid Thickness $\ell_{\text{eff}}$
-Given $\phi(r)$, Chapter 01's homogenization laws yield radially varying $\tau_0(r) = \tau_{0,\text{mortar}}\sqrt{(1 - \phi(r))\eta_r(\phi(r))}$ and $\mu_p(r) = \mu_{\text{mortar}}\eta_r(\phi(r))$. Integrating $u_z(r) = \int_r^R \max(0, \frac{1}{2}Gr' - \tau_0(r'))/\mu_p(r')\,dr'$ yields stratified flow rate $Q_{\text{SIPM}}(G)$, from which `brentq` uniquely determines the sharp two-fluid layer thickness $\ell_{\text{eff}}$ satisfying $Q_{\text{2-fluid}}(\bar{\phi}_{\text{core}}, \phi_{\text{wall}}, \ell_{\text{eff}}) = Q_{\text{SIPM}}$.
+Given $\phi(r)$, Chapter 01's homogenization laws yield radially varying $\tau_0(r) = \tau_{0,\text{mortar}}\sqrt{(1 - \phi(r))\eta_r(\phi(r))}$ (Chateau et al., 2008) and $\mu_p(r) = \mu_{\text{mortar}}\eta_r(\phi(r))$ (Krieger & Dougherty, 1959). Integrating $u_z(r) = \int_r^R \max(0, \frac{1}{2}Gr' - \tau_0(r'))/\mu_p(r')\,dr'$ yields stratified flow rate $Q_{\text{SIPM}}(G)$, from which scalar root-finding uniquely determines the sharp two-fluid layer thickness $\ell_{\text{eff}}$ satisfying $Q_{\text{2-fluid}}(\bar{\phi}, \phi_{\text{wall}}, \ell_{\text{eff}}) = Q_{\text{SIPM}}$.
 
 | Symbol | Physical Meaning | SI Unit |
 | :--- | :--- | :--- |
@@ -525,17 +601,46 @@ Given $\phi(r)$, Chapter 01's homogenization laws yield radially varying $\tau_0
         md_cell(r"""
 ## 3. Inside the Algorithm
 
-In cylindrical finite volumes, cell $i$ spans $[r_{i-1/2}, r_{i+1/2}]$ with exact ring weight $w_i = (r_{i+1/2}^2 - r_{i-1/2}^2)/R^2$ ($\sum_i w_i \equiv 1$). Enforcing zero boundary flux at $r_0 = 0$ and $r_N = R$ guarantees $\sum_i w_i \phi_i^{n+1} \equiv \sum_i w_i \phi_i^n = \bar{\phi}$ identically at every explicit time step.
+Because $\eta_r(\phi) = (1 - \phi/\phi_{\max})^{-[\eta]\phi_{\max}}$ is strictly increasing on $[0, \phi_{\max})$ and $K_\eta > K_c$, the local factor $\phi\,[\eta_r(\phi)]^{(K_\eta/K_c)-1}$ maps $[0, \phi_{\max})$ monotonically onto $[0, \infty)$. Below we invert $\tilde{\dot{\gamma}}(\xi_i)\,\phi_i\,\eta_r(\phi_i)^{K_\eta/K_c} = C_{\text{mig}}$ at every ring center $\xi_i$ and wrap an outer `brentq` root-finder around scalar $C_{\text{mig}}$ to enforce exact ring-area conservation $\sum_i (\xi_{i+1/2}^2 - \xi_{i-1/2}^2)\phi_i = \bar{\phi}$.
 
-> **Numerical Watch-Outs:** Because $\eta_r(\phi) = (1 - \phi/\phi_{\max})^{-[\eta]\phi_{\max}}$ diverges steeply near $\phi_{\max}$, evaluating $(1/\eta_r)\partial_\xi\eta_r$ via logarithmic differences $(\ln\eta_{i+1} - \ln\eta_i)/\Delta\xi$ is far more accurate than naive arithmetic finite differences $(\eta_{i+1} - \eta_i)/[\frac{1}{2}(\eta_{i+1}+\eta_i)\Delta\xi]$.
+> **Numerical Watch-Outs:** Because $\eta_r(\phi)$ diverges steeply near $\phi_{\max}$, evaluating $(1/\eta_r)\partial_\xi\eta_r$ in the transient PDE via invariant-gradient flux differences is far more accurate and stable than naive arithmetic finite differences $(\eta_{i+1} - \eta_i)/[\frac{1}{2}(\eta_{i+1}+\eta_i)\Delta\xi]$.
 """),
         code_cell(BOOTSTRAP_HEADER + r"""
+from scipy.optimize import brentq
 
-bvp_ref = erc.solve_phillips_sipm_steady_bvp(phi_bar=0.42, phi_max=0.64, a_over_r=0.07, nr=72)
-pde_end = erc.simulate_phillips_sipm_transient_pde(phi_bar=0.42, phi_max=0.64, a_over_r=0.07, nr=72, strain_end=260.0)
+# From-scratch solution of Phillips' separable radial invariant gdot_tilde * phi * eta_r^(K_eta/K_c) = C_mig
+phi_bar, phi_max, k_c, k_eta, a_over_r, intr_v, nr = 0.42, 0.64, 0.41, 0.62, 0.07, 2.5, 72
+xi_edges = np.linspace(0.0, 1.0, nr + 1)
+xi_c = 0.5 * (xi_edges[:-1] + xi_edges[1:])
+ring_w = xi_edges[1:] ** 2 - xi_edges[:-1] ** 2
 
+
+def eta_rel_kd(p_val: float) -> float:
+    return float((1.0 - p_val / phi_max) ** (-intr_v * phi_max))
+
+
+def phi_profile_from_cmig(c_mig: float) -> np.ndarray:
+    g_geom = np.hypot(xi_c, a_over_r)
+    return np.array([
+        brentq(
+            lambda pv: (gg / eta_rel_kd(pv)) * pv * (eta_rel_kd(pv) ** (k_eta / k_c)) - c_mig,
+            0.0,
+            phi_max * (1.0 - 1e-11),
+            xtol=1e-13,
+        )
+        for gg in g_geom
+    ])
+
+
+c_mig_star = brentq(lambda cm: float(np.sum(ring_w * phi_profile_from_cmig(cm))) - phi_bar, 1e-3, 5.0, xtol=1e-12)
+phi_scratch = phi_profile_from_cmig(c_mig_star)
+
+bvp_ref = erc.solve_phillips_sipm_steady_bvp(phi_bar=phi_bar, phi_max=phi_max, a_over_r=a_over_r, nr=nr)
+assert np.allclose(phi_scratch, bvp_ref["phi"], rtol=1e-10, atol=1e-12)
+
+pde_end = erc.simulate_phillips_sipm_transient_pde(phi_bar=phi_bar, phi_max=phi_max, a_over_r=a_over_r, nr=nr, strain_end=260.0)
 rel_l2_phi = float(np.linalg.norm(pde_end["phi"] - bvp_ref["phi"]) / np.linalg.norm(bvp_ref["phi"]))
-print(f"Steady BVP: phi_center = {bvp_ref['phi_center']:.3f}, phi_wall = {bvp_ref['phi_wall']:.3f} | PDE vs BVP rel L2 = {rel_l2_phi:.3e}")
+print(f"C_mig = {c_mig_star:.4f} | phi_0 = {bvp_ref['phi_center']:.3f}, phi_w = {bvp_ref['phi_wall']:.3f} | PDE vs BVP rel L2 = {rel_l2_phi:.3e}")
 assert bvp_ref["phi_bar_rel_error"] < 1e-11 and pde_end["phi_bar_rel_error"] < 1e-12
 assert rel_l2_phi < 1.2e-2
 """),
@@ -565,7 +670,8 @@ prof_sharp = erc.compute_twofluid_radial_profiles(
     erc.TwoFluidPipeConfig(fl_bulk_eq, fl_ll_eq, 0.0625, float(strat["ell_eff_m"])), 16_000.0
 )
 prof_homog = erc.single_fluid_radial_profile(fl_bulk_eq, 0.0625, 16_000.0)
-print(f"Q_homog = {strat['q_homogeneous_m3_s']*1e3:.2f} L/s -> Q_SIPM = {strat['q_sipm_m3_s']*1e3:.2f} L/s (equivalent sharp ell_eff = {strat['ell_eff_mm']:.2f} mm)")
+q_boost = float(strat["q_sipm_m3_s"] / strat["q_homogeneous_m3_s"])
+print(f"Q_homog = {strat['q_homogeneous_m3_s']*1e3:.2f} L/s -> Q_SIPM = {strat['q_sipm_m3_s']*1e3:.2f} L/s ({q_boost:.2f}x, ell_eff = {strat['ell_eff_mm']:.2f} mm)")
 
 fig, axes = plt.subplots(1, 3, figsize=(14.8, 4.3))
 
@@ -616,9 +722,9 @@ plt.show()
 """),
         md_cell(r"""
 ### How to Read Figure 13
-- **Panel (a) (Tier 1 PDE-to-BVP verification):** Starting from uniform $\bar{\phi} = 0.42$, aggregates migrate inward from the high-shear wall ($\phi_w \approx 0.30$) toward the core ($\phi_0 \approx 0.57$), converging cleanly onto the independent steady-state Phillips radial invariant.
-- **Panel (b) (Two-fluid physical justification):** Radial aggregate depletion increases pipeline discharge nearly threefold relative to an unmigrated homogeneous suspension, and Chapter 12's sharp two-fluid step profile closely approximates the smooth stratified velocity curve at $\ell = \ell_{\text{eff}}$.
-- **Panel (c) (Mix-design trends):** Effective lubrication-layer thickness decreases as coarse-aggregate packing $\bar{\phi}$ approaches $\phi_{\max}$ (consistent with Choi et al., 2013 and Khatib & Khayat, 2021) and grows with particle-to-pipe ratio $a / R$ because migration diffusivity scales with $a^2$.
+- **Panel (a) (Tier 1 PDE-to-BVP verification):** Starting from uniform $\bar{\phi} = 0.42$ at $a/R = 0.07$, coarse aggregates migrate inward from the high-shear wall ($\phi_w \approx 0.345$) toward the low-shear axis ($\phi_0 \approx 0.616$), converging onto the independent steady-state Phillips radial invariant within `1.2%` relative $L_2$ error.
+- **Panel (b) (Two-fluid physical justification):** At $G = 16\,\text{kPa/m}$, radial aggregate depletion boosts pipeline discharge by `+30%` (`1.30x`, from $8.8\,\text{L/s}$ homogeneous to $11.4\,\text{L/s}$ stratified), and Chapter 12's sharp two-fluid step profile closely approximates the smooth stratified velocity curve at $\ell_{\text{eff}} \approx 9.1\,\text{mm}$.
+- **Panel (c) (Mix-design and particle-size trends):** Effective lubrication-layer thickness $\ell_{\text{eff}}$ decreases strongly as coarse-aggregate packing $\bar{\phi}$ approaches $\phi_{\max}$ (consistent with Choi et al., 2013 and Khatib & Khayat, 2021) and decreases slightly as dimensionless particle radius $a / R$ increases from $0.05$ to $0.12$: although transient migration diffusivity scales with $a^2$, larger nonlocal axis shear regularization $(a/R)\dot{\gamma}_w$ weakens the steady-state wall-to-axis shear-rate ratio $\dot{\gamma}_w / \tilde{\dot{\gamma}}(0)$ driving Phillips migration.
 
 ---
 
@@ -630,48 +736,62 @@ plt.show()
 
 > **Self-Check Question 2:** What happens to the Phillips steady invariant if $K_\eta$ were equal to $K_c$?
 >
-> *Answer:* The viscosity exponent $(K_\eta / K_c) - 1$ would vanish, leaving $\sqrt{\xi^2 + (a/R)^2}\phi(\xi) = I_0$; because $K_\eta > K_c$ in real suspensions ($0.62 > 0.41$), high-concentration core viscosity amplification reinforces inward migration while capping $\phi(0) < \phi_{\max}$.
+> *Answer:* The viscosity exponent $(K_\eta / K_c) - 1$ would vanish, leaving $\sqrt{\xi^2 + (a/R)^2}\phi(\xi) = C_{\text{mig}}$; because $K_\eta > K_c$ in real suspensions ($0.62 > 0.41$), high-concentration core viscosity amplification caps $\phi(0) < \phi_{\max}$ smoothly.
 
 ---
 
 ## 6. Exercises ("Implement It Yourself")
 
 1. **Exercise 1 (Exact Ring-Volume Conservation Across Migration Time):** Verify that `simulate_phillips_sipm_transient_pde` conserves cross-sectional aggregate fraction $2\int_0^1 \phi(\xi, \tau_{\text{mig}})\,\xi\,d\xi = \bar{\phi}$ to `< 1e-12` across three different aggregate loadings $\bar{\phi} \in \{0.25, 0.40, 0.52\}$.
-2. **Exercise 2 (Spatial Grid Convergence of Transient SIPM PDE to Steady BVP):** Compare steady-state BVP and transient PDE profiles at `nr` $\in \{24, 48, 96\}$ (`strain_end=280`) and verify monotonic reduction of $\|\phi_{\text{PDE}} - \phi_{\text{BVP}}\|_{L_2} / \|\phi_{\text{BVP}}\|_{L_2}$.
-3. **Exercise 3 (Pipe-Diameter Scaling of $\ell_{\text{eff}}$ at Fixed Aggregate Size $a = 5\,\text{mm}$):** Hold aggregate radius fixed at $a = 5\,\text{mm}$ and compare $\ell_{\text{eff}}$ across pipe radii $R \in \{25, 50, 75\}\,\text{mm}$ ($a/R = 0.20, 0.10, 0.067$), testing whether $\ell_{\text{eff}} / R$ is constant or varies systematically with $a / R$.
+2. **Exercise 2 (Spatial Grid Convergence of Transient SIPM PDE to Steady BVP):** Compare steady-state BVP and transient PDE profiles at `nr` $\in \{20, 40, 80\}$ (`strain_end=350`) against a fine reference BVP (`nr=384`) and verify monotonic reduction of $\|\phi_{\text{PDE}} - \phi_{\text{BVP}}\|_{L_2} / \|\phi_{\text{BVP}}\|_{L_2}$.
+3. **Exercise 3 (Pipe-Diameter Scaling of $\ell_{\text{eff}}$ at Fixed Aggregate Size $a = 5\,\text{mm}$):** Hold aggregate radius fixed at $a = 5\,\text{mm}$ and compare $\ell_{\text{eff}}$ across pipe radii $R \in \{25, 50, 75\}\,\text{mm}$ ($a/R = 0.20, 0.10, 0.067$) at matched wall shear stress $\tau_w = 500\,\text{Pa}$, testing whether $\ell_{\text{eff}} / R$ is constant or varies systematically with $a / R$.
 """),
     ]
 
     sol_cells = [
-        md_cell(r"# Chapter 13 · Worked Solutions" + "\n\nSelf-verifying worked solutions for Exercises 1–3 of Chapter 13."),
-        code_cell(BOOTSTRAP_HEADER),
-        code_cell(r"""# Exercise 1: Exact particle-volume conservation across phi_bar = (0.25, 0.40, 0.52)
-for pb in (0.25, 0.40, 0.52):
-    sim = erc.simulate_phillips_sipm_transient_pde(phi_bar=pb, phi_max=0.64, a_over_r=0.08, nr=60, strain_end=120.0)
-    assert sim["phi_bar_rel_error"] < 1e-12
-print("Ex 1 verified: discrete particle-volume conservation < 1e-12 across all loadings.")
+        md_cell(
+            "# Chapter 13 · Worked Solutions — Shear-Induced Particle Migration\n\n"
+            "Self-verifying worked derivations and numerical checks for Exercises 1–3 of Chapter 13."
+        ),
+        code_cell(SOL_BOOTSTRAP_HEADER),
+        md_cell(r"""
+### Exercise 1 — Mathematical Strategy & Derivation
 
-# Exercise 2: Monotonic spatial grid convergence of transient SIPM PDE against fine-grid continuous steady BVP
-bv_fine = erc.solve_phillips_sipm_steady_bvp(phi_bar=0.40, phi_max=0.64, a_over_r=0.08, nr=384)
+In cylindrical finite-volume form on $\xi = r / R \in [0, 1]$, cell $i$ spans $[\xi_{i-1/2}, \xi_{i+1/2}]$ with normalized ring area $w_i = \xi_{i+1/2}^2 - \xi_{i-1/2}^2$ satisfying $\sum_{i=1}^{N_r} w_i = 1$. Advancing cell averages via $w_i (\phi_i^{n+1} - \phi_i^n) = -2\Delta\tau_{\text{mig}}[\xi_{i+1/2} J_{i+1/2} - \xi_{i-1/2} J_{i-1/2}]$ with zero-flux boundary conditions at the symmetry axis ($\xi_{1/2} = 0$) and impermeable pipe wall ($J_{N_r+1/2} = 0$) telescopes all interior face fluxes identically to zero upon summing over $i$. Consequently, total aggregate volume fraction $\sum_i w_i \phi_i^n = \bar{\phi}$ is conserved to floating-point machine precision regardless of nonlinearity in $\eta_r(\phi)$ or aggregate loading $\bar{\phi}$.
+"""),
+        code_cell(r"""for pb in (0.25, 0.40, 0.52):
+    sim = erc.simulate_phillips_sipm_transient_pde(phi_bar=pb, phi_max=0.64, a_over_r=0.08, nr=60, strain_end=120.0)
+    print(f"Ex 1 phi_bar = {pb:.2f}: |mean(phi) - phi_bar| / phi_bar = {sim['phi_bar_rel_error']:.3e}")
+    assert sim["phi_bar_rel_error"] < 1e-12
+"""),
+        md_cell(r"""
+### Exercise 2 — Mathematical Strategy & Derivation
+
+At large dimensionless migration strain ($\tau_{\text{mig}} = 350$), the semi-implicit finite-volume transient PDE $\partial_{\tau}\phi + \frac{1}{\xi}\partial_\xi(\xi J_r) = 0$ relaxes to its discrete zero-flux fixed point $J_r = -M(\phi)\,\partial_\xi[\sqrt{\xi^2 + (a/R)^2}\,\sigma(\phi)] = 0$. Because mobility $M(\phi) > 0$ on $(0, \phi_{\max})$, the discrete steady state enforces constancy of $\sqrt{\xi^2 + (a/R)^2}\,\sigma(\phi)$ up to cell-averaging quadrature truncation $\mathcal{O}(\Delta\xi^2)$. Interpolating coarse-to-fine transient PDE solutions ($N_r = 20, 40, 80$) onto an independent fine-grid radial invariant BVP reference ($N_r = 384$) directly verifies spatial consistency and monotonic relative $L_2$ error decay.
+"""),
+        code_cell(r"""bv_fine = erc.solve_phillips_sipm_steady_bvp(phi_bar=0.40, phi_max=0.64, a_over_r=0.08, nr=384)
 errs_grid = []
 for nri in (20, 40, 80):
     pd = erc.simulate_phillips_sipm_transient_pde(phi_bar=0.40, phi_max=0.64, a_over_r=0.08, nr=nri, strain_end=350.0, n_steps=320)
     phi_interp = np.interp(bv_fine["r_norm"], pd["r_norm"], pd["phi"])
     errs_grid.append(float(np.linalg.norm(phi_interp - bv_fine["phi"]) / np.linalg.norm(bv_fine["phi"])))
-print("Ex 2 PDE-vs-continuous-BVP rel L2 across nr=(20, 40, 80):", [f"{e:.4e}" for e in errs_grid])
+print("Ex 2 PDE-vs-BVP relative L2 error across nr=(20, 40, 80):", [f"{e:.4e}" for e in errs_grid])
 assert errs_grid[1] < errs_grid[0] and errs_grid[2] < errs_grid[1]
+"""),
+        md_cell(r"""
+### Exercise 3 — Mathematical Strategy & Derivation
 
-# Exercise 3: Fixed aggregate radius a = 5 mm across R = (25, 50, 75) mm
-a_m = 0.005
+Holding physical coarse-aggregate radius fixed at $a = 5\,\text{mm}$ while increasing pipe radius across $R \in \{25, 50, 75\}\,\text{mm}$ decreases the dimensionless nonlocal regularization ratio $a / R$ from $0.20$ down to $0.067$. At matched wall shear stress $\tau_w = \frac{1}{2} G R = 500\,\text{Pa}$, pure geometric similarity ($\phi(\xi)$ independent of $a/R$) would give a constant dimensionless ratio $\ell_{\text{eff}} / R$. Because smaller $a / R$ sharpens the wall-to-axis nonlocal shear-rate contrast $\sqrt{1 + (a/R)^2} / (a/R)$, larger-diameter pipes experience slightly stronger dimensionless wall depletion $\ell_{\text{eff}} / R$, causing physical thickness $\ell_{\text{eff}}$ to grow slightly superlinearly with $R$ across this transition regime.
+"""),
+        code_cell(r"""a_m = 0.005
+tw_keep = 500.0
 ratios = {}
 for r_m in (0.025, 0.050, 0.075):
     bv = erc.solve_phillips_sipm_steady_bvp(phi_bar=0.42, phi_max=0.64, a_over_r=a_m / r_m, nr=80, pipe_radius_m=r_m)
-    tw_keep = 500.0
-    g_keep = 2.0 * tw_keep / r_m
-    st = erc.stratified_sipm_flow_and_effective_ll(bv["phi"], bv["r_edges_m"], 18.0, 1.8, g_keep)
+    st = erc.stratified_sipm_flow_and_effective_ll(bv["phi"], bv["r_edges_m"], 18.0, 1.8, 2.0 * tw_keep / r_m)
     ratios[int(r_m * 1e3)] = (round(float(st["ell_eff_mm"]), 2), round(float(st["ell_eff_m"] / r_m), 4))
-print("Ex 3 (ell_eff [mm], ell_eff/R) at fixed tau_w=500 Pa, a=5 mm:", ratios)
-assert len(ratios) == 3
+print("Ex 3 R [mm] -> (ell_eff [mm], ell_eff / R) at tau_w = 500 Pa, a = 5 mm:", ratios)
+assert ratios[25][1] < ratios[50][1] < ratios[75][1]
 """),
     ]
     return ch_cells, sol_cells
@@ -686,8 +806,8 @@ def build_ch14() -> tuple[list[dict], list[dict]]:
         md_cell(r"""
 # Chapter 14 · Inverse Lubrication-Layer Identifiability, Multi-Diameter Design, and Error Propagation
 
-**Companion Book:** *Computational Rheology and Mechanics of Concrete* (Part III, §14.1–14.4)  
-**Prerequisites:** Chapters 04, 05, and 12, Fisher Information, nonlinear profile likelihood  
+**Companion Book:** *Computational Rheology and Mechanics of Concrete* (Part III, §14.1–14.4)<br>
+**Prerequisites:** Chapters 04, 05, and 12, Fisher Information, nonlinear profile likelihood<br>
 **Estimated Study Time:** 70 minutes
 
 ---
@@ -696,60 +816,89 @@ def build_ch14() -> tuple[list[dict], list[dict]]:
 
 In Section 5 of Zhaidarbek and Wang (2023, p. 13), the authors posed a central open inverse problem: *given known bulk concrete rheology from a rotational rheometer and measured pressure-versus-flow curves $Q(G)$ from a pumping circuit, can we simultaneously identify unknown lubrication-layer yield stress $\tau_{0,\text{LL}}$, viscosity $K_{\text{LL}}$, and thickness $\ell$?*
 
-In this chapter we prove mathematically why a **single large-diameter pipeline** suffers severe structural collinearity along the thin-layer slip hyperbola $\Lambda_{\text{slip}} = \ell / K_{\text{LL}}^{1/n_{\text{LL}}}$, demonstrate how a **dual-diameter pipe/nozzle circuit** ($R_1, R_2$) breaks that ridge by $> 100\times$ in Fisher condition number, and propagate Stage-0 Couette viscometer covariance (Chapters 04–05) directly into 95% engineering confidence bands on required pumping pressure $G(Q)$.
+In this chapter we prove mathematically why a **single large-diameter pipeline** suffers severe structural collinearity along the thin-layer slip hyperbola $\Lambda_{\text{slip}} = \ell / K_{\text{LL}}^{1/n_{\text{LL}}}$, demonstrate how **multi-diameter pipe/nozzle circuits** (`DN100 + DN150` or pipe + reducer hose) restore full Fisher rank and collapse parameter standard errors, and propagate Stage-0 Couette viscometer covariance (Chapters 04–05) directly into 95% engineering confidence bands on required pumping pressure $G(Q)$.
 
 ### Learning Objectives
 By the end of this notebook, you will be able to:
-- **Conceptual & Mathematical:** Prove thin-layer collinearity $\partial_{\ln\ell} Q + \frac{1}{n}\partial_{\ln K_{\text{LL}}} Q = O(\ell/R)$ and explain how $O(\ell/R)$ cylindrical curvature in a narrow auxiliary pipe/hose decouples $\ell$ from $K_{\text{LL}}$.
-- **Algorithmic:** Compute dimensionless Fisher Information Matrices $\mathbf{F} = \mathbf{J}^T\mathbf{J}$, 1D profile-likelihood curves $\text{RSS}_{\min}(\ell)$, and delta-method covariance propagation $\operatorname{Var}(G) = \nabla_\psi G^T \boldsymbol{\Sigma}_\psi \nabla_\psi G$.
-- **Verification:** Quantify $> 100\times$ Fisher conditioning improvement and synthetic noisy parameter recovery in dual-diameter circuits (Tier 2), and verify first-order delta covariance propagation against 1,000-trial Monte Carlo simulation within `5%` (Tier 1/2).
+- **Conceptual & Mathematical:** Prove thin-layer collinearity $\partial_{\ln\ell} Q + \frac{1}{n}\partial_{\ln K_{\text{LL}}} Q = O(\ell/R)$ and explain how varying $\ell / R$ across two pipe radii decouples $\ell$ from $K_{\text{LL}}$.
+- **Algorithmic:** Assemble central-difference sensitivity Jacobians $\mathbf{J}_{i,\theta} = \partial Q_i / \partial \theta$ and relative-noise Fisher Information Matrices $\mathbf{F} = \mathbf{J}^\top \boldsymbol{\Sigma}_Q^{-1} \mathbf{J}$, 1D profile-likelihood curves $\text{RSS}_{\min}(\ell)$, and delta-method covariance propagation $\operatorname{Var}(G) = \nabla_\psi G^\top \boldsymbol{\Sigma}_\psi \nabla_\psi G$.
+- **Verification:** Demonstrate via `np.linalg.eigvalsh` how 1-pipe structural singularity disappears in 2-pipe designs, validate noisy synthetic recovery (Tier 2), and verify first-order delta covariance propagation against 1,000-trial Monte Carlo simulation within `5%` (Tier 1/2).
 """),
         md_cell(r"""
 ## 2. Physical Principles & Step-by-Step Derivations
 
 ### 2.1 Why Single-Pipe Inversion Cannot Separate $\ell$ from $\mu_{\text{LL}}$
-Expanding Zhaidarbek and Wang (2023)'s dual-Bingham Case I flow rate $Q = Q_{\text{HP}}(\eta_{\text{LL}}, R, G) - Q_{\text{HP}}(\eta_{\text{LL}}, R - \ell, G)$ to second order in $\epsilon = \ell / R \ll 1$ gives
+Expanding Zhaidarbek and Wang (2023)'s dual-Bingham flow rate $Q = Q_{\text{HP}}(\eta_{\text{LL}}, R, G) - Q_{\text{HP}}(\eta_{\text{LL}}, R - \ell, G) + Q_{\text{HP}}(\eta_{\text{bulk}}, R - \ell, G)$ shows that within either pure Case I or pure Case II at a single fixed pipe radius $R$, the unknown lubrication parameters $(\ell, \mu_{\text{LL}}, \tau_{0,\text{LL}})$ enter $Q(G)$ solely through two linear combinations (the slope with respect to $G$ and the constant intercept), because the $1/G^3$ Buckingham–Reiner plug term depends exclusively on known bulk parameters. To second order in $\ell / R \ll 1$:
 
-$$Q(R, G) = \pi R^2 \underbrace{\left(\frac{\ell}{\mu_{\text{LL}}}\right)}_{\Lambda_{\text{slip}} = 1/\eta_i}(\tau_w - \tau_{0,\text{LL}})\left[1 - \frac{3\tau_w - \tau_{0,\text{LL}}}{2(\tau_w - \tau_{0,\text{LL}})}\frac{\ell}{R} + \mathcal{O}\!\left(\frac{\ell^2}{R^2}\right)\right].$$
+$$Q_{\text{LL}}(R, G) = \pi R^2 \underbrace{\left(\frac{\ell}{\mu_{\text{LL}}}\right)}_{\Lambda_{\text{slip}} = 1/\eta_i}(\tau_w - \tau_{0,\text{LL}})\left[1 - \frac{3\tau_w - \tau_{0,\text{LL}}}{2(\tau_w - \tau_{0,\text{LL}})}\frac{\ell}{R} + \mathcal{O}\!\left(\frac{\ell^2}{R^2}\right)\right].$$
 
-In a single `DN125` pipe ($R = 62.5\,\text{mm}, \ell = 1.8\,\text{mm}, \ell/R = 0.029$), doubling both $\ell$ and $\mu_{\text{LL}}$ preserves $\Lambda_{\text{slip}} = \ell/\mu_{\text{LL}}$ identically and alters $Q$ by less than `4%`, creating a nearly flat banana-shaped valley in least-squares objective space. Measuring $Q(G)$ across two distinct radii — such as a delivery pipe ($R_2 = 62.5\,\text{mm}, \ell/R_2 = 0.029$) paired with a reducer hose or printhead tube ($R_1 = 16\,\text{mm}, \ell/R_1 = 0.113$) — varies the curvature ratio $\ell/R$ nearly fourfold and collapses the profile-likelihood valley into a sharp global minimum.
+Consequently, a single-diameter test has an almost flat zero-eigenvalue ridge along $\ell / \mu_{\text{LL}} = \Lambda_{\text{slip}}$. Pairing two distinct pipe diameters — such as `DN100 + DN150` ($R = 50\,\text{mm}$ and $75\,\text{mm}$) or a `DN125` line ($R_2 = 62.5\,\text{mm}$) with a narrow auxiliary hose ($R_1 = 16\,\text{mm}$) — alters $\ell / R$ across sub-experiments and restores full $3\times 3$ rank.
 
 ### 2.2 Propagating Stage-0 Rheometer Uncertainty into Pipeline Pressure
-Given parameter vector $\boldsymbol{\psi} = (\tau_{0,\text{bulk}}, \mu_{p,\text{bulk}}, \tau_{0,\text{LL}}, \mu_{p,\text{LL}})^T$ with covariance matrix $\boldsymbol{\Sigma}_\psi$ from Chapter 04's Couette / Chapter 05's tribometer regressions, first-order Gauss–Markov error propagation yields the variance of predicted pumping pressure gradient $G(Q; \boldsymbol{\psi})$:
+Given parameter vector $\boldsymbol{\psi} = (\tau_{0,\text{bulk}}, \mu_{p,\text{bulk}}, \tau_{0,\text{LL}}, \mu_{p,\text{LL}})^\top$ with covariance matrix $\boldsymbol{\Sigma}_\psi$ from Chapter 04's Couette / Chapter 05's tribometer regressions, first-order Gauss–Markov error propagation yields the variance of predicted pumping pressure gradient $G(Q; \boldsymbol{\psi})$:
 
-$$\sigma_G^2(Q) \approx \left(\nabla_{\boldsymbol{\psi}} G\right)^T \boldsymbol{\Sigma}_{\boldsymbol{\psi}} \left(\nabla_{\boldsymbol{\psi}} G\right), \qquad G_{0.95}(Q) = G(\hat{\boldsymbol{\psi}}) \pm 1.96\,\sigma_G(Q).$$
+$$\sigma_G^2(Q) \approx \left(\nabla_{\boldsymbol{\psi}} G\right)^\top \boldsymbol{\Sigma}_{\boldsymbol{\psi}} \left(\nabla_{\boldsymbol{\psi}} G\right), \qquad G_{0.95}(Q) = G(\hat{\boldsymbol{\psi}}) \pm 1.96\,\sigma_G(Q).$$
 
 | Symbol | Physical Meaning | SI Unit |
 | :--- | :--- | :--- |
 | $\Lambda_{\text{slip}} = \ell / K_{\text{LL}}^{1/n}$ | Thin-layer wall-slip conductance ($1/\eta_i$ for $n=1$) | $\text{m}\cdot\text{Pa}^{-1/n}\cdot\text{s}^{-1}$ |
-| $\mathbf{F} = \mathbf{J}^T\mathbf{J}$ | Dimensionless log-parameter Fisher Information Matrix | $-$ |
-| $\text{RSS}_{\min}(\ell)$ | Profiled residual sum of squares minimizing over $(\tau_{0,\text{LL}}, K_{\text{LL}})$ | $\text{L}^2\cdot\text{s}^{-2}$ |
+| $\mathbf{F}$ | Relative-noise log-parameter Fisher Information Matrix | $-$ |
+| $\text{RSS}_{\min}(\ell)$ | Normalized profile-likelihood relative residual sum of squares | $-$ |
 | $\sigma_G(Q)$ | Propagated $1\sigma$ uncertainty on pipeline pressure gradient | $\text{Pa}\cdot\text{m}^{-1}$ |
 """),
         md_cell(r"""
 ## 3. Inside the Algorithm
 
-Log-scaling the sensitivity columns $J_{ij} = (\theta_j / \sigma_Q)\,\partial Q_i / \partial\theta_j = \sigma_Q^{-1}\partial Q_i / \partial(\ln\theta_j)$ makes the Fisher Information Matrix dimensionless and unit-invariant, preventing artificial ill-conditioning caused merely by mixing meters ($\ell \sim 10^{-3}\,\text{m}$) with Pascals ($\tau_{0,\text{LL}} \sim 15\,\text{Pa}$).
+For parameter vector $\boldsymbol{\theta} = (\ell, \mu_{\text{LL}}, \tau_{0,\text{LL}})^\top$ and flow-rate covariance $\boldsymbol{\Sigma}_Q = \operatorname{diag}((\sigma_{Q,\text{rel}} Q_i)^2)$ ($\sigma_{Q,\text{rel}} = 0.01$), central finite differences give the raw sensitivity Jacobian $J_{ij} = \partial Q_i / \partial \theta_j$ and raw Fisher matrix $\mathbf{F}_{\text{raw}} = \mathbf{J}^\top \boldsymbol{\Sigma}_Q^{-1} \mathbf{J}$. Scaling columns by $\mathbf{D}_\theta = \operatorname{diag}(\boldsymbol{\theta})$ yields the unit-invariant log-parameter Fisher Information Matrix $\mathbf{F} = \mathbf{D}_\theta \mathbf{J}^\top \boldsymbol{\Sigma}_Q^{-1} \mathbf{J} \mathbf{D}_\theta$ whose inverse diagonal gives squared relative standard errors $(\text{SE}(\theta_j)/\theta_j)^2$.
 
-> **Numerical Watch-Outs:** When computing the 1D profile likelihood $\text{RSS}_{\min}(\ell)$, initialize the inner 2-parameter optimizer at $K_{\text{LL}}^{(0)}(\ell) \propto \ell$ along the constant-conductance ridge $\ell / K_{\text{LL}} = \text{const}$ so `least_squares` tracks the true global ridge minimum cleanly across wide $\ell$ sweeps.
+> **Numerical Watch-Outs:** Truncating near-zero eigenvalues with a loose pseudo-inverse threshold artificially hides non-identifiability by reporting small apparent standard errors orthogonal to the nullspace; `pumping_ll_fisher_information` floors singular eigenvalues at $10^{-30}\lambda_{\max}$ so rank-deficient 1-pipe designs truthfully exhibit huge relative standard errors (`>> 1000%`).
 """),
         code_cell(BOOTSTRAP_HEADER + r"""
 
 bulk_cvc = erc.UnifiedYieldStressFluid.bingham(280.0, 36.0)
 t0_true, mu_true, ell_true = 16.0, 2.4, 1.8e-3
+theta_vec = np.array([ell_true, mu_true, t0_true])  # (ell, mu_LL, tau_0_LL)
+
+
+def fim_from_scratch(radii_m: list[float], grads_pa_m: list[float], sig_rel: float = 0.01) -> np.ndarray:
+    def q_vec(th: np.ndarray) -> np.ndarray:
+        fl_ll = erc.UnifiedYieldStressFluid.bingham(float(th[2]), float(th[1]))
+        return np.array([erc.two_fluid_flow_rate(erc.TwoFluidPipeConfig(bulk_cvc, fl_ll, rv, float(th[0])), gv) for rv, gv in zip(radii_m, grads_pa_m)])
+
+    q0 = q_vec(theta_vec)
+    sigma_q = sig_rel * q0
+    jac = np.zeros((len(radii_m), 3))
+    for j in range(3):
+        h_j = 1e-4 * theta_vec[j]
+        d_th = np.zeros(3)
+        d_th[j] = h_j
+        jac[:, j] = (q_vec(theta_vec + d_th) - q_vec(theta_vec - d_th)) / (2.0 * h_j)
+    jac_weighted = (jac * theta_vec) / sigma_q[:, None]
+    return jac_weighted.T @ jac_weighted
+
 
 r_1pipe = [0.0625] * 8
 g_1pipe = np.linspace(10_000.0, 38_000.0, 8).tolist()
-
+r_dn100_150 = [0.050] * 4 + [0.075] * 4
+g_dn100_150 = [14_000.0, 22_000.0, 30_000.0, 38_000.0, 10_000.0, 16_000.0, 22_000.0, 28_000.0]
 r_2pipe = [0.016] * 4 + [0.0625] * 4
 g_2pipe = [22_000.0, 38_000.0, 54_000.0, 70_000.0, 12_000.0, 20_000.0, 28_000.0, 36_000.0]
 
+f_1_raw = fim_from_scratch(r_1pipe, g_1pipe)
+f_dn_raw = fim_from_scratch(r_dn100_150, g_dn100_150)
 fim_1 = erc.pumping_ll_fisher_information(bulk_cvc, t0_true, mu_true, ell_true, r_1pipe, g_1pipe)
+fim_dn = erc.pumping_ll_fisher_information(bulk_cvc, t0_true, mu_true, ell_true, r_dn100_150, g_dn100_150)
 fim_2 = erc.pumping_ll_fisher_information(bulk_cvc, t0_true, mu_true, ell_true, r_2pipe, g_2pipe)
-cond_ratio = float(fim_1["condition_number"] / fim_2["condition_number"])
-print(f"Fisher condition number: 1-pipe = {fim_1['condition_number']:.2e} -> 2-pipe = {fim_2['condition_number']:.2e} ({cond_ratio:.1f}x improvement)")
-print(f"1-sigma relative SE on ell: 1-pipe = {fim_1['rel_std_errors'][2]*100:.1f}% -> 2-pipe = {fim_2['rel_std_errors'][2]*100:.2f}%")
-assert cond_ratio > 80.0
+assert np.allclose(f_1_raw[::-1, ::-1], fim_1["fisher_matrix"], rtol=1e-7, atol=1e-9)
+assert np.allclose(f_dn_raw[::-1, ::-1], fim_dn["fisher_matrix"], rtol=1e-7, atol=1e-9)
+
+eig_1 = np.linalg.eigvalsh(f_1_raw)
+eig_dn = np.linalg.eigvalsh(f_dn_raw)
+eig_2 = np.linalg.eigvalsh(fim_2["fisher_matrix"])
+print(f"FIM eigvals | 1-pipe DN125: {eig_1} -> 2-pipe DN100+DN150: {eig_dn}")
+print(f"1-sigma SE(ell) | 1-pipe: {fim_1['rel_std_errors'][2]*100:.2e}% -> DN100+DN150: {fim_dn['rel_std_errors'][2]*100:.1f}% -> R16+DN125: {fim_2['rel_std_errors'][2]*100:.2f}%")
+assert eig_1[0] < 1e-10 and eig_dn[0] > 1.0 and eig_2[0] > 30.0
+assert fim_1["rel_std_errors"][2] > 100.0 and fim_2["rel_std_errors"][2] < 0.09
 """),
         md_cell(r"""
 ## 4. Simulation, Visualization & Benchmark Verification
@@ -801,14 +950,14 @@ fig, axes = plt.subplots(1, 3, figsize=(14.8, 4.3))
 
 # Panel (a): Profile-likelihood RSS_min(ell) - RSS_global comparing 1-pipe vs 2-pipe design
 ax = axes[0]
-ax.plot(prof_1["ell_mm"], prof_1["rss_l2_s2"] - np.min(prof_1["rss_l2_s2"]), "s--", color=erc.PALETTE["orange"], ms=4.2, label="Single DN125 pipe (non-identifiable)")
-ax.plot(prof_2["ell_mm"], prof_2["rss_l2_s2"] - np.min(prof_2["rss_l2_s2"]), "o-", color=erc.PALETTE["navy"], ms=4.2, label="Dual-radius ($R_1=16, R_2=62.5$ mm)")
+ax.plot(prof_1["ell_mm"], prof_1["rss_rel"] - np.min(prof_1["rss_rel"]), "s--", color=erc.PALETTE["orange"], ms=4.2, label="Single DN125 pipe (non-identifiable)")
+ax.plot(prof_2["ell_mm"], prof_2["rss_rel"] - np.min(prof_2["rss_rel"]), "o-", color=erc.PALETTE["navy"], ms=4.2, label="Dual-radius ($R_1=16, R_2=62.5$ mm)")
 ax.axvline(1.80, color=erc.PALETTE["vermilion"], ls=":", lw=1.5, label="True $\\ell = 1.80$ mm")
-ax.set_ylim(-0.001, 0.022)
+ax.set_ylim(-0.001, 0.025)
 ax.set_xlabel("Trial LL thickness $\\ell$ [mm]")
 ax.set_ylabel("Excess profiled $\\Delta\\mathrm{RSS}_{\\mathrm{rel}}(\\ell)$ [-]")
 ax.set_title("Tier 2: Profile Likelihood $\\Delta\\mathrm{RSS}(\\ell)$")
-ax.legend(loc="upper right", fontsize=7.1)
+ax.legend(loc="upper left", fontsize=7.1)
 erc.panel_label(ax, "(a)")
 
 # Panel (b): Collinearity ridge mu_LL(ell) showing constant slip ratio Lambda_slip = ell / mu_LL
@@ -845,9 +994,9 @@ plt.show()
 """),
         md_cell(r"""
 ### How to Read Figure 14
-- **Panel (a) (Tier 2 profile likelihood, synthetic recovery):** In a single `DN125` pipe, $\Delta\text{RSS}(\ell)$ stays near zero across $\ell \in [0.6, 3.6]\,\text{mm}$, making $\ell$ practically unidentifiable under experimental noise; pairing $R_1 = 16\,\text{mm}$ and $R_2 = 62.5\,\text{mm}$ curves $\Delta\text{RSS}(\ell)$ sharply around the true $\ell = 1.80\,\text{mm}$.
+- **Panel (a) (Tier 2 profile likelihood, synthetic recovery):** In a single `DN125` pipe, $\Delta\text{RSS}_{\text{rel}}(\ell)$ stays identically flat across $\ell \in [0.6, 3.6]\,\text{mm}$, making $\ell$ structurally unidentifiable; pairing $R_1 = 16\,\text{mm}$ and $R_2 = 62.5\,\text{mm}$ curves $\Delta\text{RSS}_{\text{rel}}(\ell)$ sharply around the true $\ell = 1.80\,\text{mm}$ (`1-sigma` SE `~7.9%` at `1%` flow noise).
 - **Panel (b) (Structural collinearity proof):** Along the flat 1-pipe valley, profiled $\hat{\mu}_{\text{LL}}(\ell)$ tracks the constant-conductance line $\mu_{\text{LL}} = \ell / \Lambda_{\text{slip}}$ closely, explaining why tribometers and SLIPER measure the ratio $\eta_i = \mu_{\text{LL}}/\ell$ reliably without needing $\ell$ separately when predicting flow in that same pipe diameter.
-- **Panel (c) (End-to-end uncertainty quantification):** Propagates realistic Couette + tribometer covariance (including negative $(\tau_0, \mu_p)$ slope-intercept covariance) into pipeline design envelopes, matching Monte Carlo simulation closely.
+- **Panel (c) (End-to-end uncertainty quantification):** Propagates realistic Couette + tribometer covariance (including negative $(\tau_0, \mu_p)$ slope-intercept covariance) into pipeline design envelopes, matching 1,000-trial Monte Carlo simulation within `5%`.
 
 ---
 
@@ -867,13 +1016,21 @@ plt.show()
 
 1. **Exercise 1 (Variance Decomposition Between Bulk and Lubrication-Layer Uncertainty):** Using `sensitivity_dg_dpsi` from `propagate_rheology_covariance_to_pumping` on `cfg_scc_unc` at $Q = 14\,\text{L/s}$, compute the percentage of $\operatorname{Var}(G)$ contributed by bulk concrete parameters $(\tau_{0,\text{bulk}}, \mu_{p,\text{bulk}})$ versus lubrication-layer parameters $(\tau_{0,\text{LL}}, \mu_{p,\text{LL}})$.
 2. **Exercise 2 (Effect of Neglecting Negative Slope–Intercept Covariance):** Compare `ci95_halfwidth_pa_m` with `cov_stage0` (including negative off-diagonal covariances) versus `np.diag(np.diag(cov_stage0))` (ignoring off-diagonal correlations) and verify that ignoring negative correlation overestimates the 95% confidence width.
-3. **Exercise 3 (Optimal Auxiliary Pipe Radius Under Fixed Flowmeter Noise $\sigma_Q$):** Under constant absolute flowmeter noise $\sigma_Q$ at matched wall shear stress $\tau_w \in [350, 1100]\,\text{Pa}$ (`CVC` $\tau_{0,\text{bulk}} = 950\,\text{Pa}$, $R_2 = 62.5\,\text{mm}$), sweep auxiliary pipe radius $R_1 \in \{62.5, 35.0, 10.0\}\,\text{mm}$ and verify the U-shaped experimental-design trade-off $\operatorname{cond}(35\,\text{mm}) < \operatorname{cond}(62.5\,\text{mm})$ (curvature contrast) and $\operatorname{cond}(35\,\text{mm}) < \operatorname{cond}(10\,\text{mm})$ ($Q \propto R_1^2$ signal-to-noise loss).
+3. **Exercise 3 (Optimal Auxiliary Pipe Radius Under Fixed Flowmeter Noise $\sigma_Q = 2.0\times 10^{-4}\,\text{m}^3/\text{s}$):** Under constant absolute flowmeter noise $\sigma_Q = 2.0\times 10^{-4}\,\text{m}^3/\text{s}$ at matched wall shear stress $\tau_w \in [350, 1100]\,\text{Pa}$ (`CVC` $\tau_{0,\text{bulk}} = 950\,\text{Pa}$, $R_2 = 62.5\,\text{mm}$), sweep auxiliary pipe radius $R_1 \in \{62.5, 35.0, 10.0\}\,\text{mm}$ and verify the U-shaped experimental-design trade-off $\operatorname{cond}(35\,\text{mm}) < \operatorname{cond}(62.5\,\text{mm})$ (curvature contrast) and $\operatorname{cond}(35\,\text{mm}) < \operatorname{cond}(10\,\text{mm})$ ($Q \propto R_1^2$ signal-to-noise loss).
 """),
     ]
 
     sol_cells = [
-        md_cell(r"# Chapter 14 · Worked Solutions" + "\n\nSelf-verifying worked solutions for Exercises 1–3 of Chapter 14."),
-        code_cell(BOOTSTRAP_HEADER),
+        md_cell(
+            "# Chapter 14 · Worked Solutions — Lubrication-Layer Identifiability & Uncertainty\n\n"
+            "Self-verifying worked derivations and numerical checks for Exercises 1–3 of Chapter 14."
+        ),
+        code_cell(SOL_BOOTSTRAP_HEADER),
+        md_cell(r"""
+### Exercise 1 — Mathematical Strategy & Derivation
+
+Because Stage-0 Couette viscometry on bulk concrete $(\tau_{0,\text{bulk}}, \mu_{p,\text{bulk}})$ and tribometry on mortar $(\tau_{0,\text{LL}}, \mu_{p,\text{LL}})$ are independent measurements, the $4\times 4$ parameter covariance matrix $\boldsymbol{\Sigma}_\psi = \operatorname{blkdiag}(\boldsymbol{\Sigma}_{\text{bulk}}, \boldsymbol{\Sigma}_{\text{LL}})$ is block-diagonal. Consequently, first-order propagated variance $\operatorname{Var}(G) = \mathbf{g}^\top \boldsymbol{\Sigma}_\psi \mathbf{g}$ (where $\mathbf{g} = \nabla_\psi G$) decomposes additively with zero cross-covariance into $\operatorname{Var}_{\text{bulk}}(G) = \mathbf{g}_{\text{bulk}}^\top \boldsymbol{\Sigma}_{\text{bulk}} \mathbf{g}_{\text{bulk}}$ plus $\operatorname{Var}_{\text{LL}}(G) = \mathbf{g}_{\text{LL}}^\top \boldsymbol{\Sigma}_{\text{LL}} \mathbf{g}_{\text{LL}}$. Because wall slip across the thin lubrication layer carries the majority of pipeline throughput, $\partial G / \partial \mu_{p,\text{LL}}$ dominates the gradient and lubrication-layer uncertainty accounts for over three-quarters of total pressure variance.
+"""),
         code_cell(r"""ll_true = erc.UnifiedYieldStressFluid.bingham(16.0, 2.4)
 cfg_scc_unc = erc.TwoFluidPipeConfig(erc.UnifiedYieldStressFluid.bingham(70.0, 32.0), ll_true, 0.0625, 1.8e-3)
 cov_stage0 = np.array([
@@ -882,8 +1039,6 @@ cov_stage0 = np.array([
     [0.0, 0.0, 1.8**2, -0.14],
     [0.0, 0.0, -0.14, 0.20**2],
 ])
-
-# Exercise 1: Variance attribution between bulk concrete and lubrication layer
 pr = erc.propagate_rheology_covariance_to_pumping(cfg_scc_unc, 0.014, cov_stage0)
 g_sens = pr["sensitivity_dg_dpsi"]
 var_bulk = float(g_sens[:2] @ cov_stage0[:2, :2] @ g_sens[:2])
@@ -891,22 +1046,38 @@ var_ll = float(g_sens[2:] @ cov_stage0[2:, 2:] @ g_sens[2:])
 pct_ll = 100.0 * var_ll / (var_bulk + var_ll)
 print(f"Ex 1 Var(G) share: Lubrication Layer = {pct_ll:.1f}%, Bulk Concrete = {100.0 - pct_ll:.1f}%")
 assert pct_ll > 75.0
+"""),
+        md_cell(r"""
+### Exercise 2 — Mathematical Strategy & Derivation
 
-# Exercise 2: Effect of negative slope-intercept covariance on 95% CI width
+At fixed target discharge $Q > 0$, increasing either yield stress $\tau_0$ or plastic viscosity $\mu_p$ increases flow resistance, so all four sensitivity components $g_j = \partial G / \partial \psi_j$ are strictly positive. Expanding $\mathbf{g}^\top \boldsymbol{\Sigma}_\psi \mathbf{g} = \sum_j g_j^2 \sigma_j^2 + 2 g_1 g_2 \operatorname{Cov}(\tau_{0,\text{bulk}}, \mu_{p,\text{bulk}}) + 2 g_3 g_4 \operatorname{Cov}(\tau_{0,\text{LL}}, \mu_{p,\text{LL}})$ shows that negative slope–intercept covariances ($\operatorname{Cov}(\hat{\tau}_0, \hat{\mu}_p) < 0$) strictly subtract from the diagonal variance sum. Discarding off-diagonal entries via `np.diag(np.diag(cov_stage0))` ignores the mutual compensation between intercept and slope errors in viscometric regression and systematically overpredicts the 95% pipeline confidence interval.
+"""),
+        code_cell(r"""pr_full = erc.propagate_rheology_covariance_to_pumping(cfg_scc_unc, 0.014, cov_stage0)
 pr_diag = erc.propagate_rheology_covariance_to_pumping(cfg_scc_unc, 0.014, np.diag(np.diag(cov_stage0)))
-print(f"Ex 2 95% CI half-width: correlated = {pr['ci95_halfwidth_pa_m']:.1f} Pa/m vs uncorrelated = {pr_diag['ci95_halfwidth_pa_m']:.1f} Pa/m")
-assert float(pr["ci95_halfwidth_pa_m"]) < float(pr_diag["ci95_halfwidth_pa_m"])
+print(
+    f"Ex 2 95% CI half-width: correlated = {pr_full['ci95_halfwidth_pa_m']:.1f} Pa/m "
+    f"vs diagonal-only = {pr_diag['ci95_halfwidth_pa_m']:.1f} Pa/m"
+)
+assert float(pr_full["ci95_halfwidth_pa_m"]) < float(pr_diag["ci95_halfwidth_pa_m"])
+"""),
+        md_cell(r"""
+### Exercise 3 — Mathematical Strategy & Derivation
 
-# Exercise 3: U-shaped optimal auxiliary radius R_1 under fixed absolute flowmeter uncertainty sigma_Q
-tw_grid = np.linspace(350.0, 1100.0, 8)
+When flow rate is measured with fixed absolute sensor noise $\sigma_Q = 2.0\times 10^{-4}\,\text{m}^3/\text{s}$ (`0.2 L/s`) at matched wall shear stress $\tau_w$, two competing scalings govern the Fisher Information Matrix of a dual-pipe `(R_1, R_2)` experiment. At $R_1 = R_2 = 62.5\,\text{mm}$, zero curvature contrast ($\ell/R_1 = \ell/R_2$) leaves the $(\ell, \mu_{\text{LL}})$ collinearity ridge unresolved. Conversely, shrinking $R_1$ all the way to $10\,\text{mm}$ maximizes curvature contrast $\ell / R_1$, but because $Q(R_1) \propto \pi R_1^2 \ell (\tau_w - \tau_{0,\text{LL}})/\mu_{\text{LL}}$ scales as $R_1^2$, the signal-to-noise ratio $Q(R_1)/\sigma_Q$ drops by $(62.5/10)^2 \approx 39\times$, starving the $R_1$ rows of Fisher weight. Passing `sigma_q_m3_s=2.0e-4` explicitly confirms that an intermediate radius $R_1 = 35\,\text{mm}$ balances curvature contrast against volumetric signal-to-noise to achieve the lowest Fisher condition number.
+"""),
+        code_cell(r"""tw_grid = np.linspace(350.0, 1100.0, 8)
 b_stiff = erc.UnifiedYieldStressFluid.bingham(950.0, 45.0)
 conds_r1 = {}
 for r1 in (0.0625, 0.035, 0.010):
     r_pair = [r1] * 4 + [0.0625] * 4
     g_pair = (2.0 * tw_grid[:4] / r1).tolist() + (2.0 * tw_grid[4:] / 0.0625).tolist()
-    conds_r1[r1] = float(erc.pumping_ll_fisher_information(b_stiff, 16.0, 2.4, 1.8e-3, r_pair, g_pair)["condition_number"])
-print("Ex 3 FIM condition number by R_1 [m]:", {k: f"{v:.2e}" for k, v in conds_r1.items()})
-assert conds_r1[0.035] < 0.40 * conds_r1[0.0625] and conds_r1[0.035] < 0.40 * conds_r1[0.010]
+    fim_r1 = erc.pumping_ll_fisher_information(
+        b_stiff, 16.0, 2.4, 1.8e-3, r_pair, g_pair, sigma_q_m3_s=2.0e-4
+    )
+    conds_r1[r1] = float(fim_r1["condition_number"])
+print("Ex 3 FIM condition number (sigma_Q = 2e-4 m^3/s) by R_1 [m]:", {k: f"{v:.3e}" for k, v in conds_r1.items()})
+assert conds_r1[0.035] < 0.40 * conds_r1[0.0625]
+assert conds_r1[0.035] < 0.40 * conds_r1[0.010]
 """),
     ]
     return ch_cells, sol_cells
@@ -921,8 +1092,8 @@ def build_ch15() -> tuple[list[dict], list[dict]]:
         md_cell(r"""
 # Chapter 15 · Converging Nozzles, Non-Circular 3DCP Dies, and Helical Annular Printheads
 
-**Companion Book:** *Computational Rheology and Mechanics of Concrete* (Part III, §15.1–15.4)  
-**Prerequisites:** Chapters 05, 11, and 12, 2D elliptic finite-volume discretization, 3D tensor shear invariants  
+**Companion Book:** *Computational Rheology and Mechanics of Concrete* (Part III, §15.1–15.4)<br>
+**Prerequisites:** Chapters 05, 11, and 12, 2D elliptic finite-volume discretization, 3D tensor shear invariants<br>
 **Estimated Study Time:** 75 minutes
 
 ---
@@ -930,28 +1101,28 @@ def build_ch15() -> tuple[list[dict], list[dict]]:
 ## 1. Context, Motivation & Learning Objectives
 
 Between the delivery hose and the deposited filament (Part IV), fresh 3D-printable concrete traverses three specialized printhead geometries that break circular straight-pipe symmetry:
-1. **Tapering conical reducers** contracting from hose radius $R_{\text{in}} = 25\text{–}35\,\text{mm}$ down to nozzle exit $R_{\text{out}} = 10\text{–}15\,\text{mm}$, generating both amplified wall-shear lubrication drop and uniaxial Hencky extensional stress (omitted in simplified printability balances such as Eq. 4 of Liu et al., 2027).
-2. **Square and rectangular 3DCP trowel dies** ($W \times H$), where non-axisymmetric corners harbor stagnant **Mosolov corner dead zones** even when the central core flows smoothly.
+1. **Tapering conical reducers** contracting from hose radius $R_{\text{in}} = 25\text{–}35\,\text{mm}$ down to nozzle exit $R_{\text{out}} = 10\text{–}15\,\text{mm}$, generating both amplified wall-shear lubrication drop and uniaxial Hencky extensional entry stress (Cogswell, 1972; Basterfield et al., 2005).
+2. **Square and rectangular 3DCP trowel dies** ($W \times H$), where non-axisymmetric corners harbor stagnant **Mosolov corner dead zones** even when the central core flows smoothly (Mosolov & Miasnikov, 1965).
 3. **Rotating-shaft inline annular mixer printheads** ($R_i < r < R_o$, inner shaft rotating at $\Omega_i$), where azimuthal Couette shearing raises the 3D second invariant $\dot{\gamma} = \sqrt{(\partial_r u_z)^2 + (r\partial_r(u_\theta/r))^2}$ above the yield threshold and **fluidizes axial extrusion** at pressure gradients far below static axial yield blocking.
 
 ### Learning Objectives
 By the end of this notebook, you will be able to:
 - **Conceptual & Mathematical:** Formulate 2D cross-sectional viscoplastic Poisson momentum balance $-\nabla\cdot(\eta_{\text{eff}}\nabla u_z) = G$ in rectangular dies and coupled $(u_z, u_\theta)$ helical invariance in concentric annuli.
-- **Algorithmic:** Implement a quadrant-symmetric harmonic-face 2D finite-volume Picard solver for single- and two-fluid rectangular dies and a coupled tridiagonal-integral helical annular solver.
-- **Verification:** Verify $O(h^2)$ spatial convergence of the 2D rectangular die solver against the exact Navier Fourier series and $O(h^2)$ convergence of the annular solver against Lamb's concentric-annulus formula (Tier 1), and demonstrate rotational yield unblocking and corner dead-zone relief.
+- **Algorithmic:** Implement a 1D radial Picard fixed-point solver for coupled axial-azimuthal helical annular shear alongside a quadrant-symmetric harmonic-face 2D finite-volume solver for rectangular dies.
+- **Verification:** Verify $O(h^2)$ spatial convergence of the 2D rectangular die solver against the exact Navier Fourier series and consistency of the annular solver against the exact concentric-annulus Poiseuille formula (Bird et al., 2006) (Tier 1), and demonstrate rotational yield unblocking and Mosolov corner dead zones.
 """),
         md_cell(r"""
 ## 2. Physical Principles & Step-by-Step Derivations
 
 ### 2.1 Viscoplastic Cross-Sectional Flow in Rectangular 3DCP Dies
-For steady unidirectional flow $u_z(x, y)$ through a prismatic die $[-W/2, W/2]\times[-H/2, H/2]$ under modified pressure gradient $G = -d\mathcal{P}/dz$, axial momentum balance with Papanastasiou-regularized viscosity $\eta_{\text{eff}}(\dot{\gamma})$ ($\dot{\gamma} = \sqrt{(\partial_x u_z)^2 + (\partial_y u_z)^2}$) reads
+For steady unidirectional flow $u_z(x, y)$ through a prismatic die $[-W/2, W/2]\times[-H/2, H/2]$ under modified pressure gradient $G = -d\mathcal{P}/dz$, axial momentum balance with Papanastasiou-regularized viscosity $\eta_{\text{eff}}(\dot{\gamma})$ ($\dot{\gamma} = \sqrt{(\partial_x u_z)^2 + (\partial_y u_z)^2}$, Papanastasiou, 1987) reads
 
 $$-\frac{\partial}{\partial x}\!\left(\eta_{\text{eff}}(\dot{\gamma})\frac{\partial u_z}{\partial x}\right) - \frac{\partial}{\partial y}\!\left(\eta_{\text{eff}}(\dot{\gamma})\frac{\partial u_z}{\partial y}\right) = G \quad \text{in }\Omega, \qquad u_z|_{\partial\Omega} = 0.$$
 
-Unlike a circular pipe where wall shear stress $\tau_w = \frac{1}{2}GR$ is uniform around the perimeter, rectangular corners force $\nabla u_z \to \mathbf{0}$ at $(x, y) = (\pm W/2, \pm H/2)$, trapping unyielded corner pockets alongside the central plug core (Mosolov & Miasnikov, 1965).
+Unlike a circular pipe where wall shear stress $\tau_w = \frac{1}{2}GR$ is uniform around the perimeter, rectangular corners force $\nabla u_z \to \mathbf{0}$ at $(x, y) = (\pm W/2, \pm H/2)$, trapping four unyielded corner pockets alongside the central translating plug core (Mosolov & Miasnikov, 1965).
 
 ### 2.2 Coupled Helical Couette–Poiseuille Flow & Tensorial Yield Unblocking
-In an inline mixer printhead ($R_i \le r \le R_o$) with inner shaft speed $\Omega_i$ and axial pressure gradient $G$, the rate-of-strain tensor has two orthogonal non-zero shear components, $\dot{\gamma}_{rz} = du_z/dr$ and $\dot{\gamma}_{r\theta} = r\,d(u_\theta/r)/dr$. Because the von Mises yield criterion depends solely on the Euclidean norm $\dot{\gamma}(r) = \sqrt{\dot{\gamma}_{rz}^2 + \dot{\gamma}_{r\theta}^2}$, imposing $\Omega_i > 0$ drives $\dot{\gamma}(r) \ge \Omega_i R_i / (R_o - R_i) > 0$ everywhere, reducing axial apparent viscosity $\eta_{\text{eff}}(\dot{\gamma}) \approx \tau_0/\dot{\gamma} + \mu_p$ to a finite Newtonian-like value and eliminating the static axial yield threshold.
+In an inline mixer printhead ($R_i \le r \le R_o$) with inner shaft speed $\Omega_i$ and axial pressure gradient $G$, the rate-of-strain tensor has two orthogonal non-zero shear components, $\dot{\gamma}_{rz} = du_z/dr$ and $\dot{\gamma}_{r\theta} = r\,d(u_\theta/r)/dr$. Because the von Mises yield criterion depends solely on the Euclidean norm $\dot{\gamma}(r) = \sqrt{\dot{\gamma}_{rz}^2 + \dot{\gamma}_{r\theta}^2}$, imposing $\Omega_i > 0$ drives $\dot{\gamma}(r) > 0$ across the entire gap, reducing axial apparent viscosity $\eta_{\text{eff}}(\dot{\gamma}) \approx \tau_0/\dot{\gamma} + \mu_p$ to a finite value and unblocking axial flow even when $G < G_{\text{crit}}(\Omega_i = 0) = 2\tau_0 / (R_o - R_i)$.
 
 | Symbol | Physical Meaning | SI Unit |
 | :--- | :--- | :--- |
@@ -963,40 +1134,73 @@ In an inline mixer printhead ($R_i \le r \le R_o$) with inner shaft speed $\Omeg
         md_cell(r"""
 ## 3. Inside the Algorithm
 
-Exploiting fourfold quadrant symmetry on $[0, W/2]\times[0, H/2]$ with homogeneous Neumann conditions ($\partial_n u_z = 0$) on $x = 0, y = 0$ and half-cell Dirichlet wall stencils on $x = W/2, y = H/2$ quadruples effective spatial resolution per linear solve while harmonic face averaging $\eta_{i+1/2} = 2\eta_i\eta_{i+1}/(\eta_i + \eta_{i+1})$ preserves sharp flux continuity across a peripheral lubrication layer.
+In the coupled helical annular printhead, each Picard step evaluates $\eta_{\text{eff}}(\dot{\gamma}^{(k)})$ at radial cell midpoints, solves a tridiagonal finite-volume system for interior axial velocities $u_z(r_j)$ under $u_z(R_i) = u_z(R_o) = 0$, updates angular velocity $w(r) = u_\theta(r)/r$ from exact radial torque conservation $r^3 \eta_{\text{eff}}\,dw/dr = \text{const}$, and refreshes $\dot{\gamma}^{(k+1)} = \sqrt{(du_z/dr)^2 + (r\,dw/dr)^2}$. For 2D rectangular dies, fourfold quadrant symmetry on $[0, W/2]\times[0, H/2]$ with harmonic face averaging $\eta_{i+1/2} = 2\eta_i\eta_{i+1}/(\eta_i + \eta_{i+1})$ quadruples effective spatial resolution.
 
 > **Numerical Watch-Outs:** High-speed inline rotor mixers can trigger Taylor-vortex or turbulent transitions when the generalized Gould / Taylor number exceeds critical thresholds (Basso & Franco, 2024); `solve_helical_annular_printhead` reports `re_rotational` and `taylor_number` so users verify operation inside the laminar viscoplastic regime ($Ta \lesssim 41$).
 """),
         code_cell(BOOTSTRAP_HEADER + r"""
 
-# 1. Tier 1 O(h^2) grid convergence of 2D rectangular die solver against exact Navier Fourier series
+# 1. From-scratch 1D radial Picard solver for coupled axial-azimuthal helical annular flow
+fl_stiff = erc.UnifiedYieldStressFluid.bingham(500.0, 20.0)
+r_in, r_out, g_sub, nr_h = 0.012, 0.025, 45_000.0, 90  # G_sub = 45 kPa/m < G_crit(0) = 2*500/0.013 = 76.9 kPa/m
+
+
+def helical_picard_scratch(omega_i: float) -> tuple[np.ndarray, float]:
+    r_n = np.linspace(r_in, r_out, nr_h + 1)
+    dr = float(r_n[1] - r_n[0])
+    r_m = 0.5 * (r_n[:-1] + r_n[1:])
+    inv_r2 = 0.5 * ((r_n[:-1] ** -2) - (r_n[1:] ** -2))
+    uz = np.zeros(nr_h + 1)
+    w_a = np.linspace(omega_i, 0.0, nr_h + 1)
+    gdot = np.maximum(np.abs(r_m * np.diff(w_a) / dr), 1.0)
+    for it in range(100):
+        eta = np.asarray(fl_stiff.apparent_viscosity_papanastasiou(gdot, m_reg=400.0), dtype=float)
+        az = r_m * eta / dr
+        mat = np.diag(az[:-1] + az[1:]) - np.diag(az[1:-1], -1) - np.diag(az[1:-1], 1)
+        uz_next = np.zeros(nr_h + 1)
+        uz_next[1:-1] = np.linalg.solve(mat, g_sub * r_n[1:-1] * dr)
+        comp = np.concatenate([[0.0], np.cumsum(inv_r2 / eta)])
+        w_next = omega_i * (1.0 - comp / comp[-1])
+        rel = 0.75 if it > 2 else 1.0
+        uz, w_a = rel * uz_next + (1.0 - rel) * uz, rel * w_next + (1.0 - rel) * w_a
+        gdot = np.hypot(np.diff(uz) / dr, np.diff(w_a) / (inv_r2 * (r_m**2)))
+    return uz, float(2.0 * np.pi * np.trapezoid(uz * r_n, r_n))
+
+
+_, q_static = helical_picard_scratch(0.0)
+uz_rot, q_rot = helical_picard_scratch(25.0)
+ref_rot = erc.solve_helical_annular_printhead(fl_stiff, r_in, r_out, g_sub, omega_inner_rad_s=25.0, nr=nr_h)
+print(f"Sub-yield helical unblocking (G=45 kPa/m): Q_z(Omega=0) = {q_static*1e6:.3f} mL/s -> Q_z(Omega=25 rad/s) = {q_rot*1e6:.2f} mL/s")
+assert np.allclose(uz_rot, ref_rot["uz_m_s"], rtol=1e-6, atol=1e-9) and q_rot > 250.0 * q_static
+
+# 2. Tier 1 O(h^2) 2D rectangular die & concentric-annulus Newtonian verification
 mu_n, w_d, h_d, g_d = 25.0, 0.050, 0.030, 15_000.0
 q_navier = erc.rectangular_duct_newtonian_exact_q(mu_n, w_d, h_d, g_d)
 fl_newt = erc.UnifiedYieldStressFluid.newtonian(mu_n)
-
-errs_2d = []
-for nh in (8, 16, 32):
-    sol = erc.solve_2d_rectangular_die_viscoplastic(fl_newt, w_d, h_d, g_d, nx_half=nh, ny_half=nh, tol=1e-11)
-    errs_2d.append(abs(sol["q_m3_s"] - q_navier) / q_navier)
+errs_2d = [abs(erc.solve_2d_rectangular_die_viscoplastic(fl_newt, w_d, h_d, g_d, nx_half=nh, ny_half=nh, tol=1e-11)["q_m3_s"] - q_navier) / q_navier for nh in (8, 16, 32)]
 p_obs_2d = float(np.log2(errs_2d[0] / errs_2d[1]))
-print(f"Tier 1 2D rectangular die rel errors (nh=8,16,32): {[f'{e:.3e}' for e in errs_2d]} | observed order = {p_obs_2d:.3f}")
-assert p_obs_2d > 1.90
-
-# 2. Tier 1 concentric-annulus axial Poiseuille verification
-q_lamb = erc.concentric_annulus_newtonian_exact_q(mu_n, 0.012, 0.025, 14_000.0)
-ann_0 = erc.solve_helical_annular_printhead(fl_newt, 0.012, 0.025, 14_000.0, omega_inner_rad_s=0.0, nr=160)
-rel_ann = abs(ann_0["q_axial_m3_s"] - q_lamb) / q_lamb
-print(f"Tier 1 Lamb concentric annulus check: rel error = {rel_ann:.3e}")
-assert rel_ann < 1.2e-3
+q_ann_ex = erc.concentric_annulus_newtonian_exact_q(mu_n, r_in, r_out, 14_000.0)
+ann_0 = erc.solve_helical_annular_printhead(fl_newt, r_in, r_out, 14_000.0, omega_inner_rad_s=0.0, nr=160)
+print(f"Tier 1 2D die order = {p_obs_2d:.3f} | concentric annulus rel error = {abs(ann_0['q_axial_m3_s'] - q_ann_ex) / q_ann_ex:.3e}")
+assert p_obs_2d > 1.90 and abs(ann_0["q_axial_m3_s"] - q_ann_ex) / q_ann_ex < 1.2e-3
 """),
         md_cell(r"""
 ## 4. Simulation, Visualization & Benchmark Verification
 
-We visualize the 2D axial velocity field $u_z(x, y)$ and Mosolov corner dead zones in a $40\times 25\,\text{mm}$ rectangular 3DCP nozzle, quantify rotational yield unblocking $Q_z(\Omega_i)$ in an inline rotating-shaft printhead ($R_i = 12\,\text{mm}, R_o = 25\,\text{mm}, \tau_0 = 500\,\text{Pa}$), and decompose tapering conical nozzle extrusion pressure $P_{\text{extrusion}}(Q)$ into two-fluid wall shear versus Basterfield–Cogswell extensional entry work.
+We visualize the 2D axial velocity field $u_z(x, y)$, central translating plug core, and four stagnant Mosolov corner dead zones in a $40\times 25\,\text{mm}$ rectangular 3DCP nozzle, quantify rotational yield unblocking $Q_z(N_i)$ in an inline rotating-shaft printhead ($R_i = 12\,\text{mm}, R_o = 25\,\text{mm}, \tau_0 = 500\,\text{Pa}$), and decompose tapering conical nozzle extrusion pressure $P_{\text{extrusion}}(Q)$ into two-fluid wall shear versus Cogswell–Basterfield extensional entry work.
 """),
-        code_cell(r"""# Panel (a): 2D viscoplastic velocity & unyielded core/corner map in a 40x25 mm rectangular 3DCP die
+        code_cell(r"""from matplotlib.lines import Line2D
+
+# Panel (a): 2D viscoplastic velocity, central plug core & four Mosolov corner dead zones in a 40x25 mm die
 fl_3dcp = erc.UnifiedYieldStressFluid.bingham(420.0, 22.0)
-die_2d = erc.solve_2d_rectangular_die_viscoplastic(fl_3dcp, 0.040, 0.025, grad_p_pa_m=95_000.0, nx_half=34, ny_half=24, m_reg=350.0)
+g_die_pa_m, gdot_thresh = 68_000.0, 0.50
+die_2d = erc.solve_2d_rectangular_die_viscoplastic(
+    fl_3dcp, 0.040, 0.025, grad_p_pa_m=g_die_pa_m, nx_half=48, ny_half=32, m_reg=500.0
+)
+# Verify both central plug core and corner pocket satisfy gdot < gdot_thresh separated by sheared ring > 2 s^-1
+assert float(die_2d["gdot_s"][0, 0]) < gdot_thresh and float(die_2d["gdot_s"][-1, -1]) < gdot_thresh
+assert float(die_2d["gdot_s"][36, 24]) > 2.0
+
 # Mirror quadrant [0, W/2] x [0, H/2] to full cross-section [-W/2, W/2] x [-H/2, H/2]
 x_full = np.concatenate([-die_2d["x_m"][::-1], die_2d["x_m"]]) * 1e3
 y_full = np.concatenate([-die_2d["y_m"][::-1], die_2d["y_m"]]) * 1e3
@@ -1006,9 +1210,11 @@ gd_top = np.vstack([die_2d["gdot_s"][::-1, :], die_2d["gdot_s"]])
 gd_full = np.hstack([gd_top[:, ::-1], gd_top])
 
 # Panel (b): Rotational yield unblocking in helical annular inline mixer printhead
-fl_stiff = erc.UnifiedYieldStressFluid.bingham(500.0, 20.0)
 omegas_rps = np.linspace(0.0, 6.0, 16)
-g_levels = [(45_000.0, "Sub-yield $G = 45$ kPa/m", erc.PALETTE["vermilion"]), (85_000.0, "Super-yield $G = 85$ kPa/m", erc.PALETTE["navy"])]
+g_levels = [
+    (45_000.0, "Sub-yield $G = 45$ kPa/m", erc.PALETTE["vermilion"]),
+    (85_000.0, "Super-yield $G = 85$ kPa/m", erc.PALETTE["navy"]),
+]
 
 # Panel (c): Conical 3DCP nozzle (R_in=25 mm -> R_out=12 mm, L=120 mm) extrusion pressure P_extrusion(Q)
 ll_noz = erc.UnifiedYieldStressFluid.bingham(25.0, 2.5)
@@ -1027,12 +1233,14 @@ fig, axes = plt.subplots(1, 3, figsize=(14.8, 4.3))
 ax = axes[0]
 xx_mm, yy_mm = np.meshgrid(x_full, y_full, indexing="ij")
 cf = ax.contourf(xx_mm, yy_mm, u_full * 1e2, levels=16, cmap="viridis")
-ax.contour(xx_mm, yy_mm, gd_full, levels=[0.22], colors=[erc.PALETTE["vermilion"]], linewidths=1.5)
+ax.contour(xx_mm, yy_mm, gd_full, levels=[gdot_thresh], colors=[erc.PALETTE["vermilion"]], linewidths=1.8)
+proxy_yield = Line2D([0], [0], color=erc.PALETTE["vermilion"], lw=1.8, label="$|\\dot{\\gamma}| = 0.50\\ \\mathrm{s}^{-1}$")
+ax.legend(handles=[proxy_yield], loc="center", fontsize=7.0, framealpha=0.88)
 fig.colorbar(cf, ax=ax, fraction=0.046, pad=0.03, label="$u_z$ [cm/s]")
 ax.set_aspect("equal")
 ax.set_xlabel("$x$ [mm]")
 ax.set_ylabel("$y$ [mm]")
-ax.set_title("2D Rectangular Die & Yield Zones")
+ax.set_title("2D Rectangular Die & Dead Zones")
 erc.panel_label(ax, "(a)")
 
 ax = axes[1]
@@ -1060,9 +1268,9 @@ plt.show()
 """),
         md_cell(r"""
 ### How to Read Figure 15
-- **Panel (a) (2D cross-sectional viscoplastic PDE):** Red yield contours ($\dot{\gamma} = 0.08\,\text{s}^{-1}$) enclose *both* the central translating plug core ($u_z \approx u_{\max}$) and four stagnant corner dead zones ($u_z \approx 0$) at $(\pm 20, \pm 12.5)\,\text{mm}$ where mortar can age thixotropically unless rounded or lubricated.
-- **Panel (b) (Tensorial yield unblocking):** Under sub-yield axial gradient $G = 45\,\text{kPa/m}$ ($\frac{1}{2}G(R_o - R_i) = 292\,\text{Pa} < \tau_0 = 500\,\text{Pa}$), a stationary shaft ($\Omega_i = 0$) is completely blocked ($Q_z \approx 0$), whereas spinning the mixer shaft to $240\text{–}360\,\text{rpm}$ fluidizes the paste and delivers $> 45\,\text{mL/s}$ smoothly inside the laminar regime ($Ta < 20$).
-- **Panel (c) (Mechanistic printhead pressure balance):** Supplies the physical $P_{\text{extrusion}}(Q)$ relation linking Part III pipeline delivery to Part IV filament deposition, showing that uniaxial Hencky contraction adds an essential yield-proportional entry offset even when a wall lubrication layer reduces shear friction.
+- **Panel (a) (2D cross-sectional viscoplastic PDE):** At $G = 68\,\text{kPa/m}$ ($\tau_0 = 420\,\text{Pa}$), the vermilion yield contours ($|\dot{\gamma}| = 0.50\,\text{s}^{-1}$) enclose *both* the central translating plug core ($u_z \approx 1.32\,\text{cm/s}$) and all four curved Mosolov corner dead-zone pockets ($u_z \to 0$) near $(\pm 20, \pm 12.5)\,\text{mm}$ where mortar can age thixotropically unless corners are filleted or lubricated.
+- **Panel (b) (Tensorial yield unblocking):** Under sub-yield axial gradient $G = 45\,\text{kPa/m}$ ($\frac{1}{2}G(R_o - R_i) = 292.5\,\text{Pa} < \tau_0 = 500\,\text{Pa}$), a stationary shaft ($N_i = 0$) is completely blocked ($Q_z \approx 0$), whereas spinning the mixer shaft to $240\text{–}360\,\text{rpm}$ fluidizes the paste and delivers $18\text{–}25\,\text{mL/s}$ smoothly inside the laminar regime ($Ta < 20$).
+- **Panel (c) (Mechanistic printhead pressure balance):** Combines coaxial two-fluid wall shear with uniaxial Hencky contraction work (Cogswell, 1972; Basterfield et al., 2005), showing that extensional entry stress adds a yield-proportional pressure offset even when a wall lubrication layer reduces shear friction.
 
 ---
 
@@ -1080,35 +1288,61 @@ plt.show()
 
 ## 6. Exercises ("Implement It Yourself")
 
-1. **Exercise 1 (Wide-Slit Limit of the 2D Rectangular Die Solver):** Compare `solve_2d_rectangular_die_viscoplastic` on a high-aspect-ratio Newtonian slit ($W = 0.40\,\text{m}, H = 0.010\,\text{m}, W/H = 40$) against the 1D parallel-plate Poiseuille formula $Q_{\text{slit}} = G W H^3 / (12\mu)$ and verify agreement within `2%` (with exact Navier end-wall factor $1 - 0.630 H/W = 0.984$).
+1. **Exercise 1 (Wide-Slit Limit of the 2D Rectangular Die Solver):** Compare `solve_2d_rectangular_die_viscoplastic` on a high-aspect-ratio Newtonian slit ($W = 0.40\,\text{m}, H = 0.010\,\text{m}, W/H = 40$) against the 1D parallel-plate Poiseuille formula $Q_{\text{slit}} = G W H^3 / (12\mu)$ and verify agreement with the exact Navier end-wall factor $1 - 0.6302 H/W = 0.9842$.
 2. **Exercise 2 (Peripheral Lubrication Layer in a Square 3DCP Die):** Run `solve_2d_rectangular_die_viscoplastic` on a $30\times 30\,\text{mm}$ square die ($\tau_{0,\text{bulk}} = 500\,\text{Pa}, \mu_{p,\text{bulk}} = 25\,\text{Pa}\cdot\text{s}, G = 80\,\text{kPa/m}$) with versus without a $1.5\,\text{mm}$ peripheral mortar lubrication layer ($\tau_{0,\text{LL}} = 20\,\text{Pa}, \mu_{p,\text{LL}} = 2.0\,\text{Pa}\cdot\text{s}$) and quantify the discharge amplification factor.
 3. **Exercise 3 (Opposite Shear-Thickening Couette–Poiseuille Coupling):** Verify Self-Check Question 2 computationally by running `solve_helical_annular_printhead` for a pure shear-thickening power-law fluid ($\tau_0 = 0, K = 15\,\text{Pa}\cdot\text{s}^{1.4}, n = 1.40$) at $\Omega_i = 0$ versus $\Omega_i = 30\,\text{rad/s}$ and confirming $Q_z(\Omega_i = 30) < Q_z(\Omega_i = 0)$.
 """),
     ]
 
     sol_cells = [
-        md_cell(r"# Chapter 15 · Worked Solutions" + "\n\nSelf-verifying worked solutions for Exercises 1–3 of Chapter 15."),
-        code_cell(BOOTSTRAP_HEADER),
-        code_cell(r"""# Exercise 1: High-aspect-ratio W/H = 40 slit limit vs 1D parallel-plate Poiseuille
-w_s, h_s, mu_s, g_s = 0.40, 0.010, 20.0, 10_000.0
-q_slit_1d = g_s * w_s * (h_s**3) / (12.0 * mu_s)
-q_2d_slit = float(erc.solve_2d_rectangular_die_viscoplastic(erc.UnifiedYieldStressFluid.newtonian(mu_s), w_s, h_s, g_s, nx_half=60, ny_half=24)["q_m3_s"])
-print(f"Ex 1 W/H=40 slit: Q_2D / Q_1D = {q_2d_slit / q_slit_1d:.4f} vs exact (1 - 0.630*H/W) = {1.0 - 0.630 * h_s / w_s:.4f}")
-assert abs(q_2d_slit / q_slit_1d - (1.0 - 0.6302 * h_s / w_s)) < 3e-3
+        md_cell(
+            "# Chapter 15 · Worked Solutions — Nozzles, Rectangular Dies & Annular Mixers\n\n"
+            "Self-verifying worked derivations and numerical checks for Exercises 1–3 of Chapter 15."
+        ),
+        code_cell(SOL_BOOTSTRAP_HEADER),
+        md_cell(r"""
+### Exercise 1 — Mathematical Strategy & Derivation
 
-# Exercise 2: Peripheral lubrication layer discharge amplification in a 30x30 mm square die
-b_sq = erc.UnifiedYieldStressFluid.bingham(500.0, 25.0)
+For a Newtonian duct of width $W \gg H$, the exact Navier Fourier series reads $Q = \frac{G W H^3}{12\mu}\left[1 - \frac{192 H}{\pi^5 W}\sum_{k=1,3,\dots}^\infty \frac{\tanh(k\pi W/(2H))}{k^5}\right]$. In the wide-slit asymptotic regime $W / H = 40$, $\tanh(20 k \pi) = 1$ to machine precision for all odd harmonics, so the series evaluates to $\frac{192}{\pi^5}\sum_{k\text{ odd}} k^{-5} = \frac{192}{\pi^5}\frac{31}{32}\zeta(5) \approx 0.63025$, representing lateral drag exerted by the two short end walls at $x = \pm W/2$. Comparing our quadrant-symmetric 2D finite-volume solver against both the 1D parallel-plate limit $G W H^3 / (12\mu)$ and the first-order end-wall correction $1 - 0.6302 H/W$ verifies accurate boundary flux discretization on high-aspect-ratio grids.
+"""),
+        code_cell(r"""w_s, h_s, mu_s, g_s = 0.40, 0.010, 20.0, 10_000.0
+q_slit_1d = g_s * w_s * (h_s**3) / (12.0 * mu_s)
+q_2d_slit = float(
+    erc.solve_2d_rectangular_die_viscoplastic(
+        erc.UnifiedYieldStressFluid.newtonian(mu_s), w_s, h_s, g_s, nx_half=60, ny_half=24
+    )["q_m3_s"]
+)
+ks_odd = 2 * np.arange(80) + 1
+c_navier = float((192.0 / (np.pi**5)) * np.sum(1.0 / (ks_odd**5)))
+exact_ratio = 1.0 - c_navier * h_s / w_s
+print(f"Ex 1 W/H=40 slit: Q_2D / Q_1D = {q_2d_slit / q_slit_1d:.4f} vs exact Navier ratio = {exact_ratio:.4f}")
+assert abs(q_2d_slit / q_slit_1d - exact_ratio) < 3e-3
+"""),
+        md_cell(r"""
+### Exercise 2 — Mathematical Strategy & Derivation
+
+In a $30\times 30\,\text{mm}$ square die carrying stiff printable concrete ($\tau_{0,\text{bulk}} = 500\,\text{Pa}$), Mosolov and Miasnikov (1965)'s variational yield threshold is $G_{\text{crit}} = \frac{2 + \sqrt{\pi}}{H}\tau_0 \approx \frac{3.7725}{0.030}(500) = 62.9\,\text{kPa/m}$. Consequently, an unlubricated die operating at $G = 80\,\text{kPa/m}$ sits barely above static yield blocking and extrudes very slowly with large stagnant corner zones. Introducing a $1.5\,\text{mm}$ peripheral mortar lubrication layer ($\tau_{0,\text{LL}} = 20\,\text{Pa}, \mu_{p,\text{LL}} = 2.0\,\text{Pa}\cdot\text{s}$) resolved via harmonic face viscosity averaging concentrates perimeter shear inside the low-viscosity wall film, allowing the entire square core to slide forward as a shaped plug and boosting extrusion discharge more than fourfold.
+"""),
+        code_cell(r"""b_sq = erc.UnifiedYieldStressFluid.bingham(500.0, 25.0)
 l_sq = erc.UnifiedYieldStressFluid.bingham(20.0, 2.0)
 q_dry = float(erc.solve_2d_rectangular_die_viscoplastic(b_sq, 0.030, 0.030, 80_000.0, nx_half=30, ny_half=30)["q_m3_s"])
-q_lub = float(erc.solve_2d_rectangular_die_viscoplastic(b_sq, 0.030, 0.030, 80_000.0, nx_half=30, ny_half=30, ll_fluid=l_sq, ll_thickness_m=1.5e-3)["q_m3_s"])
-print(f"Ex 2 square die Q: dry = {q_dry*1e6:.2f} mL/s -> lubricated = {q_lub*1e6:.2f} mL/s ({q_lub / max(q_dry, 1e-12):.1f}x boost)")
+q_lub = float(
+    erc.solve_2d_rectangular_die_viscoplastic(
+        b_sq, 0.030, 0.030, 80_000.0, nx_half=30, ny_half=30, ll_fluid=l_sq, ll_thickness_m=1.5e-3
+    )["q_m3_s"]
+)
+print(f"Ex 2 square die Q: dry = {q_dry*1e6:.2f} mL/s -> lubricated = {q_lub*1e6:.2f} mL/s ({q_lub / q_dry:.1f}x boost)")
 assert q_lub > 4.0 * q_dry
+"""),
+        md_cell(r"""
+### Exercise 3 — Mathematical Strategy & Derivation
 
-# Exercise 3: Orthogonal Couette stiffening of a pure shear-thickening power-law fluid (n = 1.40)
-fl_st = erc.UnifiedYieldStressFluid.herschel_bulkley(0.0, 15.0, 1.40)
+For a yield-free power-law fluid $\tau(\dot{\gamma}) = K\dot{\gamma}^n$ ($\tau_0 = 0$), tensorial apparent viscosity is $\eta_{\text{eff}}(\dot{\gamma}) = K\left[\dot{\gamma}_{rz}^2 + \dot{\gamma}_{r\theta}^2\right]^{(n-1)/2}$. When the paste is shear-thickening ($n = 1.40 > 1$), the exponent $(n - 1)/2 = +0.20$ is positive, so superimposing azimuthal Couette rotation ($\Omega_i = 30\,\text{rad/s} \implies |\dot{\gamma}_{r\theta}| > 0$) strictly *increases* $\eta_{\text{eff}}(r)$ at every radial station compared with pure axial Poiseuille flow ($\Omega_i = 0$). Because axial discharge obeys $-(1/r)\frac{d}{dr}(r\eta_{\text{eff}}\frac{du_z}{dr}) = G$ at fixed pressure gradient $G$, higher apparent viscosity everywhere across $[R_i, R_o]$ reduces $u_z(r)$ and suppresses $Q_z$, reversing the rotational fluidization observed for viscoplastic Bingham pastes.
+"""),
+        code_cell(r"""fl_st = erc.UnifiedYieldStressFluid.herschel_bulkley(0.0, 15.0, 1.40)
 q_w0 = float(erc.solve_helical_annular_printhead(fl_st, 0.012, 0.025, 25_000.0, omega_inner_rad_s=0.0, nr=100)["q_axial_m3_s"])
 q_w30 = float(erc.solve_helical_annular_printhead(fl_st, 0.012, 0.025, 25_000.0, omega_inner_rad_s=30.0, nr=100)["q_axial_m3_s"])
-print(f"Ex 3 shear-thickening n=1.40: Q_z(Omega=0) = {q_w0*1e6:.2f} mL/s -> Q_z(Omega=30) = {q_w30*1e6:.2f} mL/s")
+print(f"Ex 3 shear-thickening n=1.40: Q_z(Omega=0) = {q_w0*1e6:.2f} mL/s -> Q_z(Omega=30 rad/s) = {q_w30*1e6:.2f} mL/s")
 assert q_w30 < 0.75 * q_w0
 """),
     ]

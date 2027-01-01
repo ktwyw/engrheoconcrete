@@ -53,22 +53,76 @@ def two_fluid_couette_speed_rps(cfg: TwoFluidCouetteConfig, torque_nm: float) ->
 
 
 def two_fluid_couette_torque_for_speed(cfg: TwoFluidCouetteConfig, speed_rps: float) -> float:
-    """Exact inverse torque T(N) [N m] for a two-fluid coaxial-cylinder tribometer."""
+    """Exact scale-invariant inverse torque T(N) [N m] for a two-fluid coaxial-cylinder tribometer."""
     if speed_rps == 0.0:
         return 0.0
     sgn = 1.0 if speed_rps > 0.0 else -1.0
     n_abs = abs(speed_rps)
-    tau_min = min(cfg.ll.tau_0, cfg.bulk.tau_0)
-    t_low = 2.0 * np.pi * cfg.geom.h_eff_m * (cfg.geom.r_inner_m**2) * tau_min
-    t_high = max(t_low * 1.5, 1e-6)
-    while two_fluid_couette_speed_rps(cfg, t_high) < n_abs:
-        t_high *= 2.2
+
+    h_eff = cfg.geom.h_eff_m
+    r_in = cfg.geom.r_inner_m
+    r_if = cfg.r_interface_m
+    area_in = 2.0 * np.pi * h_eff * (r_in**2)
+    area_if = 2.0 * np.pi * h_eff * (r_if**2)
+
+    if cfg.ll_thickness_m > 0.0:
+        t_low = min(area_in * cfg.ll.tau_0, area_if * cfg.bulk.tau_0)
+    else:
+        t_low = area_in * cfg.bulk.tau_0
+
+    t_max = float("inf")
+    if cfg.ll_thickness_m > 0.0 and np.isfinite(cfg.ll.monotonicity_ceiling_gdot):
+        if cfg.ll.monotonicity_ceiling_gdot <= 0.0:
+            raise ValueError("Lubrication-layer constitutive law has zero monotonicity ceiling.")
+        t_max = min(t_max, area_in * float(cfg.ll.shear_stress(cfg.ll.monotonicity_ceiling_gdot)))
+    if np.isfinite(cfg.bulk.monotonicity_ceiling_gdot):
+        if cfg.bulk.monotonicity_ceiling_gdot <= 0.0:
+            raise ValueError("Bulk constitutive law has zero monotonicity ceiling.")
+        t_max = min(t_max, area_if * float(cfg.bulk.shear_stress(cfg.bulk.monotonicity_ceiling_gdot)))
+
+    gdot_scale = 2.0 * (2.0 * np.pi * n_abs) / max(1.0 - cfg.geom.kappa**2, 1e-4)
+    gd_ll_probe = (
+        min(gdot_scale, 0.95 * cfg.ll.monotonicity_ceiling_gdot)
+        if np.isfinite(cfg.ll.monotonicity_ceiling_gdot)
+        else gdot_scale
+    )
+    gd_bulk_probe = (
+        min(gdot_scale, 0.95 * cfg.bulk.monotonicity_ceiling_gdot)
+        if np.isfinite(cfg.bulk.monotonicity_ceiling_gdot)
+        else gdot_scale
+    )
+    tau_est = max(
+        float(cfg.ll.shear_stress(gd_ll_probe)) if cfg.ll_thickness_m > 0.0 else 0.0,
+        float(cfg.bulk.shear_stress(gd_bulk_probe)),
+    )
+
+    if np.isfinite(t_max):
+        n_max = abs(two_fluid_couette_speed_rps(cfg, t_max))
+        if n_abs > n_max:
+            raise ValueError(
+                f"Requested two-fluid Couette speed {n_abs:.6g} rps exceeds monotonicity-ceiling speed {n_max:.6g} rps."
+            )
+        if n_abs == n_max:
+            return sgn * t_max
+        t_high = min(max(area_in * tau_est * 1.5, t_low + 0.1 * (t_max - t_low)), t_max)
+        while abs(two_fluid_couette_speed_rps(cfg, t_high)) < n_abs:
+            t_high = min(t_high + 0.5 * (t_max - t_high), t_max)
+            if t_max - t_high <= 1e-15 * t_max:
+                t_high = t_max
+                break
+    else:
+        if tau_est <= 0.0:
+            raise ValueError("Degenerate zero-viscosity two-fluid system cannot sustain nonzero Couette speed.")
+        t_high = max(area_in * tau_est * 1.5, t_low * 1.5)
+        while abs(two_fluid_couette_speed_rps(cfg, t_high)) < n_abs:
+            t_high *= 2.2
+
     t_sol = float(
         brentq(
-            lambda tv: two_fluid_couette_speed_rps(cfg, tv) - n_abs,
+            lambda tv: abs(two_fluid_couette_speed_rps(cfg, tv)) - n_abs,
             t_low,
             t_high,
-            xtol=1e-14 * max(t_high, 1e-30),
+            xtol=1e-14 * t_high,
             rtol=1e-14,
         )
     )
@@ -86,19 +140,40 @@ def estimate_twofluid_couette_ll(
     """Identify nonlinear lubrication-layer (tau_0,LL, K_LL, n_LL) from smooth-cylinder Couette data."""
     n_obs = np.asarray(speed_rps, dtype=float)
     t_obs = np.asarray(torque_nm, dtype=float)
+    if len(n_obs) != len(t_obs) or len(n_obs) < 2:
+        raise ValueError("Require matching speed_rps and torque_nm arrays of length >= 2.")
+
+    area_in = 2.0 * np.pi * geom.h_eff_m * (geom.r_inner_m**2)
+    t_scale = max(float(np.max(np.abs(t_obs))), 1e-300)
+    tau_obs_scale = t_scale / area_in
+    tau_scale = max(tau_obs_scale, bulk_fluid.tau_0, 1e-300)
+    n_scale = max(float(np.max(np.abs(n_obs))), 1e-12)
+    gdot_scale = 4.0 * np.pi * n_scale / max(1.0 - geom.kappa**2, 1e-4)
+    visc_scale = tau_scale / gdot_scale
+    u_tau_ub = max(2.0, (bulk_fluid.tau_0 / tau_scale) + 1.0)
 
     if n_ll_fixed is None:
-        x0, lb, ub = np.array([15.0, 2.5, 1.0]), [0.0, 1e-5, 0.25], [bulk_fluid.tau_0 + 50.0, 300.0, 2.5]
-        make_ll = lambda x: UnifiedYieldStressFluid.herschel_bulkley(x[0], x[1], x[2])  # noqa: E731
+        u0 = np.array([0.15, 0.10, 1.0], dtype=float)
+        lb, ub = [0.0, 1e-10, 0.25], [u_tau_ub, 1e4, 2.5]
+
+        def make_ll(u: np.ndarray) -> UnifiedYieldStressFluid:
+            return UnifiedYieldStressFluid.herschel_bulkley(u[0] * tau_scale, u[1] * visc_scale, u[2])
+
     else:
-        x0, lb, ub = np.array([15.0, 2.5]), [0.0, 1e-5], [bulk_fluid.tau_0 + 50.0, 300.0]
-        make_ll = lambda x: UnifiedYieldStressFluid.herschel_bulkley(x[0], x[1], n_ll_fixed)  # noqa: E731
+        u0 = np.array([0.15, 0.10], dtype=float)
+        lb, ub = [0.0, 1e-10], [u_tau_ub, 1e4]
 
-    def resid(x: np.ndarray) -> np.ndarray:
-        cfg = TwoFluidCouetteConfig(bulk=bulk_fluid, ll=make_ll(x), geom=geom, ll_thickness_m=ll_thickness_m)
-        return np.array([two_fluid_couette_torque_for_speed(cfg, float(nv)) for nv in n_obs]) - t_obs
+        def make_ll(u: np.ndarray) -> UnifiedYieldStressFluid:
+            return UnifiedYieldStressFluid.herschel_bulkley(
+                u[0] * tau_scale, u[1] * visc_scale, float(n_ll_fixed)
+            )
 
-    res = least_squares(resid, x0=x0, bounds=(lb, ub), ftol=1e-11, xtol=1e-11, gtol=1e-11)
+    def resid(u: np.ndarray) -> np.ndarray:
+        cfg = TwoFluidCouetteConfig(bulk=bulk_fluid, ll=make_ll(u), geom=geom, ll_thickness_m=ll_thickness_m)
+        t_pred_cur = np.array([two_fluid_couette_torque_for_speed(cfg, float(nv)) for nv in n_obs])
+        return (t_pred_cur - t_obs) / t_scale
+
+    res = least_squares(resid, x0=u0, bounds=(lb, ub), ftol=1e-12, xtol=1e-12, gtol=1e-12)
     ll_fit = make_ll(res.x)
     cfg_fit = TwoFluidCouetteConfig(bulk=bulk_fluid, ll=ll_fit, geom=geom, ll_thickness_m=ll_thickness_m)
     t_pred = np.array([two_fluid_couette_torque_for_speed(cfg_fit, float(nv)) for nv in n_obs])
@@ -130,7 +205,7 @@ def solve_2d_polar_ribbed_couette(
     r in [R_core, R_inner], |theta - pi/n_ribs_inner| <= 0.5 * rib_arc_fraction * (2*pi/n_ribs_inner).
     When rib_height_m = 0, the domain is the smooth annulus [R_inner, R_outer].
     """
-    if nr < 5 or ntheta < 4 or n_ribs_inner < 1 or rib_height_m < 0.0:
+    if nr < 5 or ntheta < 4 or n_ribs_inner < 1 or rib_height_m < 0.0 or not (0.0 <= rib_arc_fraction <= 1.0):
         raise ValueError("Invalid grid or rib geometry parameters.")
 
     r_core = geom.r_inner_m - rib_height_m
@@ -145,11 +220,14 @@ def solve_2d_polar_ribbed_couette(
     theta_grid = np.linspace(0.0, sector_angle, ntheta, endpoint=False)
     dtheta = float(sector_angle / ntheta)
 
-    # Boolean mask of solid stationary inner-rib nodes
+    # Boolean mask of solid stationary inner-rib nodes (strictly empty when height or arc fraction is zero)
     th_mid = 0.5 * sector_angle
     half_rib_th = 0.5 * rib_arc_fraction * sector_angle
     rr, tt = np.meshgrid(r_grid, theta_grid, indexing="ij")
-    is_rib = (rib_height_m > 0.0) & (rr <= geom.r_inner_m + 1e-12) & (np.abs(tt - th_mid) <= half_rib_th + 1e-12)
+    if rib_height_m <= 0.0 or rib_arc_fraction <= 0.0:
+        is_rib = np.zeros_like(rr, dtype=bool)
+    else:
+        is_rib = (rr <= geom.r_inner_m + 1e-12) & (np.abs(tt - th_mid) <= half_rib_th + 1e-12)
 
     # Initial linear guess
     w_field = omega_out * (rr - r_core) / (r_out - r_core)
@@ -158,18 +236,62 @@ def solve_2d_polar_ribbed_couette(
     w_field[is_rib] = 0.0
 
     n_dof = nr * ntheta
+    has_ribs = bool(np.any(is_rib))
 
     def compute_eta_and_gdot(w: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
-        dw_dr = np.gradient(w, dr, axis=0, edge_order=2)
-        w_plus = np.roll(w, -1, axis=1)
-        w_minus = np.roll(w, 1, axis=1)
-        dw_dth = (w_plus - w_minus) / (2.0 * dtheta)
+        if not has_ribs:
+            dw_dr = np.gradient(w, dr, axis=0, edge_order=2)
+            w_plus = np.roll(w, -1, axis=1)
+            w_minus = np.roll(w, 1, axis=1)
+            dw_dth = (w_plus - w_minus) / (2.0 * dtheta)
+        else:
+            dw_dr = np.zeros_like(w)
+            dw_dth = np.zeros_like(w)
+            for i in range(nr):
+                for j in range(ntheta):
+                    jp = (j + 1) % ntheta
+                    jm = (j - 1) % ntheta
+                    if is_rib[i, j] or i == 0:
+                        # Solid node (core wall or rib): use one-sided fluid stencil only if adjacent to fluid
+                        if i + 1 < nr and not is_rib[i + 1, j]:
+                            if i + 2 < nr and not is_rib[i + 2, j]:
+                                dw_dr[i, j] = (-3.0 * w[i, j] + 4.0 * w[i + 1, j] - w[i + 2, j]) / (2.0 * dr)
+                            else:
+                                dw_dr[i, j] = (w[i + 1, j] - w[i, j]) / dr
+                        if is_rib[i, j]:
+                            f_p = not is_rib[i, jp]
+                            f_m = not is_rib[i, jm]
+                            if f_p and not f_m:
+                                jpp = (j + 2) % ntheta
+                                if not is_rib[i, jpp]:
+                                    dw_dth[i, j] = (-3.0 * w[i, j] + 4.0 * w[i, jp] - w[i, jpp]) / (2.0 * dtheta)
+                                else:
+                                    dw_dth[i, j] = (w[i, jp] - w[i, j]) / dtheta
+                            elif f_m and not f_p:
+                                jmm = (j - 2) % ntheta
+                                if not is_rib[i, jmm]:
+                                    dw_dth[i, j] = (3.0 * w[i, j] - 4.0 * w[i, jm] + w[i, jmm]) / (2.0 * dtheta)
+                                else:
+                                    dw_dth[i, j] = (w[i, j] - w[i, jm]) / dtheta
+                            elif f_p and f_m:
+                                gp = (w[i, jp] - w[i, j]) / dtheta
+                                gm = (w[i, j] - w[i, jm]) / dtheta
+                                dw_dth[i, j] = gp if abs(gp) >= abs(gm) else gm
+                    else:
+                        # Fluid node: never differentiate across a solid rib boundary into solid interior
+                        if i == nr - 1:
+                            dw_dr[i, j] = (3.0 * w[i, j] - 4.0 * w[i - 1, j] + w[i - 2, j]) / (2.0 * dr)
+                        else:
+                            dw_dr[i, j] = (w[i + 1, j] - w[i - 1, j]) / (2.0 * dr)
+                        dw_dth[i, j] = (w[i, jp] - w[i, jm]) / (2.0 * dtheta)
+
         gdot_mag = np.hypot(rr * dw_dr, dw_dth)
         eta_val = np.asarray(fluid.apparent_viscosity_papanastasiou(gdot_mag, m_reg=m_reg), dtype=float)
         return eta_val, gdot_mag
 
     eta_field, gdot_field = compute_eta_and_gdot(w_field)
     iters_used = 0
+    rel_diff = float("inf")
     for it in range(1, max_picard_iters + 1):
         iters_used = it
         mat = lil_matrix((n_dof, n_dof), dtype=float)
@@ -229,6 +351,7 @@ def solve_2d_polar_ribbed_couette(
         "is_rib": is_rib,
         "torque_nm": float(torque_total_nm),
         "picard_iters": iters_used,
+        "converged": bool(rel_diff < tol),
     }
 
 

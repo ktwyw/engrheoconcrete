@@ -72,35 +72,66 @@ def fit_couette_parametric_exact(
     """Exact Krieger-Elrod nonlinear least-squares Couette inversion (retains partial-plug points)."""
     n_obs = np.asarray(speed_rps, dtype=float)
     t_obs = np.asarray(torque_nm, dtype=float)
+    if len(n_obs) != len(t_obs) or len(n_obs) < 2:
+        raise ValueError("Require matching speed_rps and torque_nm arrays of length >= 2.")
+
+    area_in = 2.0 * np.pi * geom.h_eff_m * (geom.r_inner_m**2)
+    t_scale = max(float(np.max(np.abs(t_obs))), 1e-300)
+    tau_scale = t_scale / area_in
+    n_scale = max(float(np.max(np.abs(n_obs))), 1e-12)
+    gdot_scale = 4.0 * np.pi * n_scale / max(1.0 - geom.kappa**2, 1e-4)
+    visc_scale = tau_scale / gdot_scale
+    c_scale = visc_scale / gdot_scale
 
     g_init, h_init = np.linalg.lstsq(np.column_stack([np.ones_like(n_obs), n_obs]), t_obs, rcond=None)[0]
     inv_r2 = 1.0 / geom.r_inner_m**2 - 1.0 / geom.r_outer_m**2
-    tau0_seed = max((g_init / (4.0 * np.pi * geom.h_eff_m)) * inv_r2 / np.log(geom.r_outer_m / geom.r_inner_m), 0.05)
-    mu_seed = max((h_init / (8.0 * np.pi**2 * geom.h_eff_m)) * inv_r2, 0.02)
+    tau0_raw = (g_init / (4.0 * np.pi * geom.h_eff_m)) * inv_r2 / np.log(geom.r_outer_m / geom.r_inner_m)
+    mu_raw = (h_init / (8.0 * np.pi**2 * geom.h_eff_m)) * inv_r2
+    u_tau0 = float(np.clip(tau0_raw / tau_scale, 1e-3, 5.0))
+    u_mu = float(np.clip(mu_raw / visc_scale, 1e-3, 5.0))
 
     if model == "bingham":
-        x0, lb, ub = np.array([tau0_seed, mu_seed]), [0.0, 1e-6], [1e6, 1e6]
-        build_fl = lambda x: UnifiedYieldStressFluid.bingham(x[0], x[1])  # noqa: E731
+        u0 = np.array([u_tau0, u_mu], dtype=float)
+        lb, ub = [0.0, 1e-10], [1e4, 1e5]
+
+        def build_fl(u: np.ndarray) -> UnifiedYieldStressFluid:
+            return UnifiedYieldStressFluid.bingham(u[0] * tau_scale, u[1] * visc_scale)
+
     elif model == "hb":
-        x0, lb, ub = np.array([tau0_seed, mu_seed, 1.0]), [0.0, 1e-6, 0.15], [1e6, 1e6, 3.0]
-        build_fl = lambda x: UnifiedYieldStressFluid.herschel_bulkley(x[0], x[1], x[2])  # noqa: E731
+        u0 = np.array([u_tau0, u_mu, 1.0], dtype=float)
+        lb, ub = [0.0, 1e-10, 0.15], [1e4, 1e6, 3.0]
+
+        def build_fl(u: np.ndarray) -> UnifiedYieldStressFluid:
+            return UnifiedYieldStressFluid.herschel_bulkley(u[0] * tau_scale, u[1] * visc_scale, u[2])
+
     elif model == "mod_bingham":
-        x0, lb, ub = np.array([tau0_seed, mu_seed, 0.01]), [0.0, 1e-6, 0.0], [1e6, 1e6, 1e5]
-        build_fl = lambda x: UnifiedYieldStressFluid.modified_bingham(x[0], x[1], x[2])  # noqa: E731
+        u0 = np.array([u_tau0, u_mu, 0.05], dtype=float)
+        lb, ub = [0.0, 1e-10, 0.0], [1e4, 1e5, 1e5]
+
+        def build_fl(u: np.ndarray) -> UnifiedYieldStressFluid:
+            return UnifiedYieldStressFluid.modified_bingham(
+                u[0] * tau_scale, u[1] * visc_scale, u[2] * c_scale
+            )
+
     else:
         raise ValueError(f"Unsupported parametric model {model!r}.")
 
+    def _resid(u: np.ndarray) -> np.ndarray:
+        fl_cur = build_fl(u)
+        t_pred_cur = np.array([couette_torque_for_speed(fl_cur, geom, float(nv)) for nv in n_obs])
+        return (t_pred_cur - t_obs) / t_scale
+
     res = least_squares(
-        lambda x: np.array([couette_torque_for_speed(build_fl(x), geom, float(nv)) for nv in n_obs]) - t_obs,
-        x0=x0,
+        _resid,
+        x0=u0,
         bounds=(lb, ub),
-        ftol=1e-11,
-        xtol=1e-11,
-        gtol=1e-11,
+        ftol=1e-12,
+        xtol=1e-12,
+        gtol=1e-12,
     )
     fl_best = build_fl(res.x)
     t_pred = np.array([couette_torque_for_speed(fl_best, geom, float(nv)) for nv in n_obs])
-    n_plug = int(np.sum((t_obs / (2.0 * np.pi * geom.h_eff_m * geom.r_outer_m**2)) < fl_best.tau_0))
+    n_plug = int(np.sum((np.abs(t_obs) / (2.0 * np.pi * geom.h_eff_m * geom.r_outer_m**2)) < fl_best.tau_0))
     return {
         "fluid": fl_best,
         "rmse_torque_nm": float(np.sqrt(np.mean((t_pred - t_obs) ** 2))),
@@ -117,17 +148,35 @@ def fit_heirman_decoupled_hb(
     """Fit T = G_HB + H_HB * N^J and convert via Heirman et al. (2008 Eqs. 19, 23, 24)."""
     n_obs = np.asarray(speed_rps, dtype=float)
     t_obs = np.asarray(torque_nm, dtype=float)
+    if np.any(n_obs < 0.0) or np.any(t_obs < 0.0):
+        raise ValueError("fit_heirman_decoupled_hb requires non-negative speed_rps and torque_nm.")
+    t_scale = max(float(np.max(t_obs)), 1e-300)
+    n_scale = max(float(np.max(n_obs)), 1e-12)
+    n_norm = n_obs / n_scale
+    t_norm = t_obs / t_scale
+
+    u0 = [
+        max(float(np.min(t_norm)) * 0.7, 0.0),
+        max(float(np.ptp(t_norm)), 0.05),
+        1.0,
+    ]
     res = least_squares(
-        lambda x: x[0] + x[1] * np.power(n_obs, x[2]) - t_obs,
-        x0=[float(np.min(t_obs)) * 0.7, float(np.ptp(t_obs)), 1.0],
-        bounds=([0.0, 1e-8, 0.15], [1e6, 1e7, 3.0]),
+        lambda u: (u[0] + u[1] * np.power(n_norm, u[2])) - t_norm,
+        x0=u0,
+        bounds=([0.0, 1e-12, 0.15], [1e3, 1e5, 3.0]),
+        ftol=1e-12,
+        xtol=1e-12,
+        gtol=1e-12,
     )
-    conv = convert_heirman_2009_with_ci(geom, float(res.x[0]), float(res.x[1]), float(res.x[2]))
+    g_hb = float(res.x[0] * t_scale)
+    j_idx = float(res.x[2])
+    h_hb = float(res.x[1] * t_scale / (n_scale**j_idx))
+    conv = convert_heirman_2009_with_ci(geom, g_hb, h_hb, j_idx)
     return {
         "fluid": UnifiedYieldStressFluid.herschel_bulkley(conv["tau_0_pa"], conv["k_pa_sn"], conv["n_idx"]),
-        "g_hb": float(res.x[0]),
-        "h_hb": float(res.x[1]),
-        "j_idx": float(res.x[2]),
+        "g_hb": g_hb,
+        "h_hb": h_hb,
+        "j_idx": j_idx,
     }
 
 
@@ -150,10 +199,24 @@ def fit_parabolic_plug_pruned(
     removed = 0
     tau_0_p = a_p = b_p = c_p = 0.0
     while len(t_cur) >= 4:
-        design = np.column_stack([np.full_like(t_cur, c0), c1 * t_cur, c2 * (t_cur**2)])
-        a_p, b_p, c_p = np.linalg.lstsq(design, 2.0 * np.pi * n_cur, rcond=None)[0]
-        disc = max(b_p**2 - 4.0 * a_p * c_p, 0.0)
-        tau_0_p = float((-b_p + np.sqrt(disc)) / (2.0 * c_p)) if abs(c_p) > 1e-14 else float(-a_p / b_p)
+        t_scale = max(float(np.max(np.abs(t_cur))), 1e-300)
+        t_norm = t_cur / t_scale
+        design_norm = np.column_stack([np.full_like(t_norm, c0), t_norm, t_norm**2])
+        alpha_0, alpha_1, alpha_2 = np.linalg.lstsq(design_norm, 2.0 * np.pi * n_cur, rcond=None)[0]
+        a_p = float(alpha_0)
+        b_p = float(alpha_1 / (c1 * t_scale))
+        c_p = float(alpha_2 / (c2 * (t_scale**2)))
+        tau_ref = t_scale / (2.0 * np.pi * h * r1**2)
+        b_nd = b_p * tau_ref
+        c_nd = c_p * (tau_ref**2)
+        disc_nd = max(b_nd**2 - 4.0 * a_p * c_nd, 0.0)
+        if b_nd >= 0.0 and (b_nd + np.sqrt(disc_nd)) > 0.0:
+            tau_0_nd = (-2.0 * a_p) / (b_nd + np.sqrt(disc_nd))
+        elif abs(c_nd) > 1e-14 * max(abs(b_nd), abs(a_p), 1e-300):
+            tau_0_nd = (-b_nd + np.sqrt(disc_nd)) / (2.0 * c_nd)
+        else:
+            tau_0_nd = -a_p / b_nd if b_nd != 0.0 else 0.0
+        tau_0_p = float(tau_0_nd * tau_ref)
         if prune_plug and (t_cur[0] / (2.0 * np.pi * h * r2**2)) < tau_0_p and len(t_cur) > 4:
             t_cur, n_cur = t_cur[1:], n_cur[1:]
             removed += 1
@@ -178,15 +241,19 @@ def tikhonov_couette_nonparametric(
     """Model-free Tikhonov regularization for the Couette Volterra integral equation (Yeow et al., 2000).
 
     Discretizes Omega_k = (1/2) * int_{ln(tau_{2,k})}^{ln(tau_{1,k})} gdot(s) ds
-    on a uniform log-stress grid s_j = ln(tau_j) with non-negativity and monotonicity
-    regularization:
-        min_{gdot >= 0} || A * gdot - Omega ||_2^2 + reg_lambda * || D_2 * gdot ||_2^2.
+    on a uniform log-stress grid s_j = ln(tau_j) with non-negativity and exact
+    monotonicity gdot_0 <= gdot_1 <= ... <= gdot_{M-1} via gdot = L * delta (delta >= 0):
+        min_{delta >= 0} || A * L * delta - Omega ||_2^2 + w^2 * || D_2 * L * delta ||_2^2.
     """
     if reg_lambda <= 0.0 or n_tau_nodes < 10:
         raise ValueError("Require reg_lambda > 0 and n_tau_nodes >= 10.")
 
     n_obs = np.asarray(speed_rps, dtype=float)
     t_obs = np.asarray(torque_nm, dtype=float)
+    if n_obs.ndim != 1 or t_obs.ndim != 1 or len(n_obs) != len(t_obs) or len(n_obs) < 2:
+        raise ValueError("Require 1D speed_rps and torque_nm arrays of equal length >= 2.")
+    if not (np.all(t_obs > 0.0) and np.all(n_obs >= 0.0)):
+        raise ValueError("Require torque_nm > 0 and speed_rps >= 0 for log-stress Tikhonov inversion.")
     omega_obs = 2.0 * np.pi * n_obs
 
     tau_1_arr = t_obs / (2.0 * np.pi * geom.h_eff_m * geom.r_inner_m**2)
@@ -222,12 +289,14 @@ def tikhonov_couette_nonparametric(
         d2[j, j + 1] = -2.0
         d2[j, j + 2] = 1.0
 
+    # Lower-triangular cumulative operator L enforcing 0 <= g_0 <= g_1 <= ... <= g_{M-1}
+    l_tril = np.tril(np.ones((n_tau_nodes, n_tau_nodes), dtype=float))
     scale_w = np.sqrt(reg_lambda) * float(np.linalg.norm(a_op, ord=2))
-    mat_aug = np.vstack([a_op, scale_w * d2])
+    mat_aug = np.vstack([a_op @ l_tril, (scale_w * d2) @ l_tril])
     rhs_aug = np.concatenate([omega_obs, np.zeros(n_tau_nodes - 2)])
 
     sol = lsq_linear(mat_aug, rhs_aug, bounds=(0.0, np.inf))
-    gdot_rec = sol.x
+    gdot_rec = l_tril @ sol.x
     tau_grid = np.exp(s_grid)
     omega_fit = a_op @ gdot_rec
     return {
