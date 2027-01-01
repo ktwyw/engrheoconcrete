@@ -2,6 +2,13 @@
 
 All notable changes to `engrheoconcrete` are documented in this file.
 
+## [1.0.1] - 2027-01-01
+
+### Fixed
+- **MyST Table & Heading Rendering (`docs/notation.md`, `Ch 07`, `Sol 07`):** Replaced raw vertical bars `|...|` inside Markdown table math in `docs/notation.md` with `\lvert ... \rvert` so all four columns render intact on `/notation/`, and replaced raw `$T_{500}$` / backticked acronyms inside `# Chapter` H1 headings so browser `<title>` tags and MyST `<h1>` titles render cleanly without stripped math delimiters.
+- **Worked-Solution URL Slugs & Interactive Colab Launch Links (`scripts/build_part1..4_notebooks.py`, `notebooks/`, `solutions/`):** Added explicit concise MyST frontmatter slugs (`sol01-suspensions` through `sol20-minimass-fela`) eliminating 50-character URL truncation across worked-solution pages, and added one-click **Open in Google Colab** links to all 40 chapter and worked-solution headers.
+- **MyST Web Homepage & Validation Table Typography (`docs/index.md`, `scripts/validate.py`, `docs/validation.md`):** Embedded the dual-panel `slump_and_pumping.gif` hero animation, 4-part curriculum summary table, and Quick-Start snippet on the MyST web book landing page, and formatted observable formulas and physical units with KaTeX math in `docs/validation.md`.
+
 ## [1.0.0] - 2027-01-01
 
 ### Added

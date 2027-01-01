@@ -22,6 +22,7 @@ from _nb_common import (  # noqa: E402, F401
     SOL_BOOTSTRAP_HEADER,
     SOLUTIONS_DIR,
     code_cell,
+    decorate_chapter_and_solution,
     execute_and_write_notebook,
     md_cell,
 )
@@ -291,7 +292,7 @@ assert errs[3] < 1e-12
 assert np.allclose(eta0_vals, [80.0 * m + 20.0 for m in m_values], rtol=1e-14)
 """),
     ]
-    return ch_cells, sol_cells
+    return decorate_chapter_and_solution("ch01_suspensions_and_unified_viscoplasticity", "sol01-suspensions", ch_cells, sol_cells)
 
 
 # ============================================================================
@@ -559,7 +560,7 @@ print(f"Ex 3 spline loop area = {area:.4f} Pa/s vs exact 360.0000 Pa/s (rel err 
 assert rel_area_err < 2e-3
 """),
     ]
-    return ch_cells, sol_cells
+    return decorate_chapter_and_solution("ch02_thixotropy_and_evp_kinetics", "sol02-thixotropy-evp", ch_cells, sol_cells)
 
 
 # ============================================================================
@@ -842,7 +843,7 @@ for n_q in (4, 8, 16, 32):
 assert abs(gl_eval(16, 5.0) - n_ref) < 1e-4 * abs(gl_eval(16, 1.0) - n_ref)
 """),
     ]
-    return ch_cells, sol_cells
+    return decorate_chapter_and_solution("ch03_couette_inverse_and_asymptotics", "sol03-couette-inverse", ch_cells, sol_cells)
 
 
 # ============================================================================
@@ -1137,7 +1138,7 @@ assert errs_lam[1.0] < errs_lam[1e-6]
 assert errs_lam[1.0] < errs_lam[1e4]
 """),
     ]
-    return ch_cells, sol_cells
+    return decorate_chapter_and_solution("ch04_partial_plug_tikhonov_and_uncertainty", "sol04-partial-plug-tikhonov", ch_cells, sol_cells)
 
 
 # ============================================================================
@@ -1469,7 +1470,7 @@ assert np.isclose(ratio_k, 1.25, rtol=1e-12)
 assert np.isclose(gdot_star_cal, gdot_star_nom, rtol=1e-12)
 """),
     ]
-    return ch_cells, sol_cells
+    return decorate_chapter_and_solution("ch05_vanes_ribs_and_twofluid_tribometry", "sol05-ribbed-tribometry", ch_cells, sol_cells)
 
 
 CHAPTER_SPECS = [

@@ -21,6 +21,7 @@ from _nb_common import (  # noqa: E402
     SOL_BOOTSTRAP_HEADER,
     SOLUTIONS_DIR,
     code_cell,
+    decorate_chapter_and_solution,
     execute_and_write_notebook,
     md_cell,
 )
@@ -298,7 +299,7 @@ assert abs(split_cyl(32) - s_exact) < 1e-10 * abs(unsplit_cyl(32) - s_exact)
 """
         ),
     ]
-    return ch_cells, sol_cells
+    return decorate_chapter_and_solution("ch06_tall_cone_slump_mechanics", "sol06-tall-cone-slump", ch_cells, sol_cells)
 
 
 # ============================================================================
@@ -308,7 +309,7 @@ assert abs(split_cyl(32) - s_exact) < 1e-10 * abs(unsplit_cyl(32) - s_exact)
 def build_ch07() -> tuple[list[dict], list[dict]]:
     ch_cells = [
         md_cell(r"""
-# Chapter 07 · Slump-Flow Spreading, Capillary Surface Tension and Transient $T_{500}$ Lubrication Dynamics
+# Chapter 07 · Slump-Flow Spreading, Capillary Surface Tension and Transient T500 Lubrication Dynamics
 
 **Companion Book:** *Computational Rheology and Mechanics of Concrete* (Part II, §7.1–7.4)<br>
 **Prerequisites:** Chapter 06, thin-film lubrication theory, finite-volume conservation laws<br>
@@ -521,7 +522,7 @@ plt.show()
     sol_cells = [
         md_cell(
             r"""
-# Chapter 07 · Worked Solutions — Slump-Flow Spreading and Transient $T_{500}$ Lubrication Dynamics
+# Chapter 07 · Worked Solutions — Slump-Flow Spreading and Transient T500 Lubrication Dynamics
 
 Self-verifying worked derivations and computational solutions for Exercises 1–3 of Chapter 07.
 """
@@ -592,7 +593,7 @@ assert errs_nr[1] < errs_nr[0] and errs_nr[2] < errs_nr[1]
 """
         ),
     ]
-    return ch_cells, sol_cells
+    return decorate_chapter_and_solution("ch07_slump_flow_spreading_and_t500", "sol07-slump-flow-t500", ch_cells, sol_cells)
 
 
 # ============================================================================
@@ -857,7 +858,7 @@ assert errs_nx[1] < errs_nx[0] and errs_nx[2] < errs_nx[1]
 """
         ),
     ]
-    return ch_cells, sol_cells
+    return decorate_chapter_and_solution("ch08_lcpc_channel_and_formwork_pressure", "sol08-lcpc-formwork", ch_cells, sol_cells)
 
 
 # ============================================================================
@@ -1112,7 +1113,7 @@ assert np.isclose(mu_rec, mu_true, rtol=1e-5)
 """
         ),
     ]
-    return ch_cells, sol_cells
+    return decorate_chapter_and_solution("ch09_vfunnel_marsh_cone_and_lbox", "sol09-vfunnel-lbox", ch_cells, sol_cells)
 
 
 # ============================================================================
@@ -1122,7 +1123,7 @@ assert np.isclose(mu_rec, mu_true, rtol=1e-5)
 def build_ch10() -> tuple[list[dict], list[dict]]:
     ch_cells = [
         md_cell(r"""
-# Chapter 10 · Squeeze-Flow Plastometry and Torsional Parallel-Plate (`BTRHEOM`) Rheometry
+# Chapter 10 · Squeeze-Flow Plastometry and Torsional Parallel-Plate (BTRHEOM) Rheometry
 
 **Companion Book:** *Computational Rheology and Mechanics of Concrete* (Part II, §10.1–10.4)<br>
 **Prerequisites:** Chapters 01, 03, and 07, lubrication slit integration by parts, biaxial extensional kinematics<br>
@@ -1303,7 +1304,7 @@ plt.show()
     sol_cells = [
         md_cell(
             r"""
-# Chapter 10 · Worked Solutions — Squeeze-Flow Plastometry and `BTRHEOM` Rheometry
+# Chapter 10 · Worked Solutions — Squeeze-Flow Plastometry and BTRHEOM Rheometry
 
 Self-verifying worked derivations and computational solutions for Exercises 1–3 of Chapter 10.
 """
@@ -1369,7 +1370,7 @@ assert np.allclose(res.x, [420.0, 14.0], rtol=1e-7)
 """
         ),
     ]
-    return ch_cells, sol_cells
+    return decorate_chapter_and_solution("ch10_squeeze_plastometry_and_btrheom", "sol10-squeeze-btrheom", ch_cells, sol_cells)
 
 
 PART2_SPECS = [

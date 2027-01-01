@@ -61,15 +61,15 @@ def run_stratified_checks() -> list[dict[str, str]]:
     add(
         "Ch 01",
         "Tier 1",
-        "Signed odd stress parity tau(-2) + tau(+2)",
+        r"Signed odd stress parity $\tau(-2) + \tau(+2)$",
         float(fl_mb.shear_stress(-2.0) + fl_mb.shear_stress(2.0)),
         0.0,
         1e-12,
-        "Pa",
+        r"$\text{Pa}$",
     )
     eps_phi = 1e-6
     kd_slope = (float(erc.krieger_dougherty_viscosity(1.0, eps_phi, 0.64, 2.5)) - 1.0) / eps_phi
-    add("Ch 01", "Tier 1", "Krieger-Dougherty dilute Einstein limit d(eta_r)/d(phi)", kd_slope, 2.5, 1e-4, "-")
+    add("Ch 01", "Tier 1", r"Krieger–Dougherty dilute Einstein limit $d\eta_r/d\phi$", kd_slope, 2.5, 1e-4, "$-$")
 
     # Ch 02: Roussel thixotropy RK4 4th-order convergence & Perzyna EVP step limit
     thix_p = erc.RousselThixotropyParams(tau_0_dyn=40.0, a_thix_pa_s=0.6, alpha_break=0.05, mu_p=20.0)
@@ -78,26 +78,26 @@ def run_stratified_checks() -> list[dict[str, str]]:
     r_fine = erc.simulate_roussel_thixotropy(thix_p, np.linspace(0.0, 12.0, 97), lambda _t: 5.0)
     e_c = abs(float(r_coarse["lambda"][-1]) - lam_ex)
     e_f = abs(float(r_fine["lambda"][-1]) - lam_ex)
-    add("Ch 02", "Tier 1", "Roussel thixotropy RK4 convergence order", float(np.log2(e_c / max(e_f, 1e-30))), 4.0, 0.15, "-")
+    add("Ch 02", "Tier 1", r"Roussel thixotropy RK4 convergence order $O(\Delta t^4)$", float(np.log2(e_c / max(e_f, 1e-30))), 4.0, 0.15, "$-$")
     evp_tau = erc.perzyna_evp_step_response(tau_0=80.0, mu_p=25.0, shear_modulus_g=5000.0, gdot_const=2.0, t_grid_s=np.linspace(0.0, 2.0, 400))
-    add("Ch 02", "Tier 1", "Perzyna EVP steady viscoplastic plateau tau_inf", float(evp_tau[-1]), 130.0, 1e-6, "Pa")
+    add("Ch 02", "Tier 1", r"Perzyna EVP steady viscoplastic plateau $\tau_\infty$", float(evp_tau[-1]), 130.0, 1e-6, r"$\text{Pa}$")
 
     # Ch 03: Couette 3-branch Modified Bingham closed forms vs Krieger-Elrod quadrature
     geom_v5 = erc.CouetteGeometry.contec_visco5(height_m=0.125)
-    for label, c_q in (("A > 0", 0.30), ("A = 0", 2.25), ("A < 0", 3.50)):
+    for label, c_q in (("$A > 0$", 0.30), ("$A = 0$", 2.25), ("$A < 0$", 3.50)):
         fl_c = erc.UnifiedYieldStressFluid.modified_bingham(100.0, 30.0, c_q)
         n_q = erc.couette_speed_rps(fl_c, geom_v5, 6.20)
         n_cf = erc.couette_speed_modified_bingham_closed_form(100.0, 30.0, c_q, geom_v5, 6.20)
-        add("Ch 03", "Tier 1", f"Modified Bingham Couette speed ({label})", n_q, n_cf, 1e-11, "rps")
+        add("Ch 03", "Tier 1", f"Modified Bingham Couette speed ({label})", n_q, n_cf, 1e-11, r"$\text{s}^{-1}$")
 
     # Ch 04: Heirman et al. (2009) Table 3 SCC202 conversion & monotone Tikhonov recovery
     h202 = erc.convert_heirman_2009_with_ci(erc.CouetteGeometry.contec_visco5(height_m=0.125), g_hb=1.91, h_hb=23.09, j_idx=1.28)
-    add("Ch 04", "Tier 3", "Heirman et al. (2009) Table 3 SCC202 yield-stress conversion", float(h202["tau_0_pa"]), 171.16, 5e-3, "Pa")
+    add("Ch 04", "Tier 3", "Heirman et al. (2009) Table 3 SCC202 yield-stress conversion", float(h202["tau_0_pa"]), 171.16, 5e-3, r"$\text{Pa}$")
     n_syn = np.linspace(0.12, 1.15, 14)
     fl_cas = erc.UnifiedYieldStressFluid.casson(45.0, 18.0)
     t_syn = np.array([erc.couette_torque_for_speed(fl_cas, geom_v5, float(nv)) for nv in n_syn])
     tik = erc.tikhonov_couette_nonparametric(geom_v5, n_syn, t_syn, reg_lambda=1e-4)
-    add("Ch 04", "Tier 2", "Monotone Tikhonov Couette forward-inverse speed RMSE", float(tik["rmse_speed_rps"]), 0.0, 5e-3, "rps")
+    add("Ch 04", "Tier 2", "Monotone Tikhonov Couette forward-inverse speed RMSE", float(tik["rmse_speed_rps"]), 0.0, 5e-3, r"$\text{s}^{-1}$")
 
     # Ch 05: 2D polar smooth Couette PDE vs 1D Margules analytical torque
     fl_newt = erc.UnifiedYieldStressFluid.newtonian(25.0)
@@ -114,7 +114,7 @@ def run_stratified_checks() -> list[dict[str, str]]:
         tol=1e-10,
     )
     t_marg = erc.couette_torque_for_speed(fl_newt, geom_rib, 0.6)
-    add("Ch 05", "Tier 1", "2D polar PDE torque vs 1D Margules Couette (smooth limit)", float(pde_smooth["torque_nm"]), t_marg, 2e-3, "N*m")
+    add("Ch 05", "Tier 1", "2D polar PDE torque vs 1D Margules Couette (smooth limit)", float(pde_smooth["torque_nm"]), t_marg, 2e-3, r"$\text{N}\cdot\text{m}$")
 
     # Ch 06: Pashias cylindrical slump identity
     s_cyl = float(erc.cylindrical_slump_pashias_exact(0.15))
@@ -123,7 +123,7 @@ def run_stratified_checks() -> list[dict[str, str]]:
             "slump_dimless"
         ]
     )
-    add("Ch 06", "Tier 1", "1D frustum slump quadrature vs Pashias cylindrical formula", s_cone_cyl, s_cyl, 1e-12, "-")
+    add("Ch 06", "Tier 1", "1D frustum slump quadrature vs Pashias cylindrical formula", s_cone_cyl, s_cyl, 1e-12, "$-$")
 
     # Ch 07: Huppert t^(1/8) viscous similarity & Roussel-Coussot arrest radius
     vol_mini = erc.SlumpConeGeometry.paste_minicone().volume_m3
@@ -139,7 +139,7 @@ def run_stratified_checks() -> list[dict[str, str]]:
         nr=130,
     )
     r_hup = float(erc.huppert_1982_newtonian_radius(5.0, vol_mini, 2100.0, 8.0))
-    add("Ch 07", "Tier 1", "1D lubrication PDE front vs Huppert (1982) t^(1/8) radius", float(sim_newt["r_final_m"]), r_hup, 0.025, "m")
+    add("Ch 07", "Tier 1", r"1D lubrication PDE front vs Huppert (1982) $t^{1/8}$ radius", float(sim_newt["r_final_m"]), r_hup, 0.025, r"$\text{m}$")
     sim_vp = erc.simulate_axisymmetric_slump_flow_pde(
         volume_m3=vol_mini,
         r_init_m=0.030,
@@ -152,18 +152,18 @@ def run_stratified_checks() -> list[dict[str, str]]:
         nr=130,
     )
     r_rc = float(erc.roussel_coussot_arrest_radius(18.0, vol_mini, 2100.0))
-    add("Ch 07", "Tier 1", "1D lubrication PDE arrest vs Roussel-Coussot (2005) R_inf", float(sim_vp["r_final_m"]), r_rc, 0.025, "m")
+    add("Ch 07", "Tier 1", r"1D lubrication PDE arrest vs Roussel–Coussot (2005) $R_\infty$", float(sim_vp["r_final_m"]), r_rc, 0.025, r"$\text{m}$")
 
     # Ch 08: Ovarlez-Roussel hydrostatic & self-supporting plateau limits
     z_fw = np.linspace(0.0, 4.5, 91)
     fw_hyd = erc.ovarlez_roussel_formwork_pressure(
         z_fw, wall_thickness_m=0.25, casting_rate_m_h=10.0, a_thix_pa_s=0.0, tau_0_init_pa=0.0, rho_kg_m3=2350.0
     )
-    add("Ch 08", "Tier 1", "Ovarlez-Roussel formwork pressure hydrostatic limit at 4.5 m", float(fw_hyd["p_lateral_pa"][-1]), 2350.0 * 9.81 * 4.5, 1e-12, "Pa")
+    add("Ch 08", "Tier 1", r"Ovarlez–Roussel formwork pressure hydrostatic limit at $4.5\,\text{m}$", float(fw_hyd["p_lateral_pa"][-1]), 2350.0 * 9.81 * 4.5, 1e-12, r"$\text{Pa}$")
     fw_thix = erc.ovarlez_roussel_formwork_pressure(
         z_fw, wall_thickness_m=0.25, casting_rate_m_h=1.5, a_thix_pa_s=0.40, tau_0_init_pa=25.0, rho_kg_m3=2350.0
     )
-    add("Ch 08", "Tier 1", "Ovarlez-Roussel self-supporting formwork plateau (V=1.5 m/h)", float(fw_thix["p_lateral_pa"][-1]) * 1e-3, 34.0005, 5e-3, "kPa")
+    add("Ch 08", "Tier 1", r"Ovarlez–Roussel self-supporting formwork plateau ($V = 1.5\,\text{m/h}$)", float(fw_thix["p_lateral_pa"][-1]) * 1e-3, 34.0005, 5e-3, r"$\text{kPa}$")
 
     # Ch 09: V-funnel inviscid Torricelli limit
     vf_geom = erc.VFunnelGeometry()
@@ -180,14 +180,14 @@ def run_stratified_checks() -> list[dict[str, str]]:
         0.02 * vf_geom.total_height_m,
         vf_geom.total_height_m,
     )
-    add("Ch 09", "Tier 1", "V-funnel inviscid efflux vs exact Torricelli integral", float(vf_inv["efflux_time_s"]), float(t_torr_exact), 0.015, "s")
+    add("Ch 09", "Tier 1", "V-funnel inviscid efflux vs exact Torricelli integral", float(vf_inv["efflux_time_s"]), float(t_torr_exact), 0.015, r"$\text{s}$")
 
     # Ch 10: Stefan squeeze force & BTRHEOM closed-form torque vs quadrature
     f_sq = erc.squeeze_force_noslip_lubrication(
         erc.UnifiedYieldStressFluid.newtonian(18.0), radius_m=0.075, gap_h_m=0.015, approach_speed_m_s=0.002
     )
     f_st = erc.stefan_newtonian_squeeze_force(18.0, 0.075, 0.015, 0.002)
-    add("Ch 10", "Tier 1", "No-slip lubrication squeeze vs Stefan (1874) formula", f_sq, f_st, 1e-4, "N")
+    add("Ch 10", "Tier 1", "No-slip lubrication squeeze vs Stefan (1874) formula", f_sq, f_st, 1e-4, r"$\text{N}$")
     bt_g = erc.ParallelPlateGeometry()
     fl_hb = erc.UnifiedYieldStressFluid.herschel_bulkley(75.0, 22.0, 1.25)
     add(
@@ -197,7 +197,7 @@ def run_stratified_checks() -> list[dict[str, str]]:
         erc.btrheom_torque_quadrature(fl_hb, bt_g, 0.8),
         erc.btrheom_torque_closed_form(fl_hb, bt_g, 0.8),
         1e-11,
-        "N*m",
+        r"$\text{N}\cdot\text{m}$",
     )
 
     # Ch 11: Power-mapped Tozzi-Hartt pipe discharge vs closed-form Buckingham-Reiner
@@ -205,11 +205,11 @@ def run_stratified_checks() -> list[dict[str, str]]:
     add(
         "Ch 11",
         "Tier 1",
-        "Tozzi-Hartt 32-pt quadrature vs Buckingham-Reiner closed form",
+        "Tozzi–Hartt 32-pt quadrature vs Buckingham–Reiner closed form",
         erc.q_hp_tozzi_hartt(fl_bg, 0.0625, 18_000.0),
         erc.q_hp_single_fluid(fl_bg, 0.0625, 18_000.0),
         1e-12,
-        "m^3/s",
+        r"$\text{m}^3/\text{s}$",
     )
 
     # Ch 12: Zhaidarbek & Wang (2023) two-fluid unification vs Kwon (2013) + 576 m Burj Khalifa
@@ -222,11 +222,11 @@ def run_stratified_checks() -> list[dict[str, str]]:
     add(
         "Ch 12",
         "Tier 1",
-        "Zhaidarbek-Wang two-fluid Q vs Kwon et al. (2013) Bingham Q",
+        r"Zhaidarbek–Wang two-fluid $Q$ vs Kwon et al. (2013) Bingham $Q$",
         erc.two_fluid_flow_rate(cfg_kw, 16_000.0),
         erc.kwon_2013_bingham_flow_rate(55.0, 26.0, 12.0, 2.4, 0.0625, 0.0020, 16_000.0),
         1e-12,
-        "m^3/s",
+        r"$\text{m}^3/\text{s}$",
     )
     bk = erc.BURJ_KHALIFA_VERTICAL_TEST
     cfg_bk = erc.TwoFluidPipeConfig(
@@ -238,7 +238,7 @@ def run_stratified_checks() -> list[dict[str, str]]:
     l_tot_bk = bk["l_horiz_m"] + bk["h_vert_m"]
     g_bk = bk["p_net_pa"] / l_tot_bk
     q_bk_m3_h = erc.two_fluid_flow_rate(cfg_bk, g_bk) * 3600.0
-    add("Ch 12", "Tier 3", "576 m vertical Burj Khalifa pumping discharge prediction", q_bk_m3_h, bk["q_measured_m3_h"], 0.05, "m^3/h")
+    add("Ch 12", "Tier 3", r"576 m vertical Burj Khalifa pumping discharge prediction", q_bk_m3_h, bk["q_measured_m3_h"], 0.05, r"$\text{m}^3/\text{h}$")
 
     # Ch 13: Transient Phillips SIPM PDE conservation & convergence to steady radial BVP
     bvp = erc.solve_phillips_sipm_steady_bvp(phi_bar=0.45, phi_max=0.68, a_over_r=0.06)
@@ -247,7 +247,7 @@ def run_stratified_checks() -> list[dict[str, str]]:
         np.linalg.norm(np.interp(np.asarray(bvp["r_norm"]), np.asarray(pde["r_norm"]), np.asarray(pde["phi"])) - np.asarray(bvp["phi"]))
         / np.linalg.norm(np.asarray(bvp["phi"]))
     )
-    add("Ch 13", "Tier 1", "Transient SIPM PDE long-time L2 convergence to steady Phillips BVP", l2_sipm, 0.0, 0.015, "-")
+    add("Ch 13", "Tier 1", r"Transient SIPM PDE long-time $L_2$ convergence to steady Phillips BVP", l2_sipm, 0.0, 0.015, "$-$")
 
     # Ch 14: Unit-scale invariance (Pa vs MPa) of pumping covariance propagation
     cov_psi = np.diag([4.0**2, 1.5**2, 1.2**2, 0.25**2])
@@ -262,11 +262,11 @@ def run_stratified_checks() -> list[dict[str, str]]:
     add(
         "Ch 14",
         "Tier 1",
-        "Pa vs MPa scale invariance of pumping SD propagation",
+        r"$\text{Pa}$ vs $\text{MPa}$ scale invariance of pumping SD propagation",
         float(prop_mpa["std_g_pa_m"]) * 1e6,
         float(prop_pa["std_g_pa_m"]),
         1e-8,
-        "Pa/m",
+        r"$\text{Pa}/\text{m}$",
     )
 
     # Ch 15: 2D rectangular die vs Navier series & concentric annulus vs Lamb exact
@@ -276,14 +276,14 @@ def run_stratified_checks() -> list[dict[str, str]]:
             erc.UnifiedYieldStressFluid.newtonian(25.0), 0.050, 0.030, 15_000.0, nx_half=28, ny_half=20, tol=1e-11
         )["q_m3_s"]
     )
-    add("Ch 15", "Tier 1", "2D rectangular die FVM vs exact Navier Fourier series", q_2d, q_nav, 3e-3, "m^3/s")
+    add("Ch 15", "Tier 1", "2D rectangular die FVM vs exact Navier Fourier series", q_2d, q_nav, 3e-3, r"$\text{m}^3/\text{s}$")
     q_lamb = erc.concentric_annulus_newtonian_exact_q(25.0, 0.012, 0.025, 14_000.0)
     q_ann = float(
         erc.solve_helical_annular_printhead(erc.UnifiedYieldStressFluid.newtonian(25.0), 0.012, 0.025, 14_000.0, 0.0, nr=160)[
             "q_axial_m3_s"
         ]
     )
-    add("Ch 15", "Tier 1", "Concentric annular FVM vs exact Lamb formula", q_ann, q_lamb, 2e-3, "m^3/s")
+    add("Ch 15", "Tier 1", "Concentric annular FVM vs exact Lamb formula", q_ann, q_lamb, 2e-3, r"$\text{m}^3/\text{s}$")
 
     # Ch 16: Q2-Q1 Newtonian & Oldroyd-B extrudate swell vs Comminal et al. (2018)
     grid_sw = erc.build_swell_grid(nx_die=12, nx_ext=20, ny=8)
@@ -291,36 +291,36 @@ def run_stratified_checks() -> list[dict[str, str]]:
     add(
         "Ch 16",
         "Tier 3",
-        "Q2-Q1 Newtonian planar extrudate swell vs Comminal (2018)",
+        "Q2–Q1 Newtonian planar extrudate swell vs Comminal (2018)",
         float(sw_n.swell_ratio),
         float(erc.COMMINAL_2018_TABLE3_CARREAU[1.0][0]),
         0.015,
-        "-",
+        "$-$",
     )
     sw_ob = erc.solve_viscoelastic_swell(wi=1.5, alpha=0.0, grid=grid_sw)
     add(
         "Ch 16",
         "Tier 3",
-        "Q2-Q1 Oldroyd-B (Wi=1.5) planar swell vs Comminal (2018) Table 4",
+        r"Q2–Q1 Oldroyd-B ($Wi = 1.5$) planar swell vs Comminal (2018) Table 4",
         float(sw_ob.swell_ratio),
         float(erc.COMMINAL_2018_TABLE4_OLDROYDB[1.5][0]),
         0.02,
-        "-",
+        "$-$",
     )
-    add("Ch 16", "Tier 1", "Q2-Q1 viscoelastic free-surface outlet mass conservation", float(sw_ob.mass_flux_out), 1.0, 0.015, "-")
+    add("Ch 16", "Tier 1", "Q2–Q1 viscoelastic free-surface outlet mass conservation", float(sw_ob.mass_flux_out), 1.0, 0.015, "$-$")
 
     # Ch 17: B-bar Q1 multi-layer EVP incompressible cross-section area conservation
     evp_p = erc.MortarEVPParams()
     snaps = erc.simulate_multilayer_3dcp(n_layers_max=3, params=evp_p)
     area_0 = 1.5 * evp_p.strand_area_m2
     area_f = _quad_mesh_area(snaps[-1].coords_relaxed, snaps[-1].elems)
-    add("Ch 17", "Tier 1", "B-bar Q1 3-layer EVP incompressible cross-section area ratio", area_f / area_0, 1.0, 0.03, "-")
+    add("Ch 17", "Tier 1", "B-bar Q1 3-layer EVP incompressible cross-section area ratio", area_f / area_0, 1.0, 0.03, "$-$")
 
     # Ch 18: O(h^4) C1 Hermite Greenhill self-weight wall buckling
     h_exact = erc.greenhill_uniform_wall_critical_height(e_modulus_pa=2e5, wall_width_m=0.04, rho_kg_m3=2150.0)
     e_h6 = abs(float(erc.solve_suiker_wall_stability(0.04, 2150.0, 2e5, 5e4, n_elem=6)["h_buckling_m"]) - h_exact)
     e_h12 = abs(float(erc.solve_suiker_wall_stability(0.04, 2150.0, 2e5, 5e4, n_elem=12)["h_buckling_m"]) - h_exact)
-    add("Ch 18", "Tier 1", "C1 Hermite Greenhill wall-buckling FEM convergence order", float(np.log2(e_h6 / max(e_h12, 1e-30))), 4.0, 0.20, "-")
+    add("Ch 18", "Tier 1", r"$C^1$ Hermite Greenhill wall-buckling FEM convergence order $O(h^4)$", float(np.log2(e_h6 / max(e_h12, 1e-30))), 4.0, 0.20, "$-$")
 
     # Ch 19: SO(2) frame-rotation invariance of Rankine-Hill orthotropic yield criterion
     sig_xy = np.array([[2.4e6, -0.7e6], [-0.7e6, 0.9e6]])
@@ -333,21 +333,21 @@ def run_stratified_checks() -> list[dict[str, str]]:
     s_th = erc.rankine_hill_equivalent_tensile_stress(
         sig_rot[0, 0], sig_rot[1, 1], sig_rot[0, 1], f_t1=2.8e6, f_t2=1.6e6, alpha_shear=0.45, layer_angle_rad=th
     )
-    add("Ch 19", "Tier 1", "SO(2) 37-deg frame invariance of Rankine-Hill equivalent stress", float(s_th), float(s_0), 1e-12, "Pa")
+    add("Ch 19", "Tier 1", r"$SO(2)$ $37^\circ$ frame invariance of Rankine–Hill equivalent stress", float(s_th), float(s_0), 1e-12, r"$\text{Pa}$")
 
     # Ch 20: CFT nodal equilibrium & Sloan Lower-Bound FELA <= 2 + pi at 1 MPa cohesion
     cft = erc.solve_cft_graphic_statics(6.0, np.array([1.0, 2.0, 3.0, 4.0, 5.0]), np.full(5, 20e3), target_depth=0.45)
-    add("Ch 20", "Tier 1", "Constant Force Truss Maxwell reciprocal nodal closure error", float(cft.closure_error), 0.0, 1e-10, "N")
+    add("Ch 20", "Tier 1", "Constant Force Truss Maxwell reciprocal nodal closure error", float(cft.closure_error), 0.0, 1e-10, r"$\text{N}$")
     fela = erc.solve_2d_lower_bound_fela_punch(cohesion_cu=1.0e6, interlayer_shear_ratio=1.0)
     assert float(fela["nc_lower_bound"]) <= erc.PRANDTL_EXACT_NC + 1e-9
     add(
         "Ch 20",
         "Tier 1",
-        "Sloan 2D discontinuous-stress LB FELA factor at c_u = 1 MPa vs 2 + pi",
+        r"Sloan 2D discontinuous-stress LB FELA factor at $c_u = 1\,\text{MPa}$ vs $2 + \pi$",
         float(fela["nc_lower_bound"]),
         erc.PRANDTL_EXACT_NC,
         0.04,
-        "-",
+        "$-$",
     )
 
     return rows
@@ -368,7 +368,7 @@ def render_markdown(rows: list[dict[str, str]]) -> str:
     ]
     for r in rows:
         lines.append(
-            f"| {r['ch']} | **{r['tier']}** | {r['observable']} | `{r['computed']}` | `{r['reference']}` | {r['agreement']} | `{r['unit']}` |"
+            f"| {r['ch']} | **{r['tier']}** | {r['observable']} | `{r['computed']}` | `{r['reference']}` | {r['agreement']} | {r['unit']} |"
         )
     lines.append("")
     return "\n".join(lines)

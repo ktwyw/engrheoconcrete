@@ -32,7 +32,7 @@ Or read all 40 pre-executed chapter and solution notebooks directly on the [live
 
 ## Status
 
-Complete (release `1.0.0`): all 20 chapter notebooks and 20 worked-solution notebooks (60 exercises) are executed in fresh kernels, verified against independent analytical solutions, multi-grid convergence studies ($O(h^2)$, $O(h^4)$, $O(\Delta t^4)$), $SO(2)$ rotation and $10^{\pm 6}$ unit-scale invariance checks, and primary laboratory and field benchmarks.
+Complete (release `1.0.1`): all 20 chapter notebooks and 20 worked-solution notebooks (60 exercises) are executed in fresh kernels, verified against independent analytical solutions, multi-grid convergence studies ($O(h^2)$, $O(h^4)$, $O(\Delta t^4)$), $SO(2)$ rotation and $10^{\pm 6}$ unit-scale invariance checks, and primary laboratory and field benchmarks.
 
 ## What the checks show
 
@@ -259,7 +259,7 @@ If you use this open textbook or `engrheoconcrete` in teaching or research, plea
 @software{Wang2027engrheoconcrete,
   author  = {Wang, Yanwei},
   title   = {engrheoconcrete: Computational Rheology and Mechanics of Concrete — Flowability Tests, Pipeline Pumping, and 3D Printing},
-  version = {1.0.0},
+  version = {1.0.1},
   year    = {2027},
   url     = {https://github.com/ktwyw/engrheoconcrete}
 }

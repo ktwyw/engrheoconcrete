@@ -21,6 +21,7 @@ from _nb_common import (  # noqa: E402
     SOL_BOOTSTRAP_HEADER,
     SOLUTIONS_DIR,
     code_cell,
+    decorate_chapter_and_solution,
     execute_and_write_notebook,
     md_cell,
 )
@@ -306,7 +307,7 @@ print(f"Ex 3 power-law n=0.5 centerline u_x(0) = {u_in[0]:.6f} vs exact 4/3 = {4
 assert np.isclose(u_in[0], 4.0 / 3.0, rtol=1e-3)
 """),
     ]
-    return ch_cells, sol_cells
+    return decorate_chapter_and_solution("ch16_viscoelastic_extrudate_swell", "sol16-extrudate-swell", ch_cells, sol_cells)
 
 
 # ============================================================================
@@ -572,7 +573,7 @@ print(
 assert np.isclose(float(c_low["tau_composite_pa"]), float(c_high["tau_composite_pa"]), rtol=1e-14)
 """),
     ]
-    return ch_cells, sol_cells
+    return decorate_chapter_and_solution("ch17_multilayer_evp_and_coreshell_printability", "sol17-multilayer-evp-3dcp", ch_cells, sol_cells)
 
 
 # ============================================================================
@@ -824,7 +825,7 @@ print(f"Ex 3 crossover w* = {w_star * 1e3:.2f} mm: 0.92*w* -> {s_lo['governing_m
 assert s_lo["governing_mode"] == "elastic_buckling" and s_hi["governing_mode"] == "plastic_collapse"
 """),
     ]
-    return ch_cells, sol_cells
+    return decorate_chapter_and_solution("ch18_curing_offearth_3dp_and_wall_buckling", "sol18-offearth-wall-buckling", ch_cells, sol_cells)
 
 
 # ============================================================================
@@ -1063,7 +1064,7 @@ print(f"Ex 3 rebar_yielded: C1 = {res_c1.rebar_yielded}, C2 = {res_c2.rebar_yiel
 assert res_c1.rebar_yielded is False and res_c2.rebar_yielded is True
 """),
     ]
-    return ch_cells, sol_cells
+    return decorate_chapter_and_solution("ch19_reinforced_3dcp_beams_and_interlayers", "sol19-reinforced-3dcp-beams", ch_cells, sol_cells)
 
 
 # ============================================================================
@@ -1073,7 +1074,7 @@ assert res_c1.rebar_yielded is False and res_c2.rebar_yielded is True
 def build_ch20() -> tuple[list[dict], list[dict]]:
     ch_cells = [
         md_cell(r"""
-# Chapter 20 · Form-Found Post-Tensioned 3DPC Trusses and Lower-Bound Finite-Element Limit Analysis (`FELA`)
+# Chapter 20 · Form-Found Post-Tensioned 3DPC Trusses and Lower-Bound Finite-Element Limit Analysis (FELA)
 
 **Companion Book:** *Computational Rheology and Mechanics of Concrete* (Part IV, §20.1–20.4)<br>
 **Prerequisites:** Chapters 18 and 19, reciprocal graphic statics, convex plasticity & linear programming<br>
@@ -1340,7 +1341,7 @@ print("Ex 3 Minimass stiffnesses [kN/mm] (Beams 1..3):", [round(float(s), 3) for
 assert np.all(np.diff(stiffs) > 0.0) and stiffs[2] > 4.0 * stiffs[0]
 """),
     ]
-    return ch_cells, sol_cells
+    return decorate_chapter_and_solution("ch20_minimass_graphic_statics_and_convex_fela", "sol20-minimass-fela", ch_cells, sol_cells)
 
 
 CHAPTER_SPECS = [

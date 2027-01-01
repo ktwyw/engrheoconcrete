@@ -1,6 +1,6 @@
 # Notation and Dimensionless Groups
 
-Consistent SI base units (`Pa`, `Pa·s`, `m`, `s`, `kg·m^-3`, `N`, `N·m`, `rad·s^-1`) are used inside all `engrheoconcrete` solver functions; notebook tables and figures report convenient engineering multiples (`kPa`, `MPa`, `mm`, `L·s^-1`, `m^3·h^-1`) explicitly in square brackets.
+Consistent SI base units ($\text{Pa}$, $\text{Pa}\cdot\text{s}$, $\text{m}$, $\text{s}$, $\text{kg}\cdot\text{m}^{-3}$, $\text{N}$, $\text{N}\cdot\text{m}$, $\text{rad}\cdot\text{s}^{-1}$) are used inside all `engrheoconcrete` solver functions; notebook tables and figures report convenient engineering multiples ($\text{kPa}$, $\text{MPa}$, $\text{mm}$, $\text{L}\cdot\text{s}^{-1}$, $\text{m}^3\cdot\text{h}^{-1}$) explicitly in square brackets.
 
 ---
 
@@ -11,7 +11,7 @@ Consistent SI base units (`Pa`, `Pa·s`, `m`, `s`, `kg·m^-3`, `N`, `N·m`, `rad
 | $\phi, \phi_m, [\eta]$ | $-$ | Solid volume fraction, maximum random packing fraction, and intrinsic viscosity | 01, 13 |
 | $\dot{\gamma}, \boldsymbol{D}$ | $\text{s}^{-1}$ | Scalar shear rate (or second invariant $\sqrt{2\boldsymbol{D}:\boldsymbol{D}}$) and rate-of-strain tensor | 01–20 |
 | $\tau, \boldsymbol{\tau}$ | $\text{Pa}$ | Shear stress and extra-stress deviator tensor | 01–20 |
-| $\tau_0$ | $\text{Pa}$ | Dynamic (or static) yield stress in the unified 4-parameter law $\tau = \operatorname{sgn}(\dot{\gamma})[\tau_0 + \mu_p|\dot{\gamma}| + K|\dot{\gamma}|^n]$ | 01–18 |
+| $\tau_0$ | $\text{Pa}$ | Dynamic (or static) yield stress in the unified 4-parameter law $\tau = \operatorname{sgn}(\dot{\gamma})[\tau_0 + \mu_p\lvert\dot{\gamma}\rvert + K\lvert\dot{\gamma}\rvert^n]$ | 01–18 |
 | $\mu_p, K, n$ | $\text{Pa}\cdot\text{s}, \text{Pa}\cdot\text{s}^n, -$ | Plastic viscosity, power-law consistency, and flow behavior index ($c \equiv K$ for $n = 2$ Modified Bingham) | 01–15 |
 | $A = \mu_p^2 - 4 c \tau_0$ | $\text{Pa}^2\cdot\text{s}^2$ | Discriminant governing the three analytical branches ($A > 0, A = 0, A < 0$) of Modified Bingham viscometry and pipe flow | 03, 11, 12 |
 | $m_{\text{reg}}$ | $\text{s}$ | Papanastasiou exponential yield-regularization time parameter | 01, 05, 15 |
@@ -31,7 +31,7 @@ Consistent SI base units (`Pa`, `Pa·s`, `m`, `s`, `kg·m^-3`, `N`, `N·m`, `rad
 | $S, \tau_0^* = \tau_0 / (\rho g H_0)$ | $\text{m}, -$ | Vertical slump subsidence and dimensionless yield stress | 06 |
 | $h(r, t), R(t), SF_\infty$ | $\text{m}$ | Free-surface thickness profile, radial front position, and final arrest spread diameter $2 R_\infty$ | 07 |
 | $T_{500}$ | $\text{s}$ | Time after cone lift for axisymmetric slump-flow diameter to reach $500\,\text{mm}$ ($R = 0.25\,\text{m}$) | 07 |
-| $z_y(r, t)$ | $\text{m}$ | Yielded shear-layer height $\max(h - \tau_0 / (\rho g |\partial_r h|), 0)$ in shallow viscoplastic lubrication theory | 07–09 |
+| $z_y(r, t)$ | $\text{m}$ | Yielded shear-layer height $\max(h - \tau_0 / (\rho g \lvert\partial_r h\rvert), 0)$ in shallow viscoplastic lubrication theory | 07–09 |
 | $V_{\text{cast}}, e, z^*$ | $\text{m}\cdot\text{s}^{-1}, \text{m}, \text{m}$ | Vertical formwork casting rate, wall thickness, and Ovarlez–Roussel self-supporting depth | 08 |
 | $P_{\text{lat}}(z)$ | $\text{Pa}$ | Lateral formwork pressure profile with passive thixotropic wall-friction relief | 08 |
 | $T_V, \text{PA} = h_{\text{end}}/h_0$ | $\text{s}, -$ | V-funnel emptying time and L-box blocking/passing-ability ratio across rebar screen | 09 |

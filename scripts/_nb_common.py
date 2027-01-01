@@ -70,6 +70,47 @@ def md_cell(text: str) -> dict:
     return {"cell_type": "markdown", "metadata": {}, "source": clean.splitlines(keepends=True)}
 
 
+COLAB_BASE = "https://colab.research.google.com/github/ktwyw/engrheoconcrete/blob/main"
+
+
+def decorate_chapter_and_solution(
+    stem: str,
+    sol_slug: str,
+    ch_cells: list[dict],
+    sol_cells: list[dict],
+) -> tuple[list[dict], list[dict]]:
+    """Attach one-click Google Colab launch links and explicit MyST solution URL slugs."""
+    ch_colab = f"{COLAB_BASE}/notebooks/{stem}.ipynb"
+    sol_colab = f"{COLAB_BASE}/solutions/{stem}_solutions.ipynb"
+
+    ch0 = "".join(ch_cells[0]["source"])
+    launch_line = (
+        f"**Interactive Launch:** [Open Notebook in Google Colab]({ch_colab}) "
+        f"· [Worked Solutions in Colab]({sol_colab})"
+    )
+    if "Interactive Launch:" not in ch0:
+        ch0_updated, n_rep = re.subn(
+            r"(\*\*Estimated Study Time:\*\*[^\n]*)",
+            rf"\1<br>\n{launch_line}",
+            ch0,
+            count=1,
+        )
+        if n_rep != 1:
+            raise ValueError(f"Could not locate Estimated Study Time header in {stem}")
+        ch_cells[0] = md_cell(ch0_updated)
+
+    sol0 = "".join(sol_cells[0]["source"]).strip()
+    if not sol0.startswith("---\n"):
+        sol_launch = (
+            f"**Interactive Launch:** [Open Worked Solutions in Google Colab]({sol_colab}) "
+            f"· [Companion Chapter in Colab]({ch_colab})"
+        )
+        sol0_updated = f"---\nslug: {sol_slug}\n---\n\n{sol0}\n\n{sol_launch}"
+        sol_cells[0] = md_cell(sol0_updated)
+
+    return ch_cells, sol_cells
+
+
 def code_cell(code: str) -> dict:
     lines = [ln.rstrip() for ln in code.strip().splitlines()]
     clean = "\n".join(lines) + "\n"

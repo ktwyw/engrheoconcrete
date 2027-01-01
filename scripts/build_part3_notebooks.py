@@ -21,6 +21,7 @@ from _nb_common import (  # noqa: E402
     SOL_BOOTSTRAP_HEADER,
     SOLUTIONS_DIR,
     code_cell,
+    decorate_chapter_and_solution,
     execute_and_write_notebook,
     md_cell,
 )
@@ -261,7 +262,7 @@ print(f"Ex 3 Casson Q: closed-form = {q_casson_exact*1e3:.8f} L/s vs Tozzi-Hartt
 assert np.isclose(q_casson_th, q_casson_exact, rtol=1e-13)
 """),
     ]
-    return ch_cells, sol_cells
+    return decorate_chapter_and_solution("ch11_single_fluid_pipe_and_tozzi_hartt", "sol11-single-fluid-pipe", ch_cells, sol_cells)
 
 
 # ============================================================================
@@ -546,7 +547,7 @@ print(f"Ex 3 G(ell=2.5 mm) = {g_25*1e-3:.2f} kPa/m -> G(ell=0.8 mm) = {g_08*1e-3
 assert g_08 > 1.65 * g_25
 """),
     ]
-    return ch_cells, sol_cells
+    return decorate_chapter_and_solution("ch12_twofluid_pumping_unification_and_field", "sol12-twofluid-pumping", ch_cells, sol_cells)
 
 
 # ============================================================================
@@ -556,7 +557,7 @@ assert g_08 > 1.65 * g_25
 def build_ch13() -> tuple[list[dict], list[dict]]:
     ch_cells = [
         md_cell(r"""
-# Chapter 13 · Shear-Induced Particle Migration (`SIPM`) and Lubrication-Layer Formation
+# Chapter 13 · Shear-Induced Particle Migration (SIPM) and Lubrication-Layer Formation
 
 **Companion Book:** *Computational Rheology and Mechanics of Concrete* (Part III, §13.1–13.4)<br>
 **Prerequisites:** Chapters 01, 11, and 12, suspension packing laws, diffusive conservation PDEs<br>
@@ -794,7 +795,7 @@ print("Ex 3 R [mm] -> (ell_eff [mm], ell_eff / R) at tau_w = 500 Pa, a = 5 mm:",
 assert ratios[25][1] < ratios[50][1] < ratios[75][1]
 """),
     ]
-    return ch_cells, sol_cells
+    return decorate_chapter_and_solution("ch13_particle_migration_and_ll_formation", "sol13-particle-migration-sipm", ch_cells, sol_cells)
 
 
 # ============================================================================
@@ -1080,7 +1081,7 @@ assert conds_r1[0.035] < 0.40 * conds_r1[0.0625]
 assert conds_r1[0.035] < 0.40 * conds_r1[0.010]
 """),
     ]
-    return ch_cells, sol_cells
+    return decorate_chapter_and_solution("ch14_ll_identifiability_and_error_propagation", "sol14-ll-identifiability", ch_cells, sol_cells)
 
 
 # ============================================================================
@@ -1346,7 +1347,7 @@ print(f"Ex 3 shear-thickening n=1.40: Q_z(Omega=0) = {q_w0*1e6:.2f} mL/s -> Q_z(
 assert q_w30 < 0.75 * q_w0
 """),
     ]
-    return ch_cells, sol_cells
+    return decorate_chapter_and_solution("ch15_nozzles_rectangular_dies_and_annular_mixers", "sol15-nozzles-dies-annular", ch_cells, sol_cells)
 
 
 CHAPTER_SPECS = [
