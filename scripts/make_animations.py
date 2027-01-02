@@ -75,8 +75,8 @@ def build_slump_and_pumping_gif(out_path: Path | None = None) -> Path:
 
     frames: list[Image.Image] = []
     for idx, ((t_s, r_mm, h_mm, rf_mm), prof, g_pa_m) in enumerate(zip(slump_snaps, pump_snaps, g_vals)):
-        fig, (ax_l, ax_r) = plt.subplots(1, 2, figsize=(9.4, 3.85), dpi=110)
-        fig.subplots_adjust(left=0.075, right=0.98, bottom=0.16, top=0.86, wspace=0.25)
+        fig, (ax_l, ax_r) = plt.subplots(1, 2, figsize=(9.8, 3.85), dpi=110)
+        fig.subplots_adjust(left=0.075, right=0.968, bottom=0.145, top=0.885, wspace=0.22)
 
         # Panel (a): mirror radial thickness profile [-r, +r]
         r_sym = np.concatenate([-r_mm[::-1], r_mm])
@@ -97,11 +97,11 @@ def build_slump_and_pumping_gif(out_path: Path | None = None) -> Path:
         ax_l.axvline(250.0, color=erc.PALETTE["slate"], ls=":", lw=1.1)
         ax_l.axvline(-250.0, color=erc.PALETTE["slate"], ls=":", lw=1.1, label="$T_{500}$ target ($R = 250$ mm)")
         ax_l.set_xlim(-355.0, 355.0)
-        ax_l.set_ylim(0.0, 145.0)
+        ax_l.set_ylim(0.0, 154.0)
         ax_l.set_xlabel("Radial position $r$ [mm]")
         ax_l.set_ylabel("Free-surface height $h(r, t)$ [mm]")
         ax_l.set_title(f"(a) Slump-Flow Spreading & Arrest ($SF = {2.0 * rf_mm:.0f}$ mm)", fontsize=10.1)
-        ax_l.legend(loc="upper right", fontsize=7.5)
+        ax_l.legend(loc="upper center", fontsize=7.2)
 
         # Panel (b): two-fluid DN125 coaxial velocity profile u(r) across [-R, +R]
         rr_mm = prof.r_m * 1e3
@@ -110,7 +110,7 @@ def build_slump_and_pumping_gif(out_path: Path | None = None) -> Path:
         r_int_mm = (r_pipe - e_ll) * 1e3
         rp_mm = min(prof.r_plug_m * 1e3, r_pipe_mm)
 
-        ax_r.axvspan(r_int_mm, r_pipe_mm, color=erc.PALETTE["orange"], alpha=0.26, label="Mortar LL ($e = 2.5$ mm)")
+        ax_r.axvspan(r_int_mm, r_pipe_mm, color=erc.PALETTE["orange"], alpha=0.26, label="Mortar LL ($\\ell = 2.5$ mm)")
         ax_r.axvspan(-r_pipe_mm, -r_int_mm, color=erc.PALETTE["orange"], alpha=0.26)
         if uu[0] > 1e-5 and rp_mm > 0.5:
             ax_r.axvspan(-rp_mm, rp_mm, color=erc.PALETTE["sky"], alpha=0.20, label=f"Rigid plug ($r_p = {rp_mm:.1f}$ mm)")
@@ -127,7 +127,8 @@ def build_slump_and_pumping_gif(out_path: Path | None = None) -> Path:
         ax_r.legend(loc="upper right", fontsize=7.5)
 
         buf = io.BytesIO()
-        fig.savefig(buf, format="png", dpi=110)
+        with plt.rc_context({"savefig.bbox": None}):
+            fig.savefig(buf, format="png", dpi=110)
         plt.close(fig)
         buf.seek(0)
         im = Image.open(buf).convert("P", palette=Image.ADAPTIVE, colors=128)
@@ -201,8 +202,8 @@ def build_printing_and_buckling_gif(out_path: Path | None = None) -> Path:
     for idx, ((l_num, phase_lbl, coords_mm, elems, y_mask, p_noz), h_cmd) in enumerate(
         zip(evp_frames_data, h_build_targets)
     ):
-        fig, (ax_l, ax_r) = plt.subplots(1, 2, figsize=(9.4, 3.85), dpi=110)
-        fig.subplots_adjust(left=0.075, right=0.98, bottom=0.16, top=0.86, wspace=0.25)
+        fig, (ax_l, ax_r) = plt.subplots(1, 2, figsize=(9.8, 3.85), dpi=110)
+        fig.subplots_adjust(left=0.075, right=0.968, bottom=0.145, top=0.885, wspace=0.22)
 
         # Panel (a): B-bar EVP cross-section & von Mises plastification map
         for eid, el in enumerate(elems):
@@ -223,7 +224,7 @@ def build_printing_and_buckling_gif(out_path: Path | None = None) -> Path:
         ax_l.fill([], [], color=erc.PALETTE["sky"], alpha=0.45, label="Elastic core ($\\tau_{II} \\leq \\tau_0$)")
         ax_l.set_aspect("equal")
         ax_l.set_xlim(-27.0, 27.0)
-        ax_l.set_ylim(0.0, 52.0)
+        ax_l.set_ylim(0.0, 56.0)
         ax_l.set_xlabel("Transverse coordinate $Y$ [mm]")
         ax_l.set_ylabel("Wall elevation $Z$ [mm]")
         ax_l.set_title(f"(a) Layer {l_num}/3 B-bar EVP ({phase_lbl})", fontsize=9.9)
@@ -243,16 +244,18 @@ def build_printing_and_buckling_gif(out_path: Path | None = None) -> Path:
         if h_cmd >= h_cr_moon:
             ax_r.plot([w_ref_mm + 1.4], [h_cr_moon], "x", color=erc.PALETTE["vermilion"], ms=8, mew=2.2)
 
+        ax_r.plot([], [], "x", color=erc.PALETTE["vermilion"], ms=7, mew=2.0, label="Built $H(t)$ & buckle onset")
         ax_r.set_xlim(20.0, 100.0)
-        ax_r.set_ylim(0.0, 0.72)
+        ax_r.set_ylim(0.0, 0.74)
         ax_r.set_xlabel("Printed wall width $w$ [mm]")
         ax_r.set_ylabel("Critical / built wall height $H$ [m]")
         status_txt = "Moon stable" if h_cmd < h_cr_moon else "Moon buckles"
-        ax_r.set_title(f"(b) Wall Stability ($w=45$ mm: $H={h_moon_now:.2f}$ m, {status_txt})", fontsize=9.8)
+        ax_r.set_title(f"(b) Wall Stability ($H={h_moon_now:.2f}$ m: {status_txt})", fontsize=9.6)
         ax_r.legend(loc="upper left", fontsize=7.3)
 
         buf = io.BytesIO()
-        fig.savefig(buf, format="png", dpi=110)
+        with plt.rc_context({"savefig.bbox": None}):
+            fig.savefig(buf, format="png", dpi=110)
         plt.close(fig)
         buf.seek(0)
         im = Image.open(buf).convert("P", palette=Image.ADAPTIVE, colors=128)

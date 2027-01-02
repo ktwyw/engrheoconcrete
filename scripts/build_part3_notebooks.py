@@ -158,7 +158,7 @@ ax.axvline(2.0 * 150.0 / r_dn125 * 1e-3, color=erc.PALETTE["gray"], ls=":", labe
 ax.set_xlabel("Modified pressure gradient $G = -\\Delta\\mathcal{P}/L$ [kPa/m]")
 ax.set_ylabel("Volumetric flow rate $Q$ [L/s]")
 ax.set_title("Single-Fluid Discharge $Q_{\\mathrm{HP}}(G)$")
-ax.legend(loc="upper left", fontsize=7.1)
+ax.legend(loc="upper left", bbox_to_anchor=(0.08, 0.99), fontsize=6.9)
 erc.panel_label(ax, "(b)")
 
 # Panel (c): Weissenberg-Rabinowitsch wall-shear reconstruction vs apparent Newtonian rate
@@ -720,6 +720,7 @@ for st, col, ls in zip((0.04, 0.25, 25.0), [erc.PALETTE["sky"], erc.PALETTE["gre
     else:
         ax.plot(pde_snaps[st]["r_norm"][::2], pde_snaps[st]["phi"][::2], "o", color=col, mfc="white", mew=1.4, label="Transient PDE ($\\tau_{\\mathrm{mig}}=25$)")
 ax.plot(bvp_ref["r_norm"], bvp_ref["phi"], "-", color=erc.PALETTE["navy"], lw=2.0, label="Exact steady Phillips BVP")
+ax.set_ylim(0.265, 0.635)
 ax.set_xlabel("Normalized radial coordinate $r / R$ [-]")
 ax.set_ylabel("Coarse-aggregate volume fraction $\\phi(r)$ [-]")
 ax.set_title("Tier 1: Radial Particle Migration")
@@ -993,14 +994,15 @@ fig, axes = plt.subplots(1, 3, figsize=(14.8, 4.3))
 
 # Panel (a): Profile-likelihood RSS_min(ell) - RSS_global comparing 1-pipe vs 2-pipe design
 ax = axes[0]
-ax.plot(prof_1["ell_mm"], prof_1["rss_rel"] - np.min(prof_1["rss_rel"]), "s--", color=erc.PALETTE["orange"], ms=4.2, label="Single DN125 pipe (non-identifiable)")
-ax.plot(prof_2["ell_mm"], prof_2["rss_rel"] - np.min(prof_2["rss_rel"]), "o-", color=erc.PALETTE["navy"], ms=4.2, label="Dual-radius ($R_1=16, R_2=62.5$ mm)")
+ax.plot(prof_1["ell_mm"], prof_1["rss_rel"] - np.min(prof_1["rss_rel"]), "s--", color=erc.PALETTE["orange"], ms=4.2, label="1-pipe DN125 (unidentifiable)")
+ax.plot(prof_2["ell_mm"], prof_2["rss_rel"] - np.min(prof_2["rss_rel"]), "o-", color=erc.PALETTE["navy"], ms=4.2, label="2-pipe ($R=16$ & $62.5$ mm)")
 ax.axvline(1.80, color=erc.PALETTE["vermilion"], ls=":", lw=1.5, label="True $\\ell = 1.80$ mm")
-ax.set_ylim(-0.001, 0.025)
+ax.set_xlim(0.32, 3.72)
+ax.set_ylim(-0.001, 0.026)
 ax.set_xlabel("Trial LL thickness $\\ell$ [mm]")
 ax.set_ylabel("Excess profiled $\\Delta\\mathrm{RSS}_{\\mathrm{rel}}(\\ell)$ [-]")
 ax.set_title("Tier 2: Profile Likelihood $\\Delta\\mathrm{RSS}(\\ell)$")
-ax.legend(loc="upper left", fontsize=7.1)
+ax.legend(loc="upper left", fontsize=6.7)
 erc.panel_label(ax, "(a)")
 
 # Panel (b): Collinearity ridge mu_LL(ell) showing constant slip ratio Lambda_slip = ell / mu_LL

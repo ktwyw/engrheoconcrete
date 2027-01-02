@@ -175,7 +175,7 @@ res_list = [erc.conical_slump_1d_exact(abrams, float(tv), rho, g, 1.0 / np.sqrt(
 ax.plot(tau_pa_grid, [r["slump_m"] * 1e3 for r in res_list], color=erc.PALETTE["vermilion"], label="Slump $s$ [mm]")
 ax.plot(tau_pa_grid, [r["unyielded_height_m"] * 1e3 for r in res_list], "--", color=erc.PALETTE["navy"], label="Unyielded top plug $z_y$ [mm]")
 ax.plot(tau_pa_grid, [r["final_height_m"] * 1e3 for r in res_list], "-.", color=erc.PALETTE["green"], label="Final height $H_f$ [mm]")
-ax.set_ylim(-8.0, 385.0)
+ax.set_ylim(-10.0, 425.0)
 ax.set_xlabel("Yield stress $\\tau_0$ [Pa]")
 ax.set_ylabel("Vertical dimension [mm]")
 ax.set_title("Abrams Cone Plug-Yield Partition")
@@ -1319,7 +1319,7 @@ ax.plot(
 ax.plot(n_bt, t_bt, "o", color=erc.PALETTE["vermilion"], mfc="white", mew=1.5, label="Synthetic BTRHEOM torque data")
 ax.set_xlabel("Rotational speed $N$ [rps]")
 ax.set_ylabel("Torsional torque $T$ [N$\\cdot$m]")
-ax.set_title("BTRHEOM Parallel-Plate Rheometry")
+ax.set_title("Tier 2: BTRHEOM Synthetic Inversion")
 ax.legend(loc="upper left", fontsize=7.5)
 erc.panel_label(ax, "(c)")
 

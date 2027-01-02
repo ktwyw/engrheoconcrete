@@ -77,8 +77,8 @@ def build_checks_overview_figure(out_path: Path | None = None) -> Path:
     ax.loglog(1.0 / n_beam_list, err_beam, "^-", color=erc.PALETTE["vermilion"], label="Hermite buckling FEM ($O(h^4)$, Ch. 18)")
     erc.slope_triangle(ax, x0=0.033, y0=8.5e-4, order=2.0, decade_span=0.26, color=erc.PALETTE["blue"])
     erc.slope_triangle(ax, x0=0.032, y0=2.8e-6, order=4.0, decade_span=0.24, color=erc.PALETTE["green"])
-    ax.set_xlim(1.8e-2, 4.5e-1)
-    ax.set_ylim(1.2e-7, 4.5e-2)
+    ax.set_xlim(1.8e-2, 4.8e-1)
+    ax.set_ylim(9.0e-8, 4.8e-2)
     ax.xaxis.set_minor_formatter(NullFormatter())
     ax.set_xticks([0.02, 0.05, 0.1, 0.2, 0.4])
     ax.set_xticklabels(["0.02", "0.05", "0.1", "0.2", "0.4"])
@@ -182,7 +182,7 @@ def build_curriculum_map_figure(out_path: Path | None = None) -> Path:
             "#334155",
             "#F1F5F9",
             [
-                ("Ch 00 · Foundations Primer", "Yield stress in Pa, Bn, tau0*, Re, Lambda_thix & planar slit plug core", "Split Gauss-Legendre + brentq"),
+                ("Ch 00 · Foundations Primer", "Yield stress in Pa, $Bn, \\tau_0^*, Re, \\Lambda_{\\mathrm{thix}}$ & planar slit plug", "Split Gauss-Legendre + brentq"),
                 ("5 Browser Virtual Labs", "Zero-server HTML5 Canvas sliders across Parts I-V (Node.js verified)", "docs/widgets/*.html"),
                 ("3 Guided Reading Tracks", "Track A (Undergrad Core) · Track B (Lab & Field) · Track C (Research)", "48 notebooks · 72 exercises"),
             ],
@@ -193,8 +193,8 @@ def build_curriculum_map_figure(out_path: Path | None = None) -> Path:
             "#EEF4FA",
             [
                 ("Ch 01 · Suspensions", "Krieger-Dougherty & 4-param law", "erc.UnifiedYieldStressFluid"),
-                ("Ch 02 · Thixotropy & EVP", "Roussel lambda(t) & Perzyna", "erc.simulate_roussel_thixotropy"),
-                ("Ch 03 · Couette Inverse", "3-branch Mod-Bingham & G_inf", "erc.couette_speed_rps"),
+                ("Ch 02 · Thixotropy & EVP", "Roussel $\\lambda(t)$ & Perzyna EVP", "erc.simulate_roussel_thixotropy"),
+                ("Ch 03 · Couette Inverse", "3-branch Mod-Bingham & $G_\\infty$", "erc.couette_speed_rps"),
                 ("Ch 04 · Plug & Tikhonov", "Skadsem + monotone Yeow-Ko-Tang", "erc.tikhonov_couette_nonparametric"),
                 ("Ch 05 · Ribs & Tribometry", "2D polar FVM + 2-fluid Couette", "erc.solve_2d_polar_ribbed_couette"),
             ],
@@ -205,8 +205,8 @@ def build_curriculum_map_figure(out_path: Path | None = None) -> Path:
             "#EDF7FC",
             [
                 ("Ch 06 · Tall-Cone Slump", "Pashias & 1D conical frustum", "erc.conical_slump_1d_exact"),
-                ("Ch 07 · Slump-Flow & T500", "Roussel-Coussot & 1D lubr. PDE", "erc.simulate_axisymmetric_slump_flow_pde"),
-                ("Ch 08 · LCPC & Formwork", "Sidewall drag & Janssen z*", "erc.ovarlez_roussel_formwork_pressure"),
+                ("Ch 07 · Slump-Flow & T500", "Roussel-Coussot & $T_{500}$ PDE", "erc.simulate_axisymmetric_slump_flow_pde"),
+                ("Ch 08 · LCPC & Formwork", "Sidewall drag & Janssen $z^*$", "erc.ovarlez_roussel_formwork_pressure"),
                 ("Ch 09 · V-Funnel & L-Box", "Torricelli + rebar screen PDE", "erc.simulate_vfunnel_efflux"),
                 ("Ch 10 · Squeeze & BTRHEOM", "Stefan, Scott & parallel-plate", "erc.squeeze_force_noslip_lubrication"),
             ],
@@ -230,7 +230,7 @@ def build_curriculum_map_figure(out_path: Path | None = None) -> Path:
             [
                 ("Ch 16 · Extrudate Swell", "Q2-Q1 Stokes + SPD Lie-group", "erc.solve_viscoelastic_swell"),
                 ("Ch 17 · Multi-Layer EVP", "B-bar Q1 + core-shell memory", "erc.simulate_multilayer_3dcp"),
-                ("Ch 18 · Off-Earth Buckling", "C^1 Hermite + lunar LMS-1", "erc.solve_suiker_wall_stability"),
+                ("Ch 18 · Off-Earth Buckling", "$C^1$ Hermite + lunar LMS-1", "erc.solve_suiker_wall_stability"),
                 ("Ch 19 · Reinforced Beams", "Rankine-Hill CM-2D & IFM-2D", "erc.solve_beam_fem"),
                 ("Ch 20 · Minimass & LB-FELA", "CFT graphic statics + Sloan LP", "erc.solve_2d_lower_bound_fela_punch"),
             ],
@@ -241,7 +241,7 @@ def build_curriculum_map_figure(out_path: Path | None = None) -> Path:
             "#F6F0FC",
             [
                 ("Ch 21 · Rebar Jamming & DEM", "Roussel (2009) filtration + 2D Velocity-Verlet DEM", "erc.simulate_rebar_gate_dem"),
-                ("Ch 22 · Boom Networks & MOC", "Reducers, 90-deg elbows (L_eq), Wood c_wave & 1D MOC", "erc.simulate_1d_moc_piston_pumping"),
+                ("Ch 22 · Boom Networks & MOC", "Reducers, $90^\\circ$ elbows ($L_{\\mathrm{eq}}$), Wood $c_{\\mathrm{wave}}$ & 1D MOC", "erc.simulate_1d_moc_piston_pumping"),
                 ("Ch 23 · UB-FELA & Dual Bracket", "Sloan-Kleeman 2D UB-FELA & certified [LB, UB] bracket", "erc.bracket_2d_fela_punch"),
             ],
         ),

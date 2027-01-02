@@ -222,7 +222,7 @@ from .upper_bound_fela import (
     solve_2d_upper_bound_fela_punch,
 )
 
-__version__ = "1.4.2"
+__version__ = "1.4.3"
 
 _PLOTTING_EXPORTS = {
     "PALETTE",

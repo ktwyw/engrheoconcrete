@@ -203,6 +203,7 @@ ax = axes[0]
 gd_lin = np.concatenate([[0.0, 1e-6], np.linspace(0.05, 15.0, 160)])
 for label, fl, col, ls in sample_fluids:
     ax.plot(gd_lin, fl.shear_stress(gd_lin), color=col, ls=ls, lw=2.0, label=label.split("(")[0].strip())
+ax.set_ylim(-45.0, 1480.0)
 ax.set_xlabel("Shear rate $\\dot{\\gamma}$ [s$^{-1}$]")
 ax.set_ylabel("Shear stress $\\tau$ [Pa]")
 ax.set_title("Everyday Liquid vs Concrete Mixes")
@@ -522,8 +523,8 @@ ax.semilogy(
     color=erc.PALETTE["vermilion"],
     label="CO $\\tau_0(\\phi)/\\tau_{0,m}$",
 )
-ax.axvspan(0.33, 0.36, color=erc.PALETTE["sky"], alpha=0.22, label="SCC aggregate $\\Phi$")
-ax.axvline(0.523, color=erc.PALETTE["orange"], ls=":", lw=1.6, label="Concrete TC20 ($\\Phi=0.523$)")
+ax.axvspan(0.33, 0.36, color=erc.PALETTE["sky"], alpha=0.22, label="SCC aggregate $\\phi$")
+ax.axvline(0.523, color=erc.PALETTE["orange"], ls=":", lw=1.6, label="Concrete TC20 ($\\phi=0.523$)")
 ax.set_xlim(-0.02, 0.575)
 ax.set_ylim(0.88, 36.0)
 ax.set_xlabel("Coarse-aggregate volume fraction $\\phi$ [-]")
@@ -782,10 +783,15 @@ assert np.isclose(tau_evp[-1], 630.0 + 7.5 * 0.5, rtol=1e-4)
 fig, axes = plt.subplots(1, 3, figsize=(14.6, 4.3))
 
 # Panel (a): RK4 temporal convergence (Tier 1)
+from matplotlib.ticker import NullFormatter
+
 ax = axes[0]
 dt_arr = t_end / np.array(n_list, dtype=float)
 ax.loglog(dt_arr, errs, "o-", color=erc.PALETTE["navy"], label="RK4 $\\|\\lambda_{\\mathrm{num}} - \\lambda_{\\mathrm{exact}}\\|_\\infty$")
 erc.slope_triangle(ax, dt_arr[2], errs[2] * 0.55, order=4.0)
+ax.xaxis.set_minor_formatter(NullFormatter())
+ax.set_xticks([0.1, 0.2, 0.4, 0.75])
+ax.set_xticklabels(["0.1", "0.2", "0.4", "0.75"])
 ax.set_xlabel("Time step $\\Delta t$ [s]")
 ax.set_ylabel("Max-norm error in $\\lambda(t)$ [-]")
 ax.set_title("Tier 1: RK4 Fourth-Order Convergence")
@@ -1055,10 +1061,11 @@ for (label, tau0, mu_p, c_q), col in zip(
     ax.plot(t_pts[::6], nc[::6], "o", color=col, mfc="white", mew=1.4, ms=4.8)
 ax.plot([], [], "o", color=erc.PALETTE["slate"], mfc="white", mew=1.4, ms=4.8, label="Closed-form analytical")
 ax.axvline(2.0 * np.pi * geom.h_eff_m * (geom.r_outer_m**2) * 100.0, color=erc.PALETTE["gray"], ls=":", label="Plug threshold $R_p = R_2$")
+ax.set_ylim(-0.08, 2.08)
 ax.set_xlabel("Torque $T$ [N$\\cdot$m]")
 ax.set_ylabel("Rotational speed $N$ [rps]")
 ax.set_title("Tier 1: 3-Branch Modified Bingham")
-ax.legend(loc="upper left", fontsize=7.2)
+ax.legend(loc="upper left", bbox_to_anchor=(0.09, 0.99), fontsize=7.0)
 erc.panel_label(ax, "(a)")
 
 # Panel (b): Exact asymptotic G_inf / G_HB ratio vs numerical high-speed offset
@@ -1671,11 +1678,16 @@ assert rec_ll["rmse_torque_nm"] < 1e-9
 fig, axes = plt.subplots(1, 3, figsize=(15.0, 4.4))
 
 # Panel (a): Tier 1 O(dr^2) multi-grid convergence of 2D polar PDE solver
+from matplotlib.ticker import NullFormatter
+
 ax = axes[0]
 dr_arr = geom.gap_m / (np.array(nr_list, dtype=float) - 1.0)
 ax.loglog(dr_arr * 1e3, err_w_l2, "o-", color=erc.PALETTE["navy"], label="Velocity rel $L_2$ error")
 ax.loglog(dr_arr * 1e3, err_t_rel, "s--", color=erc.PALETTE["vermilion"], label="Outer torque rel error")
 erc.slope_triangle(ax, dr_arr[1] * 1e3, err_w_l2[1] * 0.45, order=2.0)
+ax.xaxis.set_minor_formatter(NullFormatter())
+ax.set_xticks([0.75, 1.0, 1.5, 2.0, 3.0])
+ax.set_xticklabels(["0.75", "1.0", "1.5", "2.0", "3.0"])
 ax.set_xlabel("Radial grid spacing $\\Delta r$ [mm]")
 ax.set_ylabel("Relative error [-]")
 ax.set_title("Tier 1: 2D Polar PDE Convergence")

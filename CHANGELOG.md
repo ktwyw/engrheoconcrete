@@ -2,6 +2,14 @@
 
 All notable changes to `engrheoconcrete` are documented in this file.
 
+## [1.4.3] - 2027-01-02
+
+### Fixed
+- **Comprehensive 28-Figure Publication Visual & Typographic Polish (`docs/images/*.png`, `docs/images/*.gif`, `notebooks/ch*.ipynb`, `scripts/*.py`):**
+  - Eliminated curve-on-legend and reference-line-on-legend overlaps across `Ch 00`, `Ch 03`, `Ch 06`, `Ch 11`, `Ch 13`, `Ch 14`, `Ch 16`, `Ch 17`, `Ch 22`, `Ch 23`, and `slump_and_pumping.gif`.
+  - Cleared colliding logarithmic minor tick labels (`NullFormatter` + explicit tick sets) in `Ch 02(a)`, `Ch 05(a)`, and `Ch 23(b)`, and eliminated floating-point y-tick display noise in `checks_overview.png(a)`.
+  - Standardized LaTeX math rendering across all 24 chapter cards in `curriculum_map.png`, unified solid-packing fraction notation (`\phi`) in `Ch 01(b)`, added explicit `Tier 2` synthetic-inversion labeling in `Ch 10(c)`, improved inset and DEM gate clarity in `Ch 20(a)` and `Ch 21(b–c)`, and locked uniform fixed-canvas `bbox_inches=None` frame dimensions across all 31 frames of `slump_and_pumping.gif` and `printing_and_buckling.gif`.
+
 ## [1.4.2] - 2027-01-01
 
 ### Fixed
