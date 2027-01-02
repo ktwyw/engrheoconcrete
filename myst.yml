@@ -2,8 +2,8 @@
 version: 1
 project:
   id: engrheoconcrete-2027
-  title: "Computational Rheology and Mechanics of Concrete"
-  subtitle: "Flowability Tests, Pipeline Pumping, and 3D Printing — A Learning-by-Computing Approach"
+  title: "Computational Rheology and Processing of Concrete"
+  subtitle: "Viscometry, Flowability, Pipeline Pumping, and 3D Printing"
   description: "24 executed chapter notebooks (including Chapter 00 Foundations Primer and Part V Capstone Extensions), 24 worked-solution notebooks (72 exercises), and 5 zero-server interactive browser virtual labs covering cementitious suspension rheology, Couette inverse viscometry, slump and flowability PDEs, discrete rebar jamming DEM, two-fluid pipeline concrete pumping networks and transients, 3D concrete printing buildability, and dual UB/LB convex limit analysis."
   keywords:
     - concrete rheology
@@ -162,7 +162,7 @@ project:
           title: "Primary Bibliography"
 site:
   template: book-theme
-  title: "Computational Rheology and Mechanics of Concrete"
+  title: "Computational Rheology and Processing of Concrete"
   options:
     logo_text: "Concrete Rheology by Computing"
     style: docs/custom.css

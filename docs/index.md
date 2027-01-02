@@ -1,6 +1,6 @@
-# Computational Rheology and Mechanics of Concrete
+# Computational Rheology and Processing of Concrete
 
-**Flowability Tests, Pipeline Pumping, and 3D Printing — A Learning-by-Computing Open Textbook**
+**Viscometry, Flowability, Pipeline Pumping, and 3D Printing — A Learning-by-Computing Open Textbook**
 
 **Author:** Yanwei Wang, School of Engineering, Nazarbayev University, Astana, Kazakhstan · [wangyanwei@gmail.com](mailto:wangyanwei@gmail.com) · [NU Researcher Profile](https://research.nu.edu.kz/en/persons/yanwei-wang/) · [GitHub @ktwyw](https://github.com/ktwyw) · ORCID [0000-0002-8488-9833](https://orcid.org/0000-0002-8488-9833)
 

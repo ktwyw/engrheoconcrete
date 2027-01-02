@@ -1,6 +1,6 @@
 # Atlas of the 24 Models, Dimensionless Groups, and Numerical Solvers
 
-Every chapter of *Computational Rheology and Mechanics of Concrete* introduces a core constitutive model, inverse operator, or PDE/FEM/DEM/LP solver in `engrheoconcrete` (requiring only `numpy` and `scipy` in its physics core) and verifies it against an independent mathematical identity, multi-grid convergence rate, or primary experimental benchmark.
+Every chapter of *Computational Rheology and Processing of Concrete* introduces a core constitutive model, inverse operator, or PDE/FEM/DEM/LP solver in `engrheoconcrete` (requiring only `numpy` and `scipy` in its physics core) and verifies it against an independent mathematical identity, multi-grid convergence rate, or primary experimental benchmark.
 
 ![Architectural roadmap of the 24 chapters and engrheoconcrete solvers across Foundations and Parts I to V](images/curriculum_map.png)
 

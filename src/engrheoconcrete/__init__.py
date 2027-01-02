@@ -1,4 +1,4 @@
-"""engrheoconcrete: Computational Rheology and Mechanics of Concrete.
+"""engrheoconcrete: Computational Rheology and Processing of Concrete.
 
 A 24-chapter Learning-by-Computing Python library and MyST open textbook covering:
     - Chapter 00: Foundations primer (fresh concrete stress, plug flow, and NumPy/SciPy from zero)
@@ -222,7 +222,7 @@ from .upper_bound_fela import (
     solve_2d_upper_bound_fela_punch,
 )
 
-__version__ = "1.4.3"
+__version__ = "1.4.4"
 
 _PLOTTING_EXPORTS = {
     "PALETTE",

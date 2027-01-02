@@ -1,8 +1,8 @@
 <div align="center">
 
-# Computational Rheology and Mechanics of Concrete
+# Computational Rheology and Processing of Concrete
 
-**Flowability Tests, Pipeline Pumping, and 3D Printing — Learned by Computing in 48 Executed Jupyter Notebooks**
+**Viscometry, Flowability, Pipeline Pumping, and 3D Printing — Learned by Computing in 48 Executed Jupyter Notebooks**
 
 [![tests](https://github.com/ktwyw/engrheoconcrete/actions/workflows/tests.yml/badge.svg)](https://github.com/ktwyw/engrheoconcrete/actions/workflows/tests.yml)
 [![book](https://github.com/ktwyw/engrheoconcrete/actions/workflows/book.yml/badge.svg)](https://ktwyw.github.io/engrheoconcrete/)
@@ -191,7 +191,7 @@ print(f"Required modified pressure gradient at 12 L/s: G = {g_req / 1e3:.3f} kPa
 ## What's inside
 
 <p align="center">
-  <a href="docs/images/curriculum_map.png"><img src="docs/images/curriculum_map.png" width="860" alt="24-tile architectural roadmap of Computational Rheology and Mechanics of Concrete grouped across Foundations and Parts I to V"></a><br>
+  <a href="docs/images/curriculum_map.png"><img src="docs/images/curriculum_map.png" width="860" alt="24-tile architectural roadmap of Computational Rheology and Processing of Concrete grouped across Foundations and Parts I to V"></a><br>
   <sub>The 24 chapters grouped across Foundations and Parts I–V, showing each chapter's governing dimensionless group or theorem and primary <code>engrheoconcrete</code> solver entry point (full table in <a href="docs/atlas.md"><code>docs/atlas.md</code></a>; 15-week teaching plan in <a href="docs/syllabus.md"><code>docs/syllabus.md</code></a>).</sub>
 </p>
 
@@ -337,8 +337,8 @@ If you use this open textbook or `engrheoconcrete` in teaching or research, plea
 ```bibtex
 @software{Wang2027engrheoconcrete,
   author  = {Wang, Yanwei},
-  title   = {engrheoconcrete: Computational Rheology and Mechanics of Concrete — Flowability Tests, Pipeline Pumping, and 3D Printing},
-  version = {1.4.2},
+  title   = {engrheoconcrete: Computational Rheology and Processing of Concrete — Viscometry, Flowability, Pipeline Pumping, and 3D Printing},
+  version = {1.4.4},
   year    = {2027},
   url     = {https://github.com/ktwyw/engrheoconcrete}
 }

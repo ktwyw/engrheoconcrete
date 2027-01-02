@@ -30,7 +30,7 @@ def build_ch21() -> tuple[list[dict], list[dict]]:
         md_cell(r"""
 # Chapter 21 · Discrete Coarse-Aggregate Jamming, Steric Rebar Blocking and Soft-Sphere DEM
 
-**Companion Book:** *Computational Rheology and Mechanics of Concrete* (Part V, §21.1–21.4)<br>
+**Companion Book:** *Computational Rheology and Processing of Concrete* (Part V, §21.1–21.4)<br>
 **Prerequisites:** Chapters 01 and 09, Poisson point processes, Newtonian rigid-body dynamics<br>
 **Estimated Study Time:** 75 minutes
 
@@ -344,7 +344,7 @@ def build_ch22() -> tuple[list[dict], list[dict]]:
         md_cell(r"""
 # Chapter 22 · Boom-Pump Pipeline Networks: Reducers, Elbows and Piston-Stroke Transients
 
-**Companion Book:** *Computational Rheology and Mechanics of Concrete* (Part V, §22.1–22.4)<br>
+**Companion Book:** *Computational Rheology and Processing of Concrete* (Part V, §22.1–22.4)<br>
 **Prerequisites:** Chapters 11, 12, and 15, 1D hyperbolic conservation laws<br>
 **Estimated Study Time:** 80 minutes
 
@@ -629,7 +629,7 @@ def build_ch23() -> tuple[list[dict], list[dict]]:
         md_cell(r"""
 # Chapter 23 · Kinematic Upper-Bound FELA and Certified Dual Plasticity Bracketing
 
-**Companion Book:** *Computational Rheology and Mechanics of Concrete* (Part V, §23.1–23.4)<br>
+**Companion Book:** *Computational Rheology and Processing of Concrete* (Part V, §23.1–23.4)<br>
 **Prerequisites:** Chapters 19 and 20, convex duality, plastic limit theorems<br>
 **Estimated Study Time:** 75 minutes
 

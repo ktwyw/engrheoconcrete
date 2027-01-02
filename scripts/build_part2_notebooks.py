@@ -36,7 +36,7 @@ def build_ch06() -> tuple[list[dict], list[dict]]:
         md_cell(r"""
 # Chapter 06 · Tall-Cone Gravitational Slump Mechanics
 
-**Companion Book:** *Computational Rheology and Mechanics of Concrete* (Part II, §6.1–6.4)<br>
+**Companion Book:** *Computational Rheology and Processing of Concrete* (Part II, §6.1–6.4)<br>
 **Prerequisites:** Chapters 00–01, hydrostatic stress equilibrium<br>
 **Estimated Study Time:** 65 minutes
 
@@ -318,7 +318,7 @@ def build_ch07() -> tuple[list[dict], list[dict]]:
         md_cell(r"""
 # Chapter 07 · Slump-Flow Spreading, Capillary Surface Tension and Transient T500 Lubrication Dynamics
 
-**Companion Book:** *Computational Rheology and Mechanics of Concrete* (Part II, §7.1–7.4)<br>
+**Companion Book:** *Computational Rheology and Processing of Concrete* (Part II, §7.1–7.4)<br>
 **Prerequisites:** Chapters 00 and 06, thin-film mass balance<br>
 **Estimated Study Time:** 75 minutes
 
@@ -631,7 +631,7 @@ def build_ch08() -> tuple[list[dict], list[dict]]:
         md_cell(r"""
 # Chapter 08 · Planar Dam-Break, the LCPC Channel Box and Thixotropic Formwork Pressure
 
-**Companion Book:** *Computational Rheology and Mechanics of Concrete* (Part II, §8.1–8.4)<br>
+**Companion Book:** *Computational Rheology and Processing of Concrete* (Part II, §8.1–8.4)<br>
 **Prerequisites:** Chapters 02 and 07, planar shallow-layer conservation, vertical Janssen stress transfer<br>
 **Estimated Study Time:** 65 minutes
 
@@ -903,7 +903,7 @@ def build_ch09() -> tuple[list[dict], list[dict]]:
         md_cell(r"""
 # Chapter 09 · Confined Efflux and Passing Ability: V-Funnel and Rebar-Obstructed L-Box Flow
 
-**Companion Book:** *Computational Rheology and Mechanics of Concrete* (Part II, §9.1–9.4)<br>
+**Companion Book:** *Computational Rheology and Processing of Concrete* (Part II, §9.1–9.4)<br>
 **Prerequisites:** Chapters 01, 07, and 08, quasi-steady duct hydraulics, porous-medium drag<br>
 **Estimated Study Time:** 70 minutes
 
@@ -1168,7 +1168,7 @@ def build_ch10() -> tuple[list[dict], list[dict]]:
         md_cell(r"""
 # Chapter 10 · Squeeze-Flow Plastometry and Torsional Parallel-Plate (BTRHEOM) Rheometry
 
-**Companion Book:** *Computational Rheology and Mechanics of Concrete* (Part II, §10.1–10.4)<br>
+**Companion Book:** *Computational Rheology and Processing of Concrete* (Part II, §10.1–10.4)<br>
 **Prerequisites:** Chapters 01, 03, and 07, lubrication slit integration by parts, biaxial extensional kinematics<br>
 **Estimated Study Time:** 70 minutes
 

@@ -1,6 +1,6 @@
 # 15-Week Course Syllabus and Modular Teaching Paths
 
-*Computational Rheology and Mechanics of Concrete* is designed for a one-semester (15-week) senior undergraduate or graduate course in civil, materials, mechanical, or chemical engineering, as well as shorter 5-week specialist modules and independent laboratory/industry onboarding. Every chapter takes roughly `60–80` minutes to read and execute interactively, paired with three graded `[Warm-Up]`, `[Core]`, and `[Advanced]` computational exercises (`2–3` hours per problem set) and self-verifying worked solutions in `solutions/`.
+*Computational Rheology and Processing of Concrete* is designed for a one-semester (15-week) senior undergraduate or graduate course in civil, materials, mechanical, or chemical engineering, as well as shorter 5-week specialist modules and independent laboratory/industry onboarding. Every chapter takes roughly `60–80` minutes to read and execute interactively, paired with three graded `[Warm-Up]`, `[Core]`, and `[Advanced]` computational exercises (`2–3` hours per problem set) and self-verifying worked solutions in `solutions/`.
 
 ---
 

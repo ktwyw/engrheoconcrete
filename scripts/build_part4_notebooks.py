@@ -36,7 +36,7 @@ def build_ch16() -> tuple[list[dict], list[dict]]:
         md_cell(r"""
 # Chapter 16 · Viscoelastic and Pseudoplastic Extrudate Swell at the Nozzle Exit
 
-**Companion Book:** *Computational Rheology and Mechanics of Concrete* (Part IV, §16.1–16.4)<br>
+**Companion Book:** *Computational Rheology and Processing of Concrete* (Part IV, §16.1–16.4)<br>
 **Prerequisites:** Chapters 01, 02, and 15, mixed finite elements (`Q2-Q1`), upper-convected tensor transport<br>
 **Estimated Study Time:** 75 minutes
 
@@ -327,7 +327,7 @@ def build_ch17() -> tuple[list[dict], list[dict]]:
         md_cell(r"""
 # Chapter 17 · Multi-Layer EVP Deposition, Filament Tearing, and Core–Shell Pumping-Memory Printability
 
-**Companion Book:** *Computational Rheology and Mechanics of Concrete* (Part IV, §17.1–17.4)<br>
+**Companion Book:** *Computational Rheology and Processing of Concrete* (Part IV, §17.1–17.4)<br>
 **Prerequisites:** Chapters 00, 02, 10, and 12<br>
 **Estimated Study Time:** 75 minutes
 
@@ -603,7 +603,7 @@ def build_ch18() -> tuple[list[dict], list[dict]]:
         md_cell(r"""
 # Chapter 18 · Curing Kinetics, Off-Earth Regolith Printing, and Wall Stability (Buckling vs Collapse)
 
-**Companion Book:** *Computational Rheology and Mechanics of Concrete* (Part IV, §18.1–18.4)<br>
+**Companion Book:** *Computational Rheology and Processing of Concrete* (Part IV, §18.1–18.4)<br>
 **Prerequisites:** Chapters 00, 02, and 17<br>
 **Estimated Study Time:** 75 minutes
 
@@ -875,7 +875,7 @@ def build_ch19() -> tuple[list[dict], list[dict]]:
         md_cell(r"""
 # Chapter 19 · Hardened Reinforced 3DCP Elements: Anisotropic Damage vs Cohesive-Frictional Interlayers
 
-**Companion Book:** *Computational Rheology and Mechanics of Concrete* (Part IV, §19.1–19.4)<br>
+**Companion Book:** *Computational Rheology and Processing of Concrete* (Part IV, §19.1–19.4)<br>
 **Prerequisites:** Chapter 17, 2D plane-stress nonlinear FEM, crack-band fracture energy regularization<br>
 **Estimated Study Time:** 75 minutes
 
@@ -1121,7 +1121,7 @@ def build_ch20() -> tuple[list[dict], list[dict]]:
         md_cell(r"""
 # Chapter 20 · Form-Found Post-Tensioned 3DPC Trusses and Lower-Bound Finite-Element Limit Analysis (FELA)
 
-**Companion Book:** *Computational Rheology and Mechanics of Concrete* (Part IV, §20.1–20.4)<br>
+**Companion Book:** *Computational Rheology and Processing of Concrete* (Part IV, §20.1–20.4)<br>
 **Prerequisites:** Chapters 18 and 19, reciprocal graphic statics, convex plasticity & linear programming<br>
 **Estimated Study Time:** 75 minutes
 

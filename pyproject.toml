@@ -4,8 +4,8 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "engrheoconcrete"
-version = "1.4.3"
-description = "Computational Rheology and Mechanics of Concrete: Flowability Tests, Pipeline Pumping, and 3D Printing (Learning by Computing)."
+version = "1.4.4"
+description = "Computational Rheology and Processing of Concrete: Viscometry, Flowability, Pipeline Pumping, and 3D Printing (Learning by Computing)."
 readme = "README.md"
 requires-python = ">=3.10"
 license = "MIT AND CC-BY-4.0"

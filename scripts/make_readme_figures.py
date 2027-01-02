@@ -255,7 +255,7 @@ def build_curriculum_map_figure(out_path: Path | None = None) -> Path:
     ax.text(
         50.0,
         98.0,
-        "Computational Rheology and Mechanics of Concrete — 24-Chapter Curriculum & Solver Architecture",
+        "Computational Rheology and Processing of Concrete — 24-Chapter Curriculum & Solver Architecture",
         ha="center",
         va="center",
         fontsize=13.4,

@@ -38,7 +38,7 @@ def build_ch00() -> tuple[list[dict], list[dict]]:
         md_cell(r"""
 # Chapter 00 · Foundations Primer: Fresh Concrete, Stress, Flow, and Python from Zero
 
-**Companion Book:** *Computational Rheology and Mechanics of Concrete* (Foundations Primer, §0.1–0.4)<br>
+**Companion Book:** *Computational Rheology and Processing of Concrete* (Foundations Primer, §0.1–0.4)<br>
 **Prerequisites:** Undergraduate statics and introductory fluid mechanics; no prior rheology or SciPy required<br>
 **Estimated Study Time:** 55 minutes
 
@@ -372,7 +372,7 @@ def build_ch01() -> tuple[list[dict], list[dict]]:
         md_cell(r"""
 # Chapter 01 · Multiscale Cementitious Suspensions and the Unified 4-Parameter Yield-Stress Model
 
-**Companion Book:** *Computational Rheology and Mechanics of Concrete* (Part I, §1.1–1.4)<br>
+**Companion Book:** *Computational Rheology and Processing of Concrete* (Part I, §1.1–1.4)<br>
 **Prerequisites:** Chapter 00 (Foundations Primer), Python/NumPy fundamentals<br>
 **Estimated Study Time:** 65 minutes
 
@@ -649,7 +649,7 @@ def build_ch02() -> tuple[list[dict], list[dict]]:
         md_cell(r"""
 # Chapter 02 · Thixotropy, Structural Kinetics and Elasto-Visco-Plasticity of Fresh Cement Pastes
 
-**Companion Book:** *Computational Rheology and Mechanics of Concrete* (Part I, §2.1–2.4)<br>
+**Companion Book:** *Computational Rheology and Processing of Concrete* (Part I, §2.1–2.4)<br>
 **Prerequisites:** Chapters 00–01, first-order rate equations<br>
 **Estimated Study Time:** 70 minutes
 
@@ -929,7 +929,7 @@ def build_ch03() -> tuple[list[dict], list[dict]]:
         md_cell(r"""
 # Chapter 03 · The Coaxial-Cylinder Couette Inverse Problem and Asymptotic Perturbation Theory
 
-**Companion Book:** *Computational Rheology and Mechanics of Concrete* (Part I, §3.1–3.4)<br>
+**Companion Book:** *Computational Rheology and Processing of Concrete* (Part I, §3.1–3.4)<br>
 **Prerequisites:** Chapters 01–02, cylindrical Cauchy momentum balance, integral calculus<br>
 **Estimated Study Time:** 75 minutes
 
@@ -1230,7 +1230,7 @@ def build_ch04() -> tuple[list[dict], list[dict]]:
         md_cell(r"""
 # Chapter 04 · Partial-Plug Viscometry, Tikhonov Nonparametric Inversion and Parameter Uncertainty
 
-**Companion Book:** *Computational Rheology and Mechanics of Concrete* (Part I, §4.1–4.4)<br>
+**Companion Book:** *Computational Rheology and Processing of Concrete* (Part I, §4.1–4.4)<br>
 **Prerequisites:** Chapters 01–03, linear and nonlinear least squares, ill-posed integral equations<br>
 **Estimated Study Time:** 70 minutes
 
@@ -1533,7 +1533,7 @@ def build_ch05() -> tuple[list[dict], list[dict]]:
         md_cell(r"""
 # Chapter 05 · Non-Ideal Rotational Rheometry: Vanes, Anti-Slip Ribs, End Effects and Two-Fluid Tribometry
 
-**Companion Book:** *Computational Rheology and Mechanics of Concrete* (Part I, §5.1–5.4)<br>
+**Companion Book:** *Computational Rheology and Processing of Concrete* (Part I, §5.1–5.4)<br>
 **Prerequisites:** Chapters 01–04, elliptic partial differential equations in polar coordinates, sparse linear algebra<br>
 **Estimated Study Time:** 75 minutes
 

@@ -2,6 +2,11 @@
 
 All notable changes to `engrheoconcrete` are documented in this file.
 
+## [1.4.4] - 2027-01-02
+
+### Changed
+- **Book & Package Title Refinement (`README.md`, `myst.yml`, `docs/`, `notebooks/ch*.ipynb`, `pyproject.toml`, `CITATION.cff`, `docs/images/curriculum_map.png`):** Updated the monograph title to **Computational Rheology and Processing of Concrete** with subtitle **Viscometry, Flowability, Pipeline Pumping, and 3D Printing** to reflect the full fresh-to-fabricated processing chain across Parts I–V without ambiguity with traditional hardened structural-concrete design textbooks.
+
 ## [1.4.3] - 2027-01-02
 
 ### Fixed

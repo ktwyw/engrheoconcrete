@@ -36,7 +36,7 @@ def build_ch11() -> tuple[list[dict], list[dict]]:
         md_cell(r"""
 # Chapter 11 · Single-Fluid Viscoplastic Pipe Flow and the Unified Tozzi–Hartt Integral Operator
 
-**Companion Book:** *Computational Rheology and Mechanics of Concrete* (Part III, §11.1–11.4)<br>
+**Companion Book:** *Computational Rheology and Processing of Concrete* (Part III, §11.1–11.4)<br>
 **Prerequisites:** Chapters 00–01, cylindrical force balance<br>
 **Estimated Study Time:** 65 minutes
 
@@ -284,7 +284,7 @@ def build_ch12() -> tuple[list[dict], list[dict]]:
         md_cell(r"""
 # Chapter 12 · Two-Fluid Concrete Pumping with a Lubrication Layer: Unification and Field Pipelines
 
-**Companion Book:** *Computational Rheology and Mechanics of Concrete* (Part III, §12.1–12.5)<br>
+**Companion Book:** *Computational Rheology and Processing of Concrete* (Part III, §12.1–12.5)<br>
 **Prerequisites:** Chapters 00, 01, and 11<br>
 **Estimated Study Time:** 75 minutes
 
@@ -586,7 +586,7 @@ def build_ch13() -> tuple[list[dict], list[dict]]:
         md_cell(r"""
 # Chapter 13 · Shear-Induced Particle Migration (SIPM) and Lubrication-Layer Formation
 
-**Companion Book:** *Computational Rheology and Mechanics of Concrete* (Part III, §13.1–13.4)<br>
+**Companion Book:** *Computational Rheology and Processing of Concrete* (Part III, §13.1–13.4)<br>
 **Prerequisites:** Chapters 01, 11, and 12, suspension packing laws, diffusive conservation PDEs<br>
 **Estimated Study Time:** 70 minutes
 
@@ -843,7 +843,7 @@ def build_ch14() -> tuple[list[dict], list[dict]]:
         md_cell(r"""
 # Chapter 14 · Inverse Lubrication-Layer Identifiability, Multi-Diameter Design, and Error Propagation
 
-**Companion Book:** *Computational Rheology and Mechanics of Concrete* (Part III, §14.1–14.4)<br>
+**Companion Book:** *Computational Rheology and Processing of Concrete* (Part III, §14.1–14.4)<br>
 **Prerequisites:** Chapters 04, 05, and 12, Fisher Information, nonlinear profile likelihood<br>
 **Estimated Study Time:** 70 minutes
 
@@ -1137,7 +1137,7 @@ def build_ch15() -> tuple[list[dict], list[dict]]:
         md_cell(r"""
 # Chapter 15 · Converging Nozzles, Non-Circular 3DCP Dies, and Helical Annular Printheads
 
-**Companion Book:** *Computational Rheology and Mechanics of Concrete* (Part III, §15.1–15.4)<br>
+**Companion Book:** *Computational Rheology and Processing of Concrete* (Part III, §15.1–15.4)<br>
 **Prerequisites:** Chapters 05, 11, and 12, 2D elliptic finite-volume discretization, 3D tensor shear invariants<br>
 **Estimated Study Time:** 75 minutes
 
